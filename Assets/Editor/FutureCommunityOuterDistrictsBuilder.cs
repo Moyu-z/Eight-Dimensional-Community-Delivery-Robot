@@ -37,8 +37,8 @@ namespace FutureCommunity.EditorTools
             Box(district.transform, "Sidewalk_South", 0f, 0.1f, -4.2f, 200f, 0.2f, 1.4f, shared.Sidewalk);
 
             // 六栋住宅：三列 × 两排，避开 X=0 / X=100 两条主路。
-            // 四列 × 四排，共 16 栋：间距压到 12–14 m，形成连续街墙式住宅区。
-            float[] columns = { -77f, -26f, 26f, 77f };
+            // 五列 × 四排，共 20 栋：间距 12–14 m，形成连续街墙式住宅区。
+            float[] columns = { -77f, -39f, 0f, 39f, 77f };
             float[] rows = { -34f, -16f, 16f, 34f };
             float[] heights = { 30f, 26f, 34f, 24f };
             int index = 0;
@@ -128,6 +128,53 @@ namespace FutureCommunity.EditorTools
             {
                 CommunityInfrastructureKit.Bench(infra, -70f + i * 8f, 36f, 0.2f, 180f);
             }
+        }
+
+        // ------------------------------------------------------------------
+        // District_11 北侧居住组团
+        // ------------------------------------------------------------------
+
+        public static GameObject BuildNorthHousing(
+            Transform parent,
+            FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            // 填补主路 X=0 两侧、医院以西的空白地块，同时提高整体居住密度。
+            GameObject district = new GameObject("District_11_NorthResidential");
+            district.transform.SetParent(parent, false);
+            district.transform.localPosition = new Vector3(0f, 0f, 240f);
+
+            Materials materials = CreateMaterials();
+            CreateGround(district.transform, shared.Ground, "Ground_100x100_District11", 100f, 100f);
+
+            // 支路：南北向一条（X=±26 之间），把地块切成东西两列。
+            Box(district.transform, "Street_NS", -26f, 0.06f, 0f, 7f, 0.12f, 100f, shared.Asphalt);
+            Box(district.transform, "Street_EW", 0f, 0.06f, 0f, 100f, 0.12f, 7f, shared.Asphalt);
+
+            float[] columns = { -40f, 12f, 40f };
+            float[] rows = { -34f, -12f, 12f, 34f };
+            int index = 0;
+            foreach (float z in rows)
+            {
+                foreach (float x in columns)
+                {
+                    CreateResidential(district.transform, "North_" + index, x, z, 12f, 11f,
+                        24f + (index % 4) * 3f, materials);
+                    index++;
+                }
+            }
+
+            CreateStreetTrees(district.transform, materials);
+
+            Transform infra = new GameObject("Infrastructure").transform;
+            infra.SetParent(district.transform, false);
+            for (float z = -44f; z <= 44f; z += 22f)
+            {
+                CommunityInfrastructureKit.StreetLight(infra, -22f, z, 0.16f, 0f);
+                CommunityInfrastructureKit.StreetLight(infra, 4f, z, 0.16f, 180f);
+            }
+
+            Debug.Log("[OuterDistricts] District_11 北侧居住组团完成：12 栋住宅。");
+            return district;
         }
 
         // ------------------------------------------------------------------

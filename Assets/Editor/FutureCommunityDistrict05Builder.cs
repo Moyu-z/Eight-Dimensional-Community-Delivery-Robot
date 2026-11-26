@@ -36,7 +36,7 @@ namespace FutureCommunity.EditorTools
         {
             GameObject district = new GameObject(RootName);
             district.transform.SetParent(parent, false);
-            district.transform.localPosition = new Vector3(45f, 0f, 260f);
+            district.transform.localPosition = new Vector3(45f, 0f, 360f);
 
             Materials materials = CreateMaterials(shared);
 

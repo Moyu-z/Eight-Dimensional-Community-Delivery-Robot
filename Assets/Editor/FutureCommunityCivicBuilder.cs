@@ -24,12 +24,12 @@ namespace FutureCommunity.EditorTools
         {
             GameObject district = new GameObject("District_09_SchoolCampus");
             district.transform.SetParent(parent, false);
-            district.transform.localPosition = new Vector3(225f, 0f, 225f);
+            district.transform.localPosition = new Vector3(230f, 0f, 240f);
 
             Materials materials = CreateMaterials();
 
-            CreateGround(district.transform, shared.Ground, "Ground_120x120_District09", 120f, 120f);
-            CreateAccessRoad(district.transform, shared, 0f, -60f, 140f, 8f, true);
+            CreateGround(district.transform, shared.Ground, "Ground_140x170_District09", 140f, 170f);
+            CreateAccessRoad(district.transform, shared, 0f, -75f, 140f, 8f, true);
 
             // 教学区：两栋教学楼呈 L 形围合入口广场。
             CreateBlock(district.transform, "TeachingBuilding_A", -14f, 26f, 62f, 16f, 16f, materials, shared);
@@ -43,6 +43,9 @@ namespace FutureCommunity.EditorTools
             CreateBlock(district.transform, "Library", -46f, 45f, 18f, 12f, 12f, materials, shared);
             CreateBlock(district.transform, "Dormitory", 48f, 22f, 16f, 14f, 16f, materials, shared);
             CreateBlock(district.transform, "CoveredSportsHall", 40f, -30f, 22f, 18f, 12f, materials, shared);
+            // 北侧补充艺术楼与第二宿舍，把 170 m 进深的校园填满。
+            CreateBlock(district.transform, "ArtsBuilding", 10f, 66f, 30f, 16f, 14f, materials, shared);
+            CreateBlock(district.transform, "Dormitory_B", -30f, 70f, 40f, 14f, 16f, materials, shared);
 
             // 200 m 田径场（含足球场与跑道）。
             CreateTrack(district.transform, -8f, -32f, 88f, 52f, materials);

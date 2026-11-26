@@ -21,7 +21,7 @@ namespace FutureCommunity.EditorTools
         public const float RoadWidth = 9f;
 
         public static readonly float[] XLines = { -84.5f, -45.5f, 0f, 100f, 154.5f };
-        public static readonly float[] ZLines = { -54.5f, 0f, 100f, 194.5f };
+        public static readonly float[] ZLines = { -54.5f, 0f, 100f, 294.5f };
 
         private static readonly float[] Crossings = { -84.5f, -45.5f, 0f, 100f, 154.5f };
 
@@ -89,13 +89,13 @@ namespace FutureCommunity.EditorTools
             roads.SetParent(parent, false);
 
             // 滨河西路 / 滨河东路：运河两岸的滨河道路。
-            CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 200f, shared, 0.115f);
-            CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 200f, shared, 0.115f);
-            // 社区主路与次路：沿用既有地块轴线。
-            CreateRoad(roads, "Road_Main", true, 0f, -150f, 200f, shared, 0.095f);
-            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 200f, shared, 0.095f);
+            CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 300f, shared, 0.115f);
+            CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 300f, shared, 0.115f);
+            // 主路贯通南北；次路止于 T 字路口，避免切穿医院。
+            CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f);
+            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 100f, shared, 0.095f);
             // 东环路：把东侧地块与新片区串起来。
-            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 200f, shared, 0.095f);
+            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f);
         }
 
         private static void CreateLatitudinalRoads(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
@@ -106,7 +106,7 @@ namespace FutureCommunity.EditorTools
             CreateRoad(roads, "Road_SouthRing", false, -54.5f, -84.5f, 159f, shared, 0.095f);
             CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f);
             CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f);
-            CreateRoad(roads, "Road_NorthRing", false, 194.5f, -84.5f, 159f, shared, 0.095f);
+            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f);
         }
 
         private static void CreateRoad(
