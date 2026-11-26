@@ -177,13 +177,10 @@ namespace FutureCommunity.EditorTools
             // 全社区统一路网、运河延长段、跨河桥与交通信号灯。
             CommunityRoadNetwork.Build(rootTransform, materials);
 
-            // 以路网为基准做建筑退界校正：建筑不得进入车行道、绿化带与人行道。
-            // 各片区可能是独立根节点，因此要遍历场景全部根对象。
-            int regularized = 0;
-            foreach (GameObject sceneRoot in scene.GetRootGameObjects())
-                regularized += RegularizeSetbacks(sceneRoot.transform);
+            // 以路网网格为基准拟合街坊：收进廊道之间，必要时压缩。
+            int regularized = FitBlocksToGrid(scene);
 
-            Debug.Log("[BlockoutBuilder] 按路网校正建筑退界：" + regularized + " 次。");
+            Debug.Log("[BlockoutBuilder] 按路网网格拟合街坊：" + regularized + " 次调整。");
 
             int remaining = ReportStreetIntrusions(scene);
             Debug.Log("[BlockoutBuilder] 仍有 " + remaining + " 处建筑压占道路廊道（待人工调整）。");
@@ -1789,6 +1786,117 @@ namespace FutureCommunity.EditorTools
             }
 
             return moved;
+        }
+
+        /// <summary>
+        /// 按路网网格重新拟合街坊：把每个建筑组团收进两侧廊道之间的可建带。
+        /// 太大就沿该轴压缩，位置偏了就对中。这样街坊尺寸由道路反算，而不是写死。
+        /// </summary>
+        private static int FitBlocksToGrid(UnityEngine.SceneManagement.Scene scene)
+        {
+            CommunityRoadNetwork.StreetInfo[] streets = CommunityRoadNetwork.GetStreets();
+            var candidates = new List<Transform>();
+            var seen = new HashSet<Transform>();
+
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>())
+                {
+                    string name = renderer.gameObject.name;
+                    bool isBuilding =
+                        name.Contains("Mass") || name.StartsWith("Bar_") || name.Contains("Podium_") ||
+                        name.StartsWith("Block") || name.StartsWith("Dept") || name.Contains("Hall");
+                    if (!isBuilding || renderer.bounds.size.y < 3f)
+                        continue;
+
+                    Transform candidate = renderer.transform.parent;
+                    if (candidate == null || candidate.parent == null)
+                        continue;
+
+                    if (seen.Add(candidate))
+                        candidates.Add(candidate);
+                }
+            }
+
+            int adjusted = 0;
+
+            foreach (Transform block in candidates)
+            {
+                for (int pass = 0; pass < 4; pass++)
+                {
+                    Bounds bounds = AggregateBounds(block);
+                    bool changed = false;
+
+                    // 分别处理 X、Z 两个方向。
+                    for (int axis = 0; axis < 2; axis++)
+                    {
+                        bool alongZ = axis == 0; // 处理 X 方向时，边界来自南北向街道
+                        float low = float.NegativeInfinity;
+                        float high = float.PositiveInfinity;
+
+                        foreach (CommunityRoadNetwork.StreetInfo street in streets)
+                        {
+                            if (street.AlongZ != alongZ)
+                                continue;
+
+                            float alongMin = alongZ ? bounds.min.z : bounds.min.x;
+                            float alongMax = alongZ ? bounds.max.z : bounds.max.x;
+                            if (alongMax < street.From || alongMin > street.To)
+                                continue;
+
+                            float limit = CommunityRoadNetwork.CorridorLimit(street.Width, street.Grade);
+                            float center = bounds.center.x * (alongZ ? 1f : 0f) + bounds.center.z * (alongZ ? 0f : 1f);
+
+                            if (street.Center <= bounds.center.x && alongZ)
+                                low = Mathf.Max(low, street.Center + limit);
+                            else if (street.Center > bounds.center.x && alongZ)
+                                high = Mathf.Min(high, street.Center - limit);
+                            else if (street.Center <= bounds.center.z && !alongZ)
+                                low = Mathf.Max(low, street.Center + limit);
+                            else
+                                high = Mathf.Min(high, street.Center - limit);
+                        }
+
+                        if (float.IsNegativeInfinity(low) || float.IsPositiveInfinity(high))
+                            continue;
+
+                        float available = high - low;
+                        if (available < 8f)
+                            continue;
+
+                        float size = alongZ ? bounds.size.x : bounds.size.z;
+                        float centerNow = alongZ ? bounds.center.x : bounds.center.z;
+                        float targetCenter = (low + high) * 0.5f;
+
+                        if (size <= available - 0.4f && Mathf.Abs(centerNow - targetCenter) < 0.3f)
+                            continue;
+
+                        float scale = Mathf.Min(1f, (available - 0.6f) / Mathf.Max(size, 0.1f));
+
+                        Vector3 pos = block.position;
+                        if (alongZ)
+                        {
+                            block.localScale = new Vector3(block.localScale.x * scale, block.localScale.y, block.localScale.z);
+                            pos.x += targetCenter - centerNow;
+                        }
+                        else
+                        {
+                            block.localScale = new Vector3(block.localScale.x, block.localScale.y, block.localScale.z * scale);
+                            pos.z += targetCenter - centerNow;
+                        }
+
+                        block.position = pos;
+                        adjusted++;
+                        changed = true;
+                        break;
+                    }
+
+                    if (!changed)
+                        break;
+                }
+            }
+
+            return adjusted;
         }
 
         private static int ReportStreetIntrusions(UnityEngine.SceneManagement.Scene scene)

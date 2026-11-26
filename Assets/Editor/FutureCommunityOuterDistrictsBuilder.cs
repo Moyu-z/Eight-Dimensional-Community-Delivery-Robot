@@ -38,10 +38,10 @@ namespace FutureCommunity.EditorTools
 
             // 六栋住宅：三列 × 两排，避开 X=0 / X=100 两条主路。
             // 四个周边式街坊，替代原来的点式塔楼阵列。
-            CreateCourtyardBlock(district.transform, "SouthWest_S", -73f, -26f, 34f, 39f, 28f, materials);
-            CreateCourtyardBlock(district.transform, "SouthWest_N", -73f, 22f, 34f, 39f, 30f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast_S", 73f, -26f, 34f, 39f, 26f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast_N", 73f, 22f, 34f, 39f, 32f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest_S", -76.8f, -26f, 23f, 39f, 28f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest_N", -76.8f, 17f, 23f, 39f, 30f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast_S", 75f, -26f, 29f, 39f, 26f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast_N", 75f, 17f, 29f, 39f, 32f, materials);
 
             // 组团级绿地与配套。
             Box(district.transform, "LinearPark", 0f, 0.1f, 39f, 190f, 0.2f, 8f, materials.Green);
@@ -143,10 +143,10 @@ namespace FutureCommunity.EditorTools
             Box(district.transform, "Street_EW_South", 0f, 0.06f, -50f, 100f, 0.12f, 8f, shared.Asphalt);
             Box(district.transform, "Street_EW_North", 0f, 0.06f, 10f, 100f, 0.12f, 8f, shared.Asphalt);
 
-            CreateCourtyardBlock(district.transform, "NorthWest", -25f, -20f, 28f, 44f, 30f, materials);
-            CreateCourtyardBlock(district.transform, "NorthEast", 25f, -20f, 28f, 44f, 26f, materials);
-            CreateCourtyardBlock(district.transform, "SouthWest", -25f, 30f, 28f, 30f, 28f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast", 25f, 30f, 28f, 30f, 32f, materials);
+            CreateCourtyardBlock(district.transform, "NorthWest", -26.8f, -20f, 24f, 44f, 30f, materials);
+            CreateCourtyardBlock(district.transform, "NorthEast", 26.8f, -20f, 24f, 44f, 26f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest", -26.8f, 30f, 24f, 30f, 28f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast", 26.8f, 30f, 24f, 30f, 32f, materials);
 
             CreateStreetTrees(district.transform, materials);
 
