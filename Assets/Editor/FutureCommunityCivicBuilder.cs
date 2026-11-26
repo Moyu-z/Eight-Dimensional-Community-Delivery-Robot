@@ -39,6 +39,10 @@ namespace FutureCommunity.EditorTools
             CreateBlock(district.transform, "LectureHall", 6f, 4f, 26f, 18f, 12f, materials, shared);
             // 食堂与风雨操场。
             CreateBlock(district.transform, "Canteen", 40f, 4f, 20f, 18f, 10f, materials, shared);
+            // 图书馆、宿舍与风雨操场，补齐校园功能。
+            CreateBlock(district.transform, "Library", -46f, 45f, 18f, 12f, 12f, materials, shared);
+            CreateBlock(district.transform, "Dormitory", 48f, 22f, 16f, 14f, 16f, materials, shared);
+            CreateBlock(district.transform, "CoveredSportsHall", 40f, -30f, 22f, 18f, 12f, materials, shared);
 
             // 200 m 田径场（含足球场与跑道）。
             CreateTrack(district.transform, -8f, -32f, 88f, 52f, materials);
@@ -49,9 +53,8 @@ namespace FutureCommunity.EditorTools
             Box(district.transform, "GatePillar_E", 8f, 2.2f, -52f, 1.2f, 4.4f, 1.2f, materials.Brick);
             Box(district.transform, "GateBeam", 0f, 4.6f, -52f, 18f, 0.6f, 0.8f, materials.Metal);
 
-            // 篮球场两片。
-            Box(district.transform, "Basketball_A", 44f, 0.12f, -30f, 15f, 0.24f, 26f, materials.Court);
-            Box(district.transform, "Basketball_B", 44f, 0.12f, -58f, 15f, 0.24f, 22f, materials.Court);
+            // 室外球场（避开食堂与前广场）。
+            Box(district.transform, "OutdoorCourt", 44f, 0.12f, -12f, 14f, 0.24f, 10f, materials.Court);
 
             CreateTrees(district.transform, materials);
             CreateInfrastructure(district.transform, shared);

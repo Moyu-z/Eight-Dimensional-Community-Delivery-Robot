@@ -21,7 +21,7 @@ namespace FutureCommunity.EditorTools
         public const float RoadWidth = 9f;
 
         public static readonly float[] XLines = { -84.5f, -45.5f, 0f, 100f, 154.5f };
-        public static readonly float[] ZLines = { -54.5f, 0f, 100f, 154.5f };
+        public static readonly float[] ZLines = { -54.5f, 0f, 100f, 194.5f };
 
         private static readonly float[] Crossings = { -84.5f, -45.5f, 0f, 100f, 154.5f };
 
@@ -106,7 +106,7 @@ namespace FutureCommunity.EditorTools
             CreateRoad(roads, "Road_SouthRing", false, -54.5f, -84.5f, 159f, shared, 0.095f);
             CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f);
             CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f);
-            CreateRoad(roads, "Road_NorthRing", false, 154.5f, -84.5f, 159f, shared, 0.095f);
+            CreateRoad(roads, "Road_NorthRing", false, 194.5f, -84.5f, 159f, shared, 0.095f);
         }
 
         private static void CreateRoad(

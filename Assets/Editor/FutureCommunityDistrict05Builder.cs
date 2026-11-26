@@ -36,7 +36,7 @@ namespace FutureCommunity.EditorTools
         {
             GameObject district = new GameObject(RootName);
             district.transform.SetParent(parent, false);
-            district.transform.localPosition = new Vector3(45f, 0f, 220f);
+            district.transform.localPosition = new Vector3(45f, 0f, 260f);
 
             Materials materials = CreateMaterials(shared);
 
@@ -197,13 +197,13 @@ namespace FutureCommunity.EditorTools
 
             Vector2[] plan =
             {
-                new Vector2(0f, -45f),
-                new Vector2(18f, -35f),
-                new Vector2(-6f, -25f),
-                new Vector2(20f, -14f),
-                new Vector2(-2f, -3f),
-                new Vector2(24f, 7f),
-                new Vector2(12f, 15f),
+                new Vector2(0f, -44f),
+                new Vector2(34f, -38f),
+                new Vector2(40f, -28f),
+                new Vector2(-4f, -22f),
+                new Vector2(-10f, -10f),
+                new Vector2(28f, -4f),
+                new Vector2(33f, 6f),
                 new Vector2(MainPeak.x, MainPeak.y),
             };
 
@@ -346,10 +346,10 @@ namespace FutureCommunity.EditorTools
                 CommunityInfrastructureKit.StreetLight(infra, x, -43.5f, 0.14f, 90f);
             }
 
-            // 登山步道照明：沿两个转折平台布置智慧灯杆。
-            CommunityInfrastructureKit.StreetLight(infra, 18f, -35f, HeightAt(18f, -35f) + 0.55f, 0f,
+            // 登山步道照明：放在两个转折平台上，避免灯杆落在坡面中间。
+            CommunityInfrastructureKit.StreetLight(infra, 34f, -38f, HeightAt(34f, -38f) + 0.55f, 0f,
                 CommunityInfrastructureKit.LightVariant.Smart);
-            CommunityInfrastructureKit.StreetLight(infra, -6f, -25f, HeightAt(-6f, -25f) + 0.55f, 0f,
+            CommunityInfrastructureKit.StreetLight(infra, -4f, -22f, HeightAt(-4f, -22f) + 0.55f, 0f,
                 CommunityInfrastructureKit.LightVariant.Smart);
 
             // 广场街道家具。

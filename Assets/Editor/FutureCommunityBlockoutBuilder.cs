@@ -245,7 +245,7 @@ namespace FutureCommunity.EditorTools
             camera.farClipPlane = 4000f;
             camera.allowHDR = true;
             // 十个片区（南至 Z=-150、北至教育园区 Z=285、西至体育中心 X=-160、东至学校 X=285）。
-            cameraObject.transform.position = new Vector3(60f, 410f, -440f);
+            cameraObject.transform.position = new Vector3(60f, 440f, -470f);
             cameraObject.transform.rotation = Quaternion.Euler(40f, 0f, 0f);
         }
 
@@ -345,7 +345,13 @@ namespace FutureCommunity.EditorTools
             GameObject district = new GameObject("District_03_Medical");
             district.transform.position = new Vector3(100f, 0f, 100f);
 
-            CreateGround(district.transform, materials, "Ground_100x100_District03");
+            // 医疗地块向北加长 40 m（100 × 140），给三甲医院留出足够的进深。
+            GameObject medicalGround = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            medicalGround.name = "Ground_100x140_District03";
+            medicalGround.transform.SetParent(district.transform, false);
+            medicalGround.transform.localPosition = new Vector3(0f, 0f, 20f);
+            medicalGround.transform.localScale = new Vector3(10f, 1f, 14f);
+            medicalGround.GetComponent<Renderer>().sharedMaterial = materials.Ground;
             CreateTeeRoadNetwork(district.transform, materials);
             CreateTeeSidewalks(district.transform, materials);
             CreateTeeRoadMarkings(district.transform, materials);
@@ -498,80 +504,90 @@ namespace FutureCommunity.EditorTools
 
         private static void CreateHospitalComplex(Transform district, MaterialSet materials)
         {
-            // 医院按"一主两翼 + 中央塔楼 + 急诊/停车"的三甲医院布局重做，
-            // 总面宽 96 m、进深 36 m，占据医疗地块北半区。
+            // 医院按"一主两翼 + 中央塔楼 + 后部住院区"的三甲医院布局，
+            // 总面宽 96 m、总进深 76 m，从 T 字路口一直向地块北侧展开。
             Transform hospitalRoot = new GameObject("HospitalComplex").transform;
             hospitalRoot.SetParent(district, false);
 
             // 前广场与落客区。
             CreatePrimitive(PrimitiveType.Cube, "HospitalForecourt", hospitalRoot,
-                new Vector3(0f, 0.08f, 6f),
-                new Vector3(96f, 0.16f, 10f),
+                new Vector3(0f, 0.08f, 5f),
+                new Vector3(100f, 0.16f, 8f),
                 materials.Plaza);
 
             // 主楼（门诊医技）。
             CreatePrimitive(PrimitiveType.Cube, "HospitalMainBlock", hospitalRoot,
-                new Vector3(0f, 10f, 30f),
-                new Vector3(58f, 20f, 34f),
+                new Vector3(0f, 10f, 44f),
+                new Vector3(58f, 20f, 62f),
                 materials.BuildingMaterials[0]);
             CreatePrimitive(PrimitiveType.Cube, "HospitalMainRoof", hospitalRoot,
-                new Vector3(0f, 20.3f, 30f),
-                new Vector3(59f, 0.6f, 35f),
+                new Vector3(0f, 20.3f, 44f),
+                new Vector3(59f, 0.6f, 63f),
                 materials.SilverMetal);
 
             // 中央塔楼（住院部主体）。
             CreatePrimitive(PrimitiveType.Cube, "HospitalCentralTower", hospitalRoot,
-                new Vector3(0f, 18f, 32f),
-                new Vector3(28f, 36f, 18f),
+                new Vector3(0f, 21f, 46f),
+                new Vector3(30f, 42f, 20f),
                 materials.BuildingMaterials[0]);
             CreatePrimitive(PrimitiveType.Cube, "HospitalTowerRoof", hospitalRoot,
-                new Vector3(0f, 36.3f, 32f),
-                new Vector3(29f, 0.6f, 19f),
+                new Vector3(0f, 42.3f, 46f),
+                new Vector3(31f, 0.6f, 21f),
                 materials.SilverMetal);
 
             // 西翼（门诊/医技，低层）与东翼（住院，较高）。
             CreatePrimitive(PrimitiveType.Cube, "HospitalWestWing", hospitalRoot,
-                new Vector3(-37.5f, 8f, 30f),
-                new Vector3(15f, 16f, 34f),
+                new Vector3(-37.5f, 8f, 40f),
+                new Vector3(15f, 16f, 40f),
                 materials.BuildingMaterials[1]);
             CreatePrimitive(PrimitiveType.Cube, "HospitalEastWing", hospitalRoot,
-                new Vector3(37.5f, 14f, 30f),
-                new Vector3(15f, 28f, 34f),
+                new Vector3(37.5f, 14f, 40f),
+                new Vector3(15f, 28f, 40f),
                 materials.BuildingMaterials[0]);
+
+            // 后部住院区：向北再展开一跨，形成前后两进的医院格局。
+            CreatePrimitive(PrimitiveType.Cube, "HospitalRearWing", hospitalRoot,
+                new Vector3(0f, 8f, 82f),
+                new Vector3(44f, 16f, 14f),
+                materials.BuildingMaterials[1]);
+            CreatePrimitive(PrimitiveType.Cube, "HospitalRearRoof", hospitalRoot,
+                new Vector3(0f, 16.3f, 82f),
+                new Vector3(45f, 0.6f, 15f),
+                materials.SilverMetal);
 
             // 急诊与发热门诊（前置低体量）。
             CreatePrimitive(PrimitiveType.Cube, "HospitalEmergency", hospitalRoot,
-                new Vector3(-33f, 4f, 15f),
-                new Vector3(18f, 8f, 12f),
+                new Vector3(-33f, 4f, 13f),
+                new Vector3(18f, 8f, 8f),
                 materials.BuildingMaterials[2]);
 
             // 停车楼。
             CreatePrimitive(PrimitiveType.Cube, "HospitalParking", hospitalRoot,
-                new Vector3(35f, 5f, 12f),
-                new Vector3(22f, 10f, 12f),
+                new Vector3(35f, 5f, 13f),
+                new Vector3(22f, 10f, 8f),
                 materials.BuildingTrim);
 
             // 屋顶直升机坪。
             CreatePrimitive(PrimitiveType.Cylinder, "HospitalHelipad", hospitalRoot,
-                new Vector3(0f, 36.7f, 32f),
+                new Vector3(0f, 42.7f, 46f),
                 new Vector3(12f, 0.15f, 12f),
                 materials.SilverMetal);
             CreatePrimitive(PrimitiveType.Cube, "HelipadMark_A", hospitalRoot,
-                new Vector3(0f, 36.85f, 32f),
+                new Vector3(0f, 42.85f, 46f),
                 new Vector3(6f, 0.06f, 1.2f),
                 materials.HospitalSign);
             CreatePrimitive(PrimitiveType.Cube, "HelipadMark_B", hospitalRoot,
-                new Vector3(0f, 36.85f, 32f),
+                new Vector3(0f, 42.85f, 46f),
                 new Vector3(1.2f, 0.06f, 6f),
                 materials.HospitalSign);
 
             // 屋顶大型红十字。
             CreatePrimitive(PrimitiveType.Cube, "RoofCross_V", hospitalRoot,
-                new Vector3(0f, 36.9f, 32f),
+                new Vector3(0f, 42.9f, 46f),
                 new Vector3(3f, 0.35f, 14f),
                 materials.HospitalSign);
             CreatePrimitive(PrimitiveType.Cube, "RoofCross_H", hospitalRoot,
-                new Vector3(0f, 36.9f, 32f),
+                new Vector3(0f, 42.9f, 46f),
                 new Vector3(14f, 0.35f, 3f),
                 materials.HospitalSign);
 
@@ -606,8 +622,8 @@ namespace FutureCommunity.EditorTools
             for (int floor = 0; floor < 4; floor++)
             {
                 CreatePrimitive(PrimitiveType.Cube, "HospitalTowerWindowBand", hospitalRoot,
-                    new Vector3(0f, 22f + floor * 3.4f, 22.9f),
-                    new Vector3(22f, 1.2f, 0.16f),
+                    new Vector3(0f, 26f + floor * 4f, 35.9f),
+                    new Vector3(24f, 1.4f, 0.16f),
                     materials.Glass);
             }
 
@@ -627,9 +643,10 @@ namespace FutureCommunity.EditorTools
 
             List<Footprint> footprints = new List<Footprint>
             {
-                new Footprint("HospitalMainBlock", -29f, 13f, 58f, 34f),
-                new Footprint("HospitalWestWing", -45f, 13f, 15f, 34f),
-                new Footprint("HospitalEastWing", 30f, 13f, 15f, 34f)
+                new Footprint("HospitalMainBlock", -29f, 13f, 58f, 62f),
+                new Footprint("HospitalWestWing", -45f, 20f, 15f, 40f),
+                new Footprint("HospitalEastWing", 30f, 20f, 15f, 40f),
+                new Footprint("HospitalRearWing", -22f, 75f, 44f, 14f)
             };
             ValidateHospitalLayout(footprints);
         }
@@ -643,6 +660,8 @@ namespace FutureCommunity.EditorTools
                 ClearCorridorHalfWidth, ClearCorridorHalfWidth);
 
             const float edgeMargin = 1f;
+            // 医疗地块向北加长到 Z=90，校核范围随之放宽。
+            const float medicalNorthLimit = 89f;
             for (int i = 0; i < footprints.Count; i++)
             {
                 Footprint current = footprints[i];
@@ -651,7 +670,7 @@ namespace FutureCommunity.EditorTools
                 if (area.xMin < -GroundSize * 0.5f + edgeMargin ||
                     area.xMax > GroundSize * 0.5f - edgeMargin ||
                     area.yMin < -GroundSize * 0.5f + edgeMargin ||
-                    area.yMax > GroundSize * 0.5f - edgeMargin)
+                    area.yMax > medicalNorthLimit)
                 {
                     throw new InvalidOperationException(
                         "District_03: " + current.Name + " 超出医疗地块范围（至少保留 1 米边距）。");

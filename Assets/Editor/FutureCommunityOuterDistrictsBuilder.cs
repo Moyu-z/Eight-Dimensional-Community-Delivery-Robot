@@ -37,18 +37,20 @@ namespace FutureCommunity.EditorTools
             Box(district.transform, "Sidewalk_South", 0f, 0.1f, -4.2f, 200f, 0.2f, 1.4f, shared.Sidewalk);
 
             // 六栋住宅：三列 × 两排，避开 X=0 / X=100 两条主路。
-            CreateResidential(district.transform, "South_A1", -77f, -24f, 14f, 12f, 30f, materials);
-            CreateResidential(district.transform, "South_A2", -77f, 25f, 14f, 12f, 26f, materials);
-            CreateResidential(district.transform, "South_B1", 0f, -24f, 14f, 12f, 34f, materials);
-            CreateResidential(district.transform, "South_B2", 0f, 25f, 14f, 12f, 30f, materials);
-            CreateResidential(district.transform, "South_C1", 77f, -24f, 14f, 12f, 28f, materials);
-            CreateResidential(district.transform, "South_C2", 77f, 25f, 14f, 12f, 32f, materials);
-
-            // 中间列补 4 栋，把组团密度提到与 District_01 相当。
-            CreateResidential(district.transform, "South_D1", -38f, -24f, 12f, 11f, 26f, materials);
-            CreateResidential(district.transform, "South_D2", -38f, 25f, 12f, 11f, 28f, materials);
-            CreateResidential(district.transform, "South_E1", 38f, -24f, 12f, 11f, 30f, materials);
-            CreateResidential(district.transform, "South_E2", 38f, 25f, 12f, 11f, 26f, materials);
+            // 四列 × 四排，共 16 栋：间距压到 12–14 m，形成连续街墙式住宅区。
+            float[] columns = { -77f, -26f, 26f, 77f };
+            float[] rows = { -34f, -16f, 16f, 34f };
+            float[] heights = { 30f, 26f, 34f, 24f };
+            int index = 0;
+            foreach (float z in rows)
+            {
+                foreach (float x in columns)
+                {
+                    CreateResidential(district.transform, "South_" + index, x, z, 11f, 11f,
+                        heights[index % heights.Length], materials);
+                    index++;
+                }
+            }
 
             // 组团级绿地与配套。
             Box(district.transform, "LinearPark", 0f, 0.1f, 39f, 190f, 0.2f, 8f, materials.Green);
@@ -79,8 +81,21 @@ namespace FutureCommunity.EditorTools
             Box(root.transform, "Mass", 0f, 1.1f + height * 0.5f, 0f, width, height, depth, materials.White);
             Box(root.transform, "Crown", 0f, 1.1f + height + 0.2f, 0f, width + 0.6f, 0.4f, depth + 0.6f, materials.White);
             Box(root.transform, "RoofUnit", 1.5f, 1.1f + height + 1.0f, 0f, 4f, 1.6f, 3f, materials.Metal);
-            Box(root.transform, "BalconyBand", 0f, 1.1f + height * 0.45f, -depth * 0.5f - 0.06f,
-                width, 0.5f, 0.12f, materials.Glass);
+
+            // 立面特征：两条竖向玻璃梯、两道阳台线脚、南向入口雨棚。
+            for (int i = 0; i < 2; i++)
+            {
+                float stripX = -width * 0.25f + i * width * 0.5f;
+                Box(root.transform, "WindowStrip", stripX, 1.1f + height * 0.52f, -depth * 0.5f - 0.07f,
+                    1.4f, height * 0.72f, 0.14f, materials.Glass);
+            }
+
+            Box(root.transform, "BalconyBand_Low", 0f, 1.1f + height * 0.3f, -depth * 0.5f - 0.06f,
+                width, 0.28f, 0.12f, materials.Metal);
+            Box(root.transform, "BalconyBand_High", 0f, 1.1f + height * 0.72f, -depth * 0.5f - 0.06f,
+                width, 0.28f, 0.12f, materials.Metal);
+            Box(root.transform, "EntryCanopy", 0f, 3.4f, -depth * 0.5f - 1.4f,
+                5.2f, 0.3f, 2.8f, materials.Metal);
         }
 
         private static void CreateStreetTrees(Transform parent, Materials materials)
