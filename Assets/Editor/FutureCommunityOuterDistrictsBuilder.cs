@@ -138,10 +138,7 @@ namespace FutureCommunity.EditorTools
             Materials materials = CreateMaterials();
             CreateGround(district.transform, shared.Ground, "Ground_100x100_District11", 100f, 100f);
 
-            // 两条东西向支路把地块切成南北两排，住宅采用周边式围合街坊。
-            Box(district.transform, "Street_EW_South", 0f, 0.06f, -50f, 100f, 0.12f, 8f, shared.Asphalt);
-            Box(district.transform, "Street_EW_North", 0f, 0.06f, 10f, 100f, 0.12f, 8f, shared.Asphalt);
-
+            // 内部道路取消，由全社区路网统一承担。
             CreateCourtyardBlock(district.transform, "NorthWest", -26.8f, -20f, 24f, 44f, 30f, materials);
             CreateCourtyardBlock(district.transform, "NorthEast", 26.8f, -20f, 24f, 44f, 26f, materials);
             CreateCourtyardBlock(district.transform, "SouthWest", -26.8f, 30f, 24f, 30f, 28f, materials);
