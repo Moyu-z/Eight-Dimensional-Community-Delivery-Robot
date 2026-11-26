@@ -11,10 +11,15 @@
 - **District_01 住宅区**：100 × 100 m，包含十字道路、12 栋住宅楼、低矮商业配套、社区配送站、路灯与行道树。
 - **District_02 商业科技区**：100 × 100 m，包含 5 栋蓝色半透明玻璃板楼、3 条空中连廊、2 个银色商业综合体和未来感路灯。
 - **District_03 医疗区**：100 × 100 m，包含 T 字路口、大型白色医院综合体、屋顶红十字，以及与商业区之间的绿化隔离带。
+- **District_04 拱墅运河未来社区**：100 × 100 m，北侧紧邻运河带（18 m 水面 + 6 m 滨水步道 + 步行桥），包含邻里中心、社区礼堂、康养中心、托育中心、双创街区、住宅组团、运动场，以及光伏连廊、无人配送带、机器人驿站、智慧灯杆等未来感设施。
 
-三个地块组成约 200 × 200 m 的 L 形社区，道路在边界处无缝衔接。后续将在此基础上接入配送机器人模型、NavMesh 寻路、配送任务状态机与可视化交互。
+四个地块组成约 200 × 200 m 的社区集群，道路在边界处无缝衔接；District_04 主街与 District_01 南北向道路同轴。后续将在此基础上接入配送机器人模型、NavMesh 寻路、配送任务状态机与可视化交互。
 
 ![三地块总览](Assets/Screenshots/Phase5_ThreeDistricts_Overview.png)
+
+![四地块总览](Assets/Screenshots/District04_Overview.png)
+
+![运河未来社区](Assets/Screenshots/District04_Hero.png)
 
 ## 核心内容
 
@@ -25,6 +30,10 @@
 - 商业区空中连廊：Y = 15 m，两端嵌入塔楼，玻璃桥体 + 银色桥底板。
 - 大型医院：白色主楼、中央塔楼、屋顶红十字、入口雨棚与绿化隔离带。
 - 高俯瞰主相机，可一次查看三个地块。
+- **运河带**：18 m 宽水面、石质驳岸、6 m 滨水步道、木平台码头、三级亲水台阶、钢结构步行桥。
+- **工业遗存**：12 m 高门式龙门吊、砖红双坡顶旧仓库、铁锈色遗存广场。
+- **九大场景公建**：邻里中心（数字驾驶舱大屏 + 屋顶光伏 + 无人机停机坪）、社区礼堂、康养中心、托育中心、双创空间、沿街商业、智能公交站。
+- **未来感设施**：光伏连廊、屋顶光伏阵列、无人配送发光带、机器人驿站、智慧多杆灯、智能快件箱、光储充一体车棚、雨水花园、社区南入口门架。
 
 ## 技术栈
 
@@ -117,6 +126,25 @@ District_03_Medical（医疗区）
 ├─ MedicalBuffer（绿化带、绿篱、门柱）
 └─ HospitalComplex（大型医院）
 
+District_04_CanalCommunity（拱墅运河未来社区）
+├─ Ground_100x100_District04
+├─ Canal_XiaojiaYang（水面、驳岸、滨水步道、码头、西岸绿带）
+├─ Canal_Footbridge（钢结构步行桥）
+├─ Roads（主街、横街、滨江慢行路）／Sidewalks／RoadMarkings
+├─ IndustrialHeritage（龙门吊、旧仓库、遗存广场）
+├─ NeighborhoodCenter（邻里中心、大屏、屋顶光伏、无人机停机坪）
+├─ CommunityHall（社区礼堂）
+├─ WellnessCenter（康养中心）
+├─ NurseryCenter（托育中心）
+├─ StartupBlocks（双创 A/B、沿街商业）
+├─ ResidentialGroup（住宅 NW1/NW2/NW3、口袋公园）
+├─ CommunityPlaza（广场、运动场、雨水花园）
+├─ SmartBusStop／SolarParkingCanopy
+├─ RobotDeliveryLane／RobotDock／SmartParcelLocker
+├─ SmartPoles（14 盏智慧灯杆）
+├─ StreetGreen（滨水与主街行道树）
+└─ SolarCorridor（光伏连廊）
+
 Directional Light / Fill Light / Main Camera
 ```
 
@@ -127,6 +155,12 @@ Directional Light / Fill Light / Main Camera
 | District_01 中心 | `(0, 0, 0)` |
 | District_02 中心 | `(100, 0, 0)` |
 | District_03 中心 | `(100, 0, 100)` |
+| District_04 中心 | `(0, 0, 100)` |
+| 运河水面 | `X -74…-56`，`Z 50…150`，宽 18 m |
+| 邻里中心 | `(24, 0, 75)` |
+| 机器人驿站 | `(10, 0, 92.5)` |
+| 光伏连廊 | `Z = 100`，`X -20…20`，标高 5.6 m |
+| 社区南入口门架 | `(0, 0, 53)` |
 | T 字路口 | 世界坐标 `(100, 0, 100)` |
 | 配送站 | 世界坐标 `(16, 0, -16)` |
 | 配送站入口锚点 | `(9.8, 0.2, -13)` |
@@ -163,6 +197,8 @@ Tools → Future Community → Build Blockout Scene
 - [x] 商业区板楼与空中连廊
 - [x] T 字路口与大型医院
 - [x] 社区配送站与入口锚点
+- [x] 拱墅区未来社区资料调研与 District_04 总平面设计
+- [x] District_04 运河未来社区（运河、公建、光伏连廊、无人配送带、智慧灯杆）
 - [ ] 配送机器人模型、材质与动画
 - [ ] NavMesh 烘焙与机器人寻路
 - [ ] 配送任务状态机与多点配送
@@ -173,6 +209,7 @@ Tools → Future Community → Build Blockout Scene
 
 - [需求说明书](Docs/Requirement.md)
 - [开发日志](Docs/DevLog.md)
+- [拱墅区未来社区资料汇编与设计依据](Docs/Research_Gongshu_FutureCommunity.md)
 
 ## 版本管理
 
