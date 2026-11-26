@@ -151,6 +151,17 @@ namespace FutureCommunity.EditorTools
             Box(root.transform, "Podium", 0f, 0.55f, 0f, width + 1.2f, 1.1f, depth + 1.2f, body);
             Box(root.transform, "Mass", 0f, 1.1f + height * 0.5f, 0f, width, height, depth, body);
             Box(root.transform, "Crown", 0f, 1.1f + height + 0.2f, 0f, width + 0.6f, 0.4f, depth + 0.6f, body);
+
+            // 首层界面：勒脚、橱窗、入口，避免近看是一整片白墙。
+            Box(root.transform, "Plinth", 0f, 0.45f, -depth * 0.5f - 0.06f,
+                width, 0.9f, 0.14f, _activeMaterials.Metal);
+            Box(root.transform, "Shopfront", 0f, 2.2f, -depth * 0.5f - 0.08f,
+                width * 0.9f, 2.4f, 0.1f, _activeMaterials.Wood);
+            for (int d = 0; d < 2; d++)
+            {
+                Box(root.transform, "ShopDoor", -width * 0.2f + d * width * 0.4f, 1.3f,
+                    -depth * 0.5f - 0.16f, 2.4f, 2.6f, 0.08f, _activeMaterials.Metal);
+            }
         }
 
         private static void AddRooftop(

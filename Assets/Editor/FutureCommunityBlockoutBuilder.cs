@@ -1190,6 +1190,20 @@ namespace FutureCommunity.EditorTools
                 new Vector3(spec.Width * 0.26f, 1.2f, spec.Depth * 0.22f),
                 materials.BuildingPodium);
 
+            // 首层界面：落地玻璃 + 入口雨棚 + 门洞，避免近看是一整面白墙。
+            CreatePrimitive(PrimitiveType.Cube, "GroundGlass", buildingRoot,
+                new Vector3(0f, PodiumHeight + 1.6f, -spec.Depth * 0.5f - 0.07f),
+                new Vector3(spec.Width * 0.82f, 2.6f, 0.12f),
+                materials.Glass);
+            CreatePrimitive(PrimitiveType.Cube, "EntranceCanopy", buildingRoot,
+                new Vector3(0f, PodiumHeight + 3.4f, -spec.Depth * 0.5f - 1.2f),
+                new Vector3(5.1f, 0.24f, 2.6f),
+                materials.BuildingTrim);
+            CreatePrimitive(PrimitiveType.Cube, "EntranceDoor", buildingRoot,
+                new Vector3(0f, PodiumHeight + 1.2f, -spec.Depth * 0.5f - 0.15f),
+                new Vector3(2.6f, 2.4f, 0.1f),
+                materials.BuildingTrim);
+
             // 每隔三栋加一根屋顶天线，打破天际线的重复感。
             if (index % 3 == 0)
             {
@@ -1598,15 +1612,23 @@ namespace FutureCommunity.EditorTools
 
             float variation = 0.9f + (index % 3) * 0.08f;
 
-            // Cylinder 原始高度为 2，缩放 y=1.6 后得到 3.2 米树干。
+            // 树干收细，树冠改为三层叠球，近看不再是一根棍顶一个球。
             CreatePrimitive(PrimitiveType.Cylinder, "Trunk", treeRoot,
-                new Vector3(0f, 1.6f * variation, 0f),
-                new Vector3(0.5f * variation, 1.6f * variation, 0.5f * variation),
+                new Vector3(0f, 1.3f * variation, 0f),
+                new Vector3(0.34f * variation, 1.3f * variation, 0.34f * variation),
                 materials.TreeTrunk);
 
-            CreatePrimitive(PrimitiveType.Sphere, "Canopy", treeRoot,
-                new Vector3(0f, 3.75f * variation, 0f),
-                new Vector3(3.2f, 2.7f, 3.2f) * variation,
+            CreatePrimitive(PrimitiveType.Sphere, "Canopy_Low", treeRoot,
+                new Vector3(0f, 3.2f * variation, 0f),
+                new Vector3(2.8f, 2.0f, 2.8f) * variation,
+                materials.TreeLeaf);
+            CreatePrimitive(PrimitiveType.Sphere, "Canopy_Mid", treeRoot,
+                new Vector3(0.15f, 4.2f * variation, 0f),
+                new Vector3(2.1f, 1.7f, 2.1f) * variation,
+                materials.TreeLeaf);
+            CreatePrimitive(PrimitiveType.Sphere, "Canopy_Top", treeRoot,
+                new Vector3(-0.1f, 5.0f * variation, 0f),
+                new Vector3(1.4f, 1.3f, 1.4f) * variation,
                 materials.TreeLeaf);
         }
 

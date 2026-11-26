@@ -186,6 +186,17 @@ namespace FutureCommunity.EditorTools
                 -depth * 0.5f + podiumDepth * 0.5f, width, podiumHeight, podiumDepth, materials.Podium);
             Box(root.transform, "Podium_South_Band", 0f, 3.2f,
                 -depth * 0.5f - 0.06f, width, 2.4f, 0.12f, materials.Glass);
+
+            // 首层商业界面：勒脚 + 落地橱窗 + 三处入口。
+            Box(root.transform, "Plinth", 0f, 0.3f,
+                -depth * 0.5f - 0.05f, width, 0.6f, 0.14f, materials.Metal);
+            Box(root.transform, "Shopfront", 0f, 2.0f,
+                -depth * 0.5f - 0.07f, width * 0.92f, 2.2f, 0.1f, materials.Glass);
+            for (int d = 0; d < 3; d++)
+            {
+                Box(root.transform, "ShopDoor", -width * 0.3f + d * width * 0.3f, 1.2f,
+                    -depth * 0.5f - 0.14f, 2.2f, 2.4f, 0.08f, materials.Metal);
+            }
             Box(root.transform, "Podium_West", -width * 0.5f + podiumDepth * 0.5f, podiumHeight * 0.5f,
                 0f, podiumDepth, podiumHeight, depth - podiumDepth, materials.Podium);
             Box(root.transform, "Podium_East", width * 0.5f - podiumDepth * 0.5f, podiumHeight * 0.5f,

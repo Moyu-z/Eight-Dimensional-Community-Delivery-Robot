@@ -208,6 +208,12 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Sidewalk_East", center + halfWidth + 1.25f, height + 0.06f, mid,
                     2.5f, 0.16f, length, shared.Sidewalk);
 
+                // 路缘石：贴着车行道边缘，近看时提供明确的高差与阴影线。
+                Box(road, "Curb_West", center - halfWidth - 0.13f, height + 0.1f, mid,
+                    0.26f, 0.2f, length, shared.BuildingPodium);
+                Box(road, "Curb_East", center + halfWidth + 0.13f, height + 0.1f, mid,
+                    0.26f, 0.2f, length, shared.BuildingPodium);
+
                 if (hasMedian)
                 {
                     // 中央绿化带在路口断开，避免挡住横向车流。
@@ -244,6 +250,11 @@ namespace FutureCommunity.EditorTools
                     length, 0.16f, 2.5f, shared.Sidewalk);
                 Box(road, "Sidewalk_South", mid, height + 0.06f, center - halfWidth - 1.25f,
                     length, 0.16f, 2.5f, shared.Sidewalk);
+
+                Box(road, "Curb_North", mid, height + 0.1f, center + halfWidth + 0.13f,
+                    length, 0.2f, 0.26f, shared.BuildingPodium);
+                Box(road, "Curb_South", mid, height + 0.1f, center - halfWidth - 0.13f,
+                    length, 0.2f, 0.26f, shared.BuildingPodium);
 
                 if (hasMedian)
                 {
