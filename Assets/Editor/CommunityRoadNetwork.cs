@@ -215,6 +215,12 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Curb_East", center + halfWidth + 0.13f, height + 0.1f, mid,
                     0.26f, 0.2f, length, shared.BuildingPodium);
 
+                // 盲道：人行道中部 0.4 m 宽的黄色导向带。
+                Box(road, "Tactile_West", center - halfWidth - 1.5f, height + 0.15f, mid,
+                    0.4f, 0.02f, length, GetTactileMaterial());
+                Box(road, "Tactile_East", center + halfWidth + 1.5f, height + 0.15f, mid,
+                    0.4f, 0.02f, length, GetTactileMaterial());
+
                 if (hasMedian)
                 {
                     // 中央绿化带在路口断开，避免挡住横向车流。
@@ -256,6 +262,11 @@ namespace FutureCommunity.EditorTools
                     length, 0.2f, 0.26f, shared.BuildingPodium);
                 Box(road, "Curb_South", mid, height + 0.1f, center - halfWidth - 0.13f,
                     length, 0.2f, 0.26f, shared.BuildingPodium);
+
+                Box(road, "Tactile_North", mid, height + 0.15f, center + halfWidth + 1.5f,
+                    length, 0.02f, 0.4f, GetTactileMaterial());
+                Box(road, "Tactile_South", mid, height + 0.15f, center - halfWidth - 1.5f,
+                    length, 0.02f, 0.4f, GetTactileMaterial());
 
                 if (hasMedian)
                 {
@@ -475,6 +486,36 @@ namespace FutureCommunity.EditorTools
         // ------------------------------------------------------------------
 
         private static Material _water;
+
+        private static Material _tactile;
+
+        private static Material GetTactileMaterial()
+        {
+            if (_tactile != null)
+                return _tactile;
+
+            _tactile = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/Materials/Infrastructure/M_Infra_Tactile.mat");
+            if (_tactile == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                _tactile = new Material(shader) { name = "M_Infra_Tactile" };
+                AssetDatabase.CreateAsset(_tactile,
+                    "Assets/Materials/Infrastructure/M_Infra_Tactile.mat");
+            }
+
+            Color color = new Color(0.88f, 0.74f, 0.22f);
+            if (_tactile.HasProperty("_BaseColor"))
+                _tactile.SetColor("_BaseColor", color);
+            if (_tactile.HasProperty("_Color"))
+                _tactile.SetColor("_Color", color);
+            if (_tactile.HasProperty("_Metallic"))
+                _tactile.SetFloat("_Metallic", 0.05f);
+            if (_tactile.HasProperty("_Smoothness"))
+                _tactile.SetFloat("_Smoothness", 0.35f);
+            EditorUtility.SetDirty(_tactile);
+            return _tactile;
+        }
 
         private static Material GetWaterMaterial()
         {

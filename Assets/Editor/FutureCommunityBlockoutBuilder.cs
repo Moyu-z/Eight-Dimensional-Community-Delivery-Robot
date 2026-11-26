@@ -1212,6 +1212,41 @@ namespace FutureCommunity.EditorTools
                     materials.BuildingTrim);
             }
 
+            // 窗格：按 3.2 m 层高布置三列窗洞，正立面与侧立面都做。
+            int floors = Mathf.Max(1, Mathf.FloorToInt((spec.Height - 1.2f) / 3.2f));
+            float windowZ = -spec.Depth * 0.5f - 0.08f;
+
+            for (int f = 0; f < floors; f++)
+            {
+                float y = PodiumHeight + 1.7f + f * 3.2f;
+
+                for (int c = 0; c < 3; c++)
+                {
+                    float wx = -spec.Width * 0.28f + c * spec.Width * 0.28f;
+                    CreatePrimitive(PrimitiveType.Cube, "Window", buildingRoot,
+                        new Vector3(wx, y, windowZ),
+                        new Vector3(1.7f, 1.5f, 0.1f),
+                        materials.Glass);
+                    CreatePrimitive(PrimitiveType.Cube, "WindowSill", buildingRoot,
+                        new Vector3(wx, y - 0.82f, windowZ - 0.04f),
+                        new Vector3(1.9f, 0.12f, 0.18f),
+                        materials.BuildingTrim);
+                }
+
+                // 隔层做阳台，增加立面的凹凸与阴影。
+                if (f % 2 == 1)
+                {
+                    CreatePrimitive(PrimitiveType.Cube, "BalconySlab", buildingRoot,
+                        new Vector3(0f, y - 0.85f, -spec.Depth * 0.5f - 0.55f),
+                        new Vector3(3.6f, 0.16f, 1.1f),
+                        materials.BuildingTrim);
+                    CreatePrimitive(PrimitiveType.Cube, "BalconyRail", buildingRoot,
+                        new Vector3(0f, y - 0.25f, -spec.Depth * 0.5f - 1.05f),
+                        new Vector3(3.6f, 1.0f, 0.08f),
+                        materials.Glass);
+                }
+            }
+
             // 每隔三栋加一根屋顶天线，打破天际线的重复感。
             if (index % 3 == 0)
             {
@@ -1638,6 +1673,21 @@ namespace FutureCommunity.EditorTools
                 new Vector3(-0.1f, 5.0f * variation, 0f),
                 new Vector3(1.4f, 1.3f, 1.4f) * variation,
                 materials.TreeLeaf);
+
+            // 三根斜向枝干，撑起树冠。
+            for (int b = 0; b < 3; b++)
+            {
+                float angle = b * 120f;
+                Transform branch = new GameObject("Branch").transform;
+                branch.SetParent(treeRoot, false);
+                branch.localPosition = new Vector3(0f, 2.4f * variation, 0f);
+                branch.localRotation = Quaternion.Euler(0f, angle, 28f);
+
+                CreatePrimitive(PrimitiveType.Cylinder, "BranchMesh", branch,
+                    new Vector3(0f, 0.9f * variation, 0f),
+                    new Vector3(0.18f, 0.9f, 0.18f),
+                    materials.TreeTrunk);
+            }
         }
 
         private static void ValidateLayout(List<Footprint> footprints)
