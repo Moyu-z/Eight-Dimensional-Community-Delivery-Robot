@@ -164,10 +164,13 @@ namespace FutureCommunity.EditorTools
             // 第五、六阶段：北侧半山生态公园与运河西岸文创街区，把场景扩到社区级规模。
             FutureCommunityDistrict05Builder.Build(rootTransform, materials);
             FutureCommunityDistrict06Builder.Build(rootTransform, materials);
-            CreateCanalRoadBridge(rootTransform, materials);
 
-            // 全社区统一交通信号灯。
-            CreateTrafficSignals(rootTransform);
+            // 第七、八阶段：南侧居住组团与东侧研发组团。
+            FutureCommunityOuterDistrictsBuilder.BuildSouthResidential(rootTransform, materials);
+            FutureCommunityOuterDistrictsBuilder.BuildEastCampus(rootTransform, materials);
+
+            // 全社区统一路网、运河延长段、跨河桥与交通信号灯。
+            CommunityRoadNetwork.Build(rootTransform, materials);
 
             ValidateLayout(footprints);
 
@@ -233,13 +236,13 @@ namespace FutureCommunity.EditorTools
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.68f, 0.72f, 0.77f);
             // 62 度俯视下用 38 度视场角，把 L 形三地块与北侧运河社区全部纳入画面。
-            camera.fieldOfView = 42f;
+            camera.fieldOfView = 40f;
             camera.nearClipPlane = 0.5f;
-            camera.farClipPlane = 3000f;
+            camera.farClipPlane = 4000f;
             camera.allowHDR = true;
-            // 六个地块（含半山与运河西岸）的包围盒中心约在 (-5, 0, 115)。
-            cameraObject.transform.position = new Vector3(-5f, 300f, -290f);
-            cameraObject.transform.rotation = Quaternion.Euler(38f, 0f, 0f);
+            // 八个地块（南至 Z=-150、北至半山、西至运河西岸、东至研发组团）的包围盒中心约在 (50, 0, 65)。
+            cameraObject.transform.position = new Vector3(50f, 390f, -400f);
+            cameraObject.transform.rotation = Quaternion.Euler(40f, 0f, 0f);
         }
 
         private static GameObject CreateGround(

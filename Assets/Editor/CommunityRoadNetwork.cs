@@ -1,0 +1,310 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace FutureCommunity.EditorTools
+{
+    /// <summary>
+    /// 社区级道路系统：把此前由各地块各自生成的道路，收口成一张连续路网。
+    ///
+    /// 解决的问题：
+    /// - 运河在南端（Z = 50 以南）断头，运河两岸没有道路衔接；
+    /// - 公园没有车行入口；
+    /// - 各地块道路宽度 8/9 m 不一致，路口错位。
+    ///
+    /// 现状（世界坐标）：
+    ///   纵向道路：滨河西路 X=-84.5、滨河东路 X=-45.5、主路 X=0、次路 X=100、东环路 X=154.5
+    ///   横向道路：南环路 Z=-54.5、主路 Z=0、次路 Z=100、北环路 Z=154.5
+    ///   运河：X -74…-56，Z -150…200，跨河车行桥两座（Z=0、Z=100）
+    /// </summary>
+    public static class CommunityRoadNetwork
+    {
+        public const float RoadWidth = 9f;
+
+        public static readonly float[] XLines = { -84.5f, -45.5f, 0f, 100f, 154.5f };
+        public static readonly float[] ZLines = { -54.5f, 0f, 100f, 154.5f };
+
+        private static readonly float[] Crossings = { -84.5f, -45.5f, 0f, 100f, 154.5f };
+
+        public static GameObject Build(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            GameObject network = new GameObject("CommunityRoadNetwork");
+            network.transform.SetParent(parent, false);
+
+            CreateCanalExtension(network.transform, shared);
+            CreateBaseGround(network.transform, shared);
+            CreateLongitudinalRoads(network.transform, shared);
+            CreateLatitudinalRoads(network.transform, shared);
+            CreateBridges(network.transform, shared);
+            CreateSignals(network.transform);
+
+            Debug.Log("[RoadNetwork] 路网完成：5 纵 4 横、2 座跨河车行桥、8 个信号灯路口。");
+            return network;
+        }
+
+        // ------------------------------------------------------------------
+        // 运河
+        // ------------------------------------------------------------------
+
+        private static void CreateCanalExtension(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            // 运河从 Z=200 贯通到 Z=-150，不再在南端断头。
+            Transform canal = new GameObject("Canal_Corridor").transform;
+            canal.SetParent(parent, false);
+
+            const float length = 350f;
+            const float centerZ = 25f;
+
+            Box(canal, "CanalGround", -65f, 0.02f, centerZ, 30f, 0.04f, length, shared.Sidewalk);
+            Box(canal, "Embankment_West", -74.6f, 0.3f, centerZ, 1.2f, 0.6f, length, shared.BuildingPodium);
+            Box(canal, "Embankment_East", -55.4f, 0.3f, centerZ, 1.2f, 0.6f, length, shared.BuildingPodium);
+            Box(canal, "Promenade_East", -53f, 0.14f, centerZ, 6f, 0.28f, length, shared.Plaza);
+            Box(canal, "Promenade_West", -77f, 0.14f, centerZ, 6f, 0.28f, length, shared.Ground);
+
+            GameObject water = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            water.name = "CanalWater";
+            water.transform.SetParent(canal, false);
+            water.transform.localPosition = new Vector3(-65f, 0.07f, centerZ);
+            water.transform.localScale = new Vector3(1.8f, 1f, 35f);
+            water.GetComponent<Renderer>().sharedMaterial = GetWaterMaterial();
+        }
+
+        private static void CreateBaseGround(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            // 社区基底：覆盖全部新片区，避免环路与滨河路悬空在远景地坪之上。
+            GameObject baseGround = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            baseGround.name = "CommunityBaseGround";
+            baseGround.transform.SetParent(parent, false);
+            baseGround.transform.localPosition = new Vector3(50f, -0.02f, 65f);
+            baseGround.transform.localScale = new Vector3(48f, 1f, 45f);
+            baseGround.GetComponent<Renderer>().sharedMaterial = shared.Ground;
+        }
+
+        // ------------------------------------------------------------------
+        // 道路
+        // ------------------------------------------------------------------
+
+        private static void CreateLongitudinalRoads(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            Transform roads = new GameObject("LongitudinalRoads").transform;
+            roads.SetParent(parent, false);
+
+            // 滨河西路 / 滨河东路：运河两岸的滨河道路。
+            CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 200f, shared, 0.115f);
+            CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 200f, shared, 0.115f);
+            // 社区主路与次路：沿用既有地块轴线。
+            CreateRoad(roads, "Road_Main", true, 0f, -150f, 200f, shared, 0.095f);
+            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 200f, shared, 0.095f);
+            // 东环路：把东侧地块与新片区串起来。
+            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 200f, shared, 0.095f);
+        }
+
+        private static void CreateLatitudinalRoads(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            Transform roads = new GameObject("LatitudinalRoads").transform;
+            roads.SetParent(parent, false);
+
+            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -84.5f, 159f, shared, 0.095f);
+            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f);
+            CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f);
+            CreateRoad(roads, "Road_NorthRing", false, 154.5f, -84.5f, 159f, shared, 0.095f);
+        }
+
+        private static void CreateRoad(
+            Transform parent,
+            string name,
+            bool alongZ,
+            float center,
+            float from,
+            float to,
+            FutureCommunityBlockoutBuilder.MaterialSet shared,
+            float height)
+        {
+            float length = Mathf.Abs(to - from);
+            float mid = (from + to) * 0.5f;
+
+            Transform road = new GameObject(name).transform;
+            road.SetParent(parent, false);
+
+            if (alongZ)
+            {
+                Box(road, "Asphalt", center, height * 0.5f, mid,
+                    RoadWidth, height, length, shared.Asphalt);
+
+                // 两侧人行道，抬高 0.06 m 避免与车行道共面。
+                Box(road, "Sidewalk_West", center - RoadWidth * 0.5f - 1.1f, height + 0.06f, mid,
+                    2.2f, 0.16f, length, shared.Sidewalk);
+                Box(road, "Sidewalk_East", center + RoadWidth * 0.5f + 1.1f, height + 0.06f, mid,
+                    2.2f, 0.16f, length, shared.Sidewalk);
+
+                for (float z = Mathf.Min(from, to) + 3f; z <= Mathf.Max(from, to) - 3f; z += 6f)
+                {
+                    if (NearCrossing(z))
+                        continue;
+                    Box(road, "LaneDash", center, height + 0.01f, z, 0.18f, 0.012f, 3f, shared.Marking);
+                }
+            }
+            else
+            {
+                Box(road, "Asphalt", mid, height * 0.5f, center,
+                    length, height, RoadWidth, shared.Asphalt);
+
+                Box(road, "Sidewalk_North", mid, height + 0.06f, center + RoadWidth * 0.5f + 1.1f,
+                    length, 0.16f, 2.2f, shared.Sidewalk);
+                Box(road, "Sidewalk_South", mid, height + 0.06f, center - RoadWidth * 0.5f - 1.1f,
+                    length, 0.16f, 2.2f, shared.Sidewalk);
+
+                for (float x = Mathf.Min(from, to) + 3f; x <= Mathf.Max(from, to) - 3f; x += 6f)
+                {
+                    if (NearCrossing(x))
+                        continue;
+                    Box(road, "LaneDash", x, height + 0.01f, center, 3f, 0.012f, 0.18f, shared.Marking);
+                }
+            }
+        }
+
+        private static bool NearCrossing(float value)
+        {
+            foreach (float crossing in Crossings)
+            {
+                if (Mathf.Abs(value - crossing) < 8f)
+                    return true;
+            }
+            return false;
+        }
+
+        // ------------------------------------------------------------------
+        // 跨河桥
+        // ------------------------------------------------------------------
+
+        private static void CreateBridges(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            Transform bridges = new GameObject("CanalBridges").transform;
+            bridges.SetParent(parent, false);
+
+            CreateBridge(bridges, "Bridge_Z0", 0f, shared);
+            CreateBridge(bridges, "Bridge_Z100", 100f, shared);
+        }
+
+        private static void CreateBridge(
+            Transform parent,
+            string name,
+            float z,
+            FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            Transform bridge = new GameObject(name).transform;
+            bridge.SetParent(parent, false);
+
+            // 桥面与两侧栏杆，桥台落在两岸驳岸上。
+            Box(bridge, "Deck", -65f, 0.32f, z, 30f, 0.32f, RoadWidth, shared.Asphalt);
+            Box(bridge, "Rail_North", -65f, 0.72f, z + 4.4f, 30f, 0.7f, 0.2f, shared.Sidewalk);
+            Box(bridge, "Rail_South", -65f, 0.72f, z - 4.4f, 30f, 0.7f, 0.2f, shared.Sidewalk);
+
+            // 两端各 5 m 引道，从 0.10 m 路面抬到 0.48 m 桥面。
+            BoxRot(bridge, "Approach_East", -47.5f, 0.27f, z, 5f, 0.26f, RoadWidth,
+                Quaternion.Euler(0f, 0f, 4.4f), shared.Asphalt);
+            BoxRot(bridge, "Approach_West", -82.5f, 0.27f, z, 5f, 0.26f, RoadWidth,
+                Quaternion.Euler(0f, 0f, -4.4f), shared.Asphalt);
+
+            Box(bridge, "Pier_East", -59f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
+            Box(bridge, "Pier_West", -71f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
+        }
+
+        // ------------------------------------------------------------------
+        // 信号灯
+        // ------------------------------------------------------------------
+
+        private static void CreateSignals(Transform parent)
+        {
+            Transform signals = new GameObject("TrafficSignals").transform;
+            signals.SetParent(parent, false);
+
+            // 八个主要路口：核心四角 + 运河两桥 + 东环两处。
+            Place(signals, 0f, 0f, true);
+            Place(signals, 100f, 0f, true);
+            Place(signals, 0f, 100f, true);
+            Place(signals, 100f, 100f, true);
+            Place(signals, -45.5f, 0f, false);
+            Place(signals, -45.5f, 100f, false);
+            Place(signals, 154.5f, 0f, true);
+            Place(signals, 154.5f, 100f, true);
+        }
+
+        private static void Place(Transform parent, float x, float z, bool fourWay)
+        {
+            float half = RoadWidth * 0.5f;
+            CommunityInfrastructureKit.IntersectionSignals(
+                parent, x, z, half, half,
+                true, true, true, fourWay);
+        }
+
+        // ------------------------------------------------------------------
+        // 构件与材质
+        // ------------------------------------------------------------------
+
+        private static Material _water;
+
+        private static Material GetWaterMaterial()
+        {
+            if (_water != null)
+                return _water;
+
+            string path = "Assets/Materials/Infrastructure/M_Infra_CanalWater.mat";
+            _water = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (_water == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                _water = new Material(shader) { name = "M_Infra_CanalWater" };
+                AssetDatabase.CreateAsset(_water, path);
+            }
+
+            Color color = new Color(0.17f, 0.40f, 0.44f);
+            if (_water.HasProperty("_BaseColor"))
+                _water.SetColor("_BaseColor", color);
+            if (_water.HasProperty("_Color"))
+                _water.SetColor("_Color", color);
+            if (_water.HasProperty("_Metallic"))
+                _water.SetFloat("_Metallic", 0.15f);
+            if (_water.HasProperty("_Smoothness"))
+                _water.SetFloat("_Smoothness", 0.82f);
+            EditorUtility.SetDirty(_water);
+            return _water;
+        }
+
+        private static GameObject Box(
+            Transform parent,
+            string name,
+            float x,
+            float y,
+            float z,
+            float width,
+            float height,
+            float depth,
+            Material material)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(x, y, z);
+            go.transform.localScale = new Vector3(width, height, depth);
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            return go;
+        }
+
+        private static GameObject BoxRot(
+            Transform parent,
+            string name,
+            float x,
+            float y,
+            float z,
+            float width,
+            float height,
+            float depth,
+            Quaternion rotation,
+            Material material)
+        {
+            GameObject go = Box(parent, name, x, y, z, width, height, depth, material);
+            go.transform.localRotation = rotation;
+            return go;
+        }
+    }
+}

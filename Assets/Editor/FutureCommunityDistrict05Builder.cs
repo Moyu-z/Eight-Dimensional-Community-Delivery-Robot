@@ -20,9 +20,11 @@ namespace FutureCommunity.EditorTools
 
         private const float ParkWidth = 240f;
         private const float ParkDepth = 120f;
-        private const float TerrainWidth = 210f;
+        // 高度场让开通往运河的一侧，避免地形盖住水面与滨水步道。
+        private const float TerrainWidth = 195f;
+        private const float TerrainCenterX = 7.5f;
         private const float TerrainDepth = 110f;
-        private const int TerrainResX = 105;
+        private const int TerrainResX = 96;
         private const int TerrainResZ = 55;
 
         // 主峰与次峰的局部坐标，与 HeightAt 中的高斯参数保持一致。
@@ -38,7 +40,6 @@ namespace FutureCommunity.EditorTools
             Materials materials = CreateMaterials(shared);
 
             CreateGround(district.transform, shared.Ground);
-            CreateStream(district.transform, materials);
             CreateTerrain(district.transform, materials);
             CreateEntryPlaza(district.transform, materials);
             CreateTrail(district.transform, materials);
@@ -62,15 +63,16 @@ namespace FutureCommunity.EditorTools
         /// </summary>
         public static float HeightAt(float x, float z)
         {
+            float u = x - TerrainCenterX;
             float height = 0f;
-            height += 24f * Gaussian(x, z, MainPeak.x, MainPeak.y, 62f, 34f);
-            height += 14f * Gaussian(x, z, SecondPeak.x, SecondPeak.y, 52f, 30f);
-            height += 7f * Gaussian(x, z, -88f, 4f, 34f, 24f);
+            height += 24f * Gaussian(u, z, MainPeak.x, MainPeak.y, 62f, 34f);
+            height += 14f * Gaussian(u, z, SecondPeak.x, SecondPeak.y, 52f, 30f);
+            height += 7f * Gaussian(u, z, -88f, 4f, 34f, 24f);
 
-            float fade = EdgeFade(x, z);
+            float fade = EdgeFade(u, z);
             height *= fade;
 
-            float noise = Mathf.PerlinNoise((x + 512f) * 0.035f, (z + 512f) * 0.035f) - 0.5f;
+            float noise = Mathf.PerlinNoise((u + 512f) * 0.035f, (z + 512f) * 0.035f) - 0.5f;
             height += noise * 1.6f * fade;
 
             return Mathf.Max(0f, height);
@@ -107,7 +109,7 @@ namespace FutureCommunity.EditorTools
             {
                 for (int ix = 0; ix <= TerrainResX; ix++)
                 {
-                    float x = -TerrainWidth * 0.5f + TerrainWidth * ix / TerrainResX;
+                    float x = TerrainCenterX - TerrainWidth * 0.5f + TerrainWidth * ix / TerrainResX;
                     float z = -TerrainDepth * 0.5f + TerrainDepth * iz / TerrainResZ;
                     int index = iz * (TerrainResX + 1) + ix;
                     vertices[index] = new Vector3(x, HeightAt(x, z), z);
@@ -169,23 +171,6 @@ namespace FutureCommunity.EditorTools
             ground.GetComponent<Renderer>().sharedMaterial = groundMaterial;
         }
 
-        private static void CreateStream(Transform parent, Materials materials)
-        {
-            // 运河向北延续的溪流水系，把河道与山体连成一条生态廊道。
-            Transform stream = new GameObject("Stream_UpperCanal").transform;
-            stream.SetParent(parent, false);
-
-            GameObject water = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            water.name = "StreamWater";
-            water.transform.SetParent(stream, false);
-            water.transform.localPosition = new Vector3(-110f, 0.04f, -37f);
-            water.transform.localScale = new Vector3(1.8f, 1f, 4.6f);
-            water.GetComponent<Renderer>().sharedMaterial = materials.Water;
-
-            Box(stream, "StreamBank_East", -100.6f, 0.28f, -37f, 1.2f, 0.56f, 46f, materials.Stone);
-            Box(stream, "StreamBank_West", -119.4f, 0.28f, -37f, 1.2f, 0.56f, 46f, materials.Stone);
-        }
-
         private static void CreateEntryPlaza(Transform parent, Materials materials)
         {
             Transform plaza = new GameObject("EntryPlaza").transform;
@@ -204,46 +189,60 @@ namespace FutureCommunity.EditorTools
 
         private static void CreateTrail(Transform parent, Materials materials)
         {
-            // 三条观景平台 + 缓坡步道，沿南坡逐级抬升到主峰。
+            // 之字形盘山步道：6 次转折，坡度约 1:4，避免上一版"一根斜板直冲山顶"的问题。
             Transform trail = new GameObject("MountainTrail").transform;
             trail.SetParent(parent, false);
 
-            Vector3[] nodes =
+            Vector2[] plan =
             {
-                new Vector3(0f, HeightAt(0f, -38f) + 0.3f, -38f),
-                new Vector3(12f, HeightAt(12f, -20f) + 0.3f, -20f),
-                new Vector3(28f, HeightAt(28f, -4f) + 0.3f, -4f),
-                new Vector3(40f, HeightAt(40f, 8f) + 0.3f, 8f),
-                new Vector3(MainPeak.x, HeightAt(MainPeak.x, MainPeak.y) + 0.3f, MainPeak.y),
+                new Vector2(0f, -45f),
+                new Vector2(18f, -35f),
+                new Vector2(-6f, -25f),
+                new Vector2(20f, -14f),
+                new Vector2(-2f, -3f),
+                new Vector2(24f, 7f),
+                new Vector2(12f, 15f),
+                new Vector2(MainPeak.x, MainPeak.y),
             };
 
-            for (int i = 0; i < nodes.Length; i++)
+            Vector3[] nodes = new Vector3[plan.Length];
+            for (int i = 0; i < plan.Length; i++)
             {
-                Box(trail, "Platform_" + i, nodes[i].x, nodes[i].y, nodes[i].z,
-                    7f, 0.5f, 6f, materials.Paving);
+                nodes[i] = new Vector3(
+                    plan[i].x,
+                    HeightAt(plan[i].x, plan[i].y) + 0.18f,
+                    plan[i].y);
             }
 
+            // 转折点观景平台。
+            for (int i = 1; i < nodes.Length; i++)
+            {
+                Box(trail, "TrailLanding_" + i, nodes[i].x, nodes[i].y, nodes[i].z,
+                    5f, 0.35f, 5f, materials.Paving);
+            }
+
+            // 坡道：按两端高差倾斜，宽度收窄到 2.8 m，接近真实登山道。
             for (int i = 0; i < nodes.Length - 1; i++)
             {
                 Vector3 from = nodes[i];
                 Vector3 to = nodes[i + 1];
                 Vector3 direction = to - from;
-                float length = direction.magnitude;
 
                 GameObject ramp = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                ramp.name = "Ramp_" + i;
+                ramp.name = "TrailRamp_" + i;
                 ramp.transform.SetParent(trail, false);
                 ramp.transform.localPosition = (from + to) * 0.5f;
                 ramp.transform.localRotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
-                ramp.transform.localScale = new Vector3(3.2f, 0.4f, length);
+                ramp.transform.localScale = new Vector3(2.8f, 0.3f, direction.magnitude + 0.4f);
                 ramp.GetComponent<Renderer>().sharedMaterial = materials.Paving;
             }
 
-            // 观景平台护栏。
-            for (int i = 1; i < nodes.Length; i++)
+            // 外侧护栏：每段坡道布置两根立柱，形成连续的安全边界。
+            for (int i = 0; i < nodes.Length - 1; i++)
             {
-                Box(trail, "Railing_" + i, nodes[i].x, nodes[i].y + 0.75f, nodes[i].z - 2.8f,
-                    7f, 0.12f, 0.12f, materials.Metal);
+                Vector3 mid = (nodes[i] + nodes[i + 1]) * 0.5f;
+                Box(trail, "TrailRail_A_" + i, mid.x, mid.y + 0.7f, mid.z, 0.12f, 1.3f, 0.12f, materials.Metal);
+                Box(trail, "TrailRail_B_" + i, mid.x, mid.y + 1.3f, mid.z, 0.1f, 0.1f, 2.6f, materials.Metal);
             }
         }
 
