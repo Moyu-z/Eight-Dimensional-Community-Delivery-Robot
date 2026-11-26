@@ -1744,7 +1744,7 @@ namespace FutureCommunity.EditorTools
 
                     foreach (CommunityRoadNetwork.StreetInfo street in streets)
                     {
-                        float limit = CommunityRoadNetwork.CorridorLimit(street.Width);
+                        float limit = CommunityRoadNetwork.CorridorLimit(street.Width, street.Grade);
                         float alongMin = street.AlongZ ? bounds.min.z : bounds.min.x;
                         float alongMax = street.AlongZ ? bounds.max.z : bounds.max.x;
                         if (alongMax < street.From || alongMin > street.To)
@@ -1810,7 +1810,7 @@ namespace FutureCommunity.EditorTools
                     Bounds bounds = renderer.bounds;
                     foreach (CommunityRoadNetwork.StreetInfo street in streets)
                     {
-                        float limit = CommunityRoadNetwork.CorridorLimit(street.Width);
+                        float limit = CommunityRoadNetwork.CorridorLimit(street.Width, street.Grade);
                         float alongMin = street.AlongZ ? bounds.min.z : bounds.min.x;
                         float alongMax = street.AlongZ ? bounds.max.z : bounds.max.x;
                         if (alongMax < street.From || alongMin > street.To)
@@ -1838,7 +1838,7 @@ namespace FutureCommunity.EditorTools
         {
             foreach (CommunityRoadNetwork.StreetInfo street in streets)
             {
-                float limit = CommunityRoadNetwork.CorridorLimit(street.Width);
+                float limit = CommunityRoadNetwork.CorridorLimit(street.Width, street.Grade);
                 float alongMin = (street.AlongZ ? bounds.min.z : bounds.min.x) + (street.AlongZ ? shift.z : shift.x);
                 float alongMax = (street.AlongZ ? bounds.max.z : bounds.max.x) + (street.AlongZ ? shift.z : shift.x);
                 if (alongMax < street.From || alongMin > street.To)

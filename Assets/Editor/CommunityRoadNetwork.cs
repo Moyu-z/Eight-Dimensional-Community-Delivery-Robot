@@ -101,14 +101,14 @@ namespace FutureCommunity.EditorTools
             Transform roads = new GameObject("LongitudinalRoads").transform;
             roads.SetParent(parent, false);
 
-            // 滨河西路 / 滨河东路：12 m 支路。
-            CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 300f, shared, 0.115f, 12f);
-            CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 300f, shared, 0.115f, 12f);
-            // 主路 18 m：0.9 m 中央护栏带 + 双向各 2 条 3.25 m 机动车道 + 两侧 1.5 m 非机动车道。
-            CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f, 18f);
-            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 100f, shared, 0.095f, 12f);
-            // 东环：16 m 次干路。
-            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f, 16f);
+            // 滨河西路 / 滨河东路：6 m 支路。
+            CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 300f, shared, 0.115f, 6f);
+            CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 300f, shared, 0.115f, 6f);
+            // 主路 14 m 车行道：1 m 中央护栏带 + 双向各 2 条 3.25 m 车道。
+            CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f, 14f);
+            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 100f, shared, 0.095f, 6f);
+            // 东环路：次干路 7 m。
+            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f, 7f);
         }
 
         private static void CreateLatitudinalRoads(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
@@ -116,10 +116,10 @@ namespace FutureCommunity.EditorTools
             Transform roads = new GameObject("LatitudinalRoads").transform;
             roads.SetParent(parent, false);
 
-            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f, 16f);
-            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f, 18f);
-            CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f, 12f);
-            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f, 16f);
+            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f, 7f);
+            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f, 14f);
+            CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f, 6f);
+            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f, 7f);
 
             CreateCornerFillets(roads, shared);
         }
@@ -194,7 +194,9 @@ namespace FutureCommunity.EditorTools
             float length = Mathf.Abs(to - from);
             float mid = (from + to) * 0.5f;
             float halfWidth = width * 0.5f;
-            bool hasMedian = width >= 16f;
+            // 中央分隔带、绿化带、人行道等由 CreateStreetSections 统一绘制。
+            bool hasMedian = false;
+            float laneOffset = width >= 12f ? width * 0.25f : 0f;
 
             Transform road = new GameObject(name).transform;
             road.SetParent(parent, false);
@@ -236,10 +238,10 @@ namespace FutureCommunity.EditorTools
                     if (NearCrossing(z, true))
                         continue;
 
-                    if (hasMedian)
+                    if (laneOffset > 0.1f)
                     {
-                        Box(road, "LaneDash_W", center - 5.4f, height + 0.01f, z, 0.18f, 0.012f, 3f, shared.Marking);
-                        Box(road, "LaneDash_E", center + 5.4f, height + 0.01f, z, 0.18f, 0.012f, 3f, shared.Marking);
+                        Box(road, "LaneDash_W", center - laneOffset, height + 0.01f, z, 0.18f, 0.012f, 3f, shared.Marking);
+                        Box(road, "LaneDash_E", center + laneOffset, height + 0.01f, z, 0.18f, 0.012f, 3f, shared.Marking);
                     }
                     else
                     {
@@ -282,10 +284,10 @@ namespace FutureCommunity.EditorTools
                     if (NearCrossing(x, false))
                         continue;
 
-                    if (hasMedian)
+                    if (laneOffset > 0.1f)
                     {
-                        Box(road, "LaneDash_N", x, height + 0.01f, center - 5.4f, 3f, 0.012f, 0.18f, shared.Marking);
-                        Box(road, "LaneDash_S", x, height + 0.01f, center + 5.4f, 3f, 0.012f, 0.18f, shared.Marking);
+                        Box(road, "LaneDash_N", x, height + 0.01f, center - laneOffset, 3f, 0.012f, 0.18f, shared.Marking);
+                        Box(road, "LaneDash_S", x, height + 0.01f, center + laneOffset, 3f, 0.012f, 0.18f, shared.Marking);
                     }
                     else
                     {
@@ -309,26 +311,26 @@ namespace FutureCommunity.EditorTools
             foreach (StreetBand band in Bands)
             {
                 float hw = band.Width * 0.5f;
-                float width = band.Width;
+                GetSideSection(band.Grade, out float vergeWidth, out float bikeWidth, out float walkWidth);
 
                 for (int s = -1; s <= 1; s += 2)
                 {
                     float side = s;
-                    float bikeCenter = side * (hw - BikeLaneWidth * 0.5f);
-                    float lineCenter = side * (hw - BikeLaneWidth);
-                    float vergeCenter = side * (hw + 0.26f + VergeWidth * 0.5f);
-                    float walkCenter = side * (hw + 0.26f + VergeWidth + WalkWidth * 0.5f);
-                    float tactileCenter = side * (hw + 0.26f + VergeWidth + 0.45f);
+                    float bikeCenter = side * (hw + vergeWidth + bikeWidth * 0.5f);
+                    float vergeCenter = side * (hw + vergeWidth * 0.5f);
+                    float walkCenter = side * (hw + vergeWidth + bikeWidth + walkWidth * 0.5f);
+                    float tactileCenter = side * (hw + vergeWidth + bikeWidth + 0.45f);
 
-                    // 非机动车道：与机动车道同色沥青，仅靠标线区分。
-                    PlaceBand(root, band, "BikeLane", bikeCenter, 0.112f, 0.02f,
-                        BikeLaneWidth - 0.1f, band.From + 1f, band.To - 1f, shared.Asphalt);
+                    if (bikeWidth > 0.1f)
+                    {
+                        PlaceBand(root, band, "BikeLane", bikeCenter, 0.112f, 0.02f,
+                            bikeWidth, band.From + 1f, band.To - 1f, shared.Asphalt);
 
-                    // 机非分隔线。
-                    PlaceBand(root, band, "BikeLine", lineCenter, 0.122f, 0.012f,
-                        0.12f, band.From + 1f, band.To - 1f, shared.Marking);
+                        float lineCenter = side * (hw + vergeWidth + 0.12f);
+                        PlaceBand(root, band, "BikeLine", lineCenter, 0.122f, 0.012f,
+                            0.12f, band.From + 1f, band.To - 1f, shared.Marking);
+                    }
 
-                    // 绿化带、人行道、盲道在路口处断开。
                     foreach (float[] span in RoadSpans(band))
                     {
                         float from = span[0];
@@ -337,9 +339,9 @@ namespace FutureCommunity.EditorTools
                             continue;
 
                         PlaceBand(root, band, "Verge", vergeCenter, 0.12f, 0.16f,
-                            VergeWidth, from, to, shared.Ground);
+                            vergeWidth, from, to, shared.Ground);
                         PlaceBand(root, band, "Walk", walkCenter, 0.12f, 0.16f,
-                            WalkWidth, from, to, shared.Sidewalk);
+                            walkWidth, from, to, shared.Sidewalk);
 
                         for (float t = from + 1f; t < to - 1f; t += 4f)
                         {
@@ -353,7 +355,7 @@ namespace FutureCommunity.EditorTools
                 }
 
                 // 中央分隔带（仅主干路）：窄石带 + 护栏。
-                if (width >= 16f)
+                if (band.Grade == 0)
                 {
                     foreach (float[] span in RoadSpans(band))
                     {
@@ -532,20 +534,38 @@ namespace FutureCommunity.EditorTools
             public float Width;
             public float From;
             public float To;
+            public int Grade; // 0=主干路 1=次干路 2=支路
         }
 
         private static readonly StreetBand[] Bands =
         {
-            new StreetBand { AlongZ = true, Center = -84.5f, Width = 12f, From = -150f, To = 300f },
-            new StreetBand { AlongZ = true, Center = -45.5f, Width = 12f, From = -150f, To = 300f },
-            new StreetBand { AlongZ = true, Center = 0f, Width = 18f, From = -150f, To = 300f },
-            new StreetBand { AlongZ = true, Center = 100f, Width = 12f, From = -150f, To = 100f },
-            new StreetBand { AlongZ = true, Center = 154.5f, Width = 16f, From = -59.5f, To = 300f },
-            new StreetBand { AlongZ = false, Center = -54.5f, Width = 16f, From = -170f, To = 159f },
-            new StreetBand { AlongZ = false, Center = 0f, Width = 12f, From = -84.5f, To = 159f },
-            new StreetBand { AlongZ = false, Center = 100f, Width = 18f, From = -84.5f, To = 159f },
-            new StreetBand { AlongZ = false, Center = 294.5f, Width = 16f, From = -84.5f, To = 159f }
+            new StreetBand { AlongZ = true, Center = -84.5f, Width = 6f, From = -150f, To = 300f, Grade = 2 },
+            new StreetBand { AlongZ = true, Center = -45.5f, Width = 6f, From = -150f, To = 300f, Grade = 2 },
+            new StreetBand { AlongZ = true, Center = 0f, Width = 14f, From = -150f, To = 300f, Grade = 0 },
+            new StreetBand { AlongZ = true, Center = 100f, Width = 6f, From = -150f, To = 100f, Grade = 2 },
+            new StreetBand { AlongZ = true, Center = 154.5f, Width = 7f, From = -59.5f, To = 300f, Grade = 1 },
+            new StreetBand { AlongZ = false, Center = -54.5f, Width = 7f, From = -170f, To = 159f, Grade = 1 },
+            new StreetBand { AlongZ = false, Center = 0f, Width = 6f, From = -84.5f, To = 159f, Grade = 2 },
+            new StreetBand { AlongZ = false, Center = 100f, Width = 14f, From = -84.5f, To = 159f, Grade = 0 },
+            new StreetBand { AlongZ = false, Center = 294.5f, Width = 7f, From = -84.5f, To = 159f, Grade = 1 }
         };
+
+        /// <summary>道路断面：车行道外的绿化带 / 非机动车道 / 人行道宽度（按等级）。</summary>
+        public static void GetSideSection(int grade, out float verge, out float bike, out float walk)
+        {
+            switch (grade)
+            {
+                case 0:
+                    verge = 1.5f; bike = 3.0f; walk = 3.0f;
+                    break;
+                case 1:
+                    verge = 1.5f; bike = 3.0f; walk = 3.0f;
+                    break;
+                default:
+                    verge = 1.0f; bike = 0.0f; walk = 2.5f;
+                    break;
+            }
+        }
 
         /// <summary>某条道路一侧的完整断面外缘（车行道 + 绿化带 + 人行道）。</summary>
         public static float CorridorHalfWidth(float roadWidth)
@@ -560,6 +580,7 @@ namespace FutureCommunity.EditorTools
             public float Width;
             public float From;
             public float To;
+            public int Grade;
         }
 
         /// <summary>街道中心线数据，供建筑退界校正使用。</summary>
@@ -574,17 +595,19 @@ namespace FutureCommunity.EditorTools
                     Center = Bands[i].Center,
                     Width = Bands[i].Width,
                     From = Bands[i].From,
-                    To = Bands[i].To
+                    To = Bands[i].To,
+                    Grade = Bands[i].Grade
                 };
             }
 
             return list;
         }
 
-        /// <summary>道路廊道外缘（含绿化带、人行道与建筑退界）。</summary>
-        public static float CorridorLimit(float roadWidth)
+        /// <summary>道路廊道外缘（含绿化带、非机动车道、人行道与建筑退界）。</summary>
+        public static float CorridorLimit(float roadWidth, int grade)
         {
-            return roadWidth * 0.5f + VergeWidth + WalkWidth + BuildingSetback;
+            GetSideSection(grade, out float verge, out float bike, out float walk);
+            return roadWidth * 0.5f + verge + bike + walk + BuildingSetback;
         }
 
         /// <summary>点在任一车行道（含非机动车道）内则返回 true，用于树、家具、建筑的净空检查。</summary>
@@ -633,18 +656,17 @@ namespace FutureCommunity.EditorTools
             foreach (StreetBand band in Bands)
             {
                 float hw = band.Width * 0.5f;
+                GetSideSection(band.Grade, out float verge, out float bike, out float walk);
                 float along = band.AlongZ ? point.z : point.x;
                 float across = Mathf.Abs((band.AlongZ ? point.x : point.z) - band.Center);
 
                 if (along < band.From - 2f || along > band.To + 2f)
                     continue;
 
-                bool inVerge = across >= hw + 0.30f && across <= hw + 1.70f;
-                if (inVerge)
+                if (across >= hw + 0.25f && across <= hw + verge - 0.15f)
                     return true;
 
-                bool blocked = across < hw + 0.30f + VergeWidth + WalkWidth;
-                if (blocked)
+                if (across < hw + verge + bike + walk - 0.2f)
                     return false;
             }
 
