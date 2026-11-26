@@ -37,6 +37,8 @@ namespace FutureCommunity.EditorTools
             CreateLatitudinalRoads(network.transform, shared);
             CreateBridges(network.transform, shared);
             CreateSignals(network.transform);
+            CreateBusStops(network.transform, shared);
+            CreateParkingBays(network.transform, shared);
 
             Debug.Log("[RoadNetwork] 路网完成：5 纵 4 横、2 座跨河车行桥、8 个信号灯路口。");
             return network;
@@ -146,13 +148,31 @@ namespace FutureCommunity.EditorTools
                     for (int sz = -1; sz <= 1; sz += 2)
                     {
                         GameObject fillet = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                        fillet.name = "CornerFillet";
+                        fillet.name = "RightTurnLane";
                         fillet.transform.SetParent(parent, false);
                         fillet.transform.localPosition = new Vector3(
-                            spec[0] + sx * (spec[2] + 1.9f), 0.14f, spec[1] + sz * (spec[3] + 1.9f));
+                            spec[0] + sx * (spec[2] + 2.2f), 0.13f, spec[1] + sz * (spec[3] + 2.2f));
                         fillet.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-                        fillet.transform.localScale = new Vector3(7.0f, 0.28f, 7.0f);
-                        fillet.GetComponent<Renderer>().sharedMaterial = shared.Sidewalk;
+                        fillet.transform.localScale = new Vector3(9.0f, 0.26f, 9.0f);
+                        fillet.GetComponent<Renderer>().sharedMaterial = shared.Asphalt;
+
+                        // 导流岛：右转车道与路口之间的抬高三角岛。
+                        GameObject island = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        island.name = "ChannelizationIsland";
+                        island.transform.SetParent(parent, false);
+                        island.transform.localPosition = new Vector3(
+                            spec[0] + sx * (spec[2] + 4.6f), 0.32f, spec[1] + sz * (spec[3] + 4.6f));
+                        island.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+                        island.transform.localScale = new Vector3(5.2f, 0.4f, 5.2f);
+                        island.GetComponent<Renderer>().sharedMaterial = shared.Sidewalk;
+
+                        GameObject islandGreen = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        islandGreen.name = "IslandGreen";
+                        islandGreen.transform.SetParent(parent, false);
+                        islandGreen.transform.localPosition = island.transform.localPosition + Vector3.up * 0.22f;
+                        islandGreen.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+                        islandGreen.transform.localScale = new Vector3(3.6f, 0.08f, 3.6f);
+                        islandGreen.GetComponent<Renderer>().sharedMaterial = shared.Ground;
                     }
                 }
             }
@@ -300,6 +320,74 @@ namespace FutureCommunity.EditorTools
 
             Box(bridge, "Pier_East", -59f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
             Box(bridge, "Pier_West", -71f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
+        }
+
+        // ------------------------------------------------------------------
+        // 公交站与路侧停车
+        // ------------------------------------------------------------------
+
+        private static void CreateBusStops(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            // 主路两侧布置 4 处公交站，500 m 覆盖范围内不重复。
+            CreateBusStop(parent, shared, 9.3f, -30f, 90f);
+            CreateBusStop(parent, shared, -9.3f, 34f, 90f);
+            CreateBusStop(parent, shared, 34f, 108.3f, 0f);
+            CreateBusStop(parent, shared, 122f, 91.7f, 0f);
+        }
+
+        private static void CreateBusStop(
+            Transform parent,
+            FutureCommunityBlockoutBuilder.MaterialSet shared,
+            float x,
+            float z,
+            float yaw)
+        {
+            Transform root = new GameObject("BusStop").transform;
+            root.SetParent(parent, false);
+            root.localPosition = new Vector3(x, 0.16f, z);
+            root.localRotation = Quaternion.Euler(0f, yaw, 0f);
+
+            Box(root, "Platform", 0f, 0.1f, 0f, 8f, 0.2f, 2.4f, shared.Sidewalk);
+            Box(root, "Canopy", 0f, 3.0f, -0.2f, 8.4f, 0.25f, 2.8f, shared.BuildingTrim);
+            Box(root, "Post_A", -3.6f, 1.5f, -1.2f, 0.16f, 3f, 0.16f, shared.BuildingPodium);
+            Box(root, "Post_B", 3.6f, 1.5f, -1.2f, 0.16f, 3f, 0.16f, shared.BuildingPodium);
+            Box(root, "Screen", 3.2f, 1.9f, 1.0f, 0.12f, 1.6f, 1.1f, shared.TechGlow);
+            Box(root, "Bench", -0.6f, 0.55f, 0.7f, 3.2f, 0.12f, 0.5f, shared.BuildingTrim);
+        }
+
+        private static void CreateParkingBays(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            // 主路沿线 6 个路侧停车位，白色边线标出。
+            float[] mainZ = { 16f, 22f, 28f };
+            foreach (float z in mainZ)
+            {
+                CreateBay(parent, shared, -6.2f, z, true);
+                CreateBay(parent, shared, 6.2f, z + 60f, true);
+            }
+        }
+
+        private static void CreateBay(
+            Transform parent,
+            FutureCommunityBlockoutBuilder.MaterialSet shared,
+            float x,
+            float z,
+            bool alongZ)
+        {
+            Transform bay = new GameObject("ParkingBay").transform;
+            bay.SetParent(parent, false);
+
+            if (alongZ)
+            {
+                Box(bay, "Line_W", x - 1.1f, 0.13f, z, 0.12f, 0.02f, 5.4f, shared.Marking);
+                Box(bay, "Line_E", x + 1.1f, 0.13f, z, 0.12f, 0.02f, 5.4f, shared.Marking);
+                Box(bay, "Line_S", x, 0.13f, z - 2.7f, 2.4f, 0.02f, 0.12f, shared.Marking);
+            }
+            else
+            {
+                Box(bay, "Line_N", x, 0.13f, z + 1.1f, 5.4f, 0.02f, 0.12f, shared.Marking);
+                Box(bay, "Line_S", x, 0.13f, z - 1.1f, 5.4f, 0.02f, 0.12f, shared.Marking);
+                Box(bay, "Line_W", x - 2.7f, 0.13f, z, 0.12f, 0.02f, 2.4f, shared.Marking);
+            }
         }
 
         // ------------------------------------------------------------------
