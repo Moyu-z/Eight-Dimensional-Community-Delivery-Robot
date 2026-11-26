@@ -19,10 +19,10 @@ namespace FutureCommunity.EditorTools
             Transform parent,
             FutureCommunityBlockoutBuilder.MaterialSet shared)
         {
-            float cx = 54f;
-            float cz = 197f;
-            const float halfW = 39f;
-            const float halfD = 80f;
+            float cx = 80.5f;
+            float cz = 202f;
+            const float halfW = 65.5f;   // x 15 – 146
+            const float halfD = 85f;     // z 117 – 287
 
             GameObject root = new GameObject("District_03_Medical");
             root.transform.SetParent(parent, false);
@@ -30,38 +30,52 @@ namespace FutureCommunity.EditorTools
 
             Transform t = root.transform;
 
-            // 院区地坪与围墙（南侧主入口 18 m、北侧后勤出入口 10 m）。
+            // 院区地坪与围墙（南侧主入口 20 m、北侧后勤门 12 m）。
             Box(t, "MedicalGround", cx, 0.06f, cz, halfW * 2f, 0.12f, halfD * 2f, shared.Sidewalk);
-            CommunityInfrastructureKit.FenceRect(t, cx, cz, halfW * 2f, halfD * 2f, 0.14f, true, 18f, true);
+            CommunityInfrastructureKit.FenceRect(t, cx, cz, halfW * 2f, halfD * 2f, 0.14f, true, 20f, true);
 
-            // 门诊、急诊：面向南侧主入口。
-            CreateDepartment(t, shared, "Outpatient", cx, cz - 65f, 40f, 18f, 18f, true);
-            CreateDepartment(t, shared, "Emergency", cx + 26f, cz - 66f, 14f, 14f, 12f, false);
+            // 院区内部环路（7 m），把人流车流与各栋分开。
+            Box(t, "Ring_South", cx, 0.1f, cz - 74f, 118f, 0.14f, 7f, shared.Asphalt);
+            Box(t, "Ring_North", cx, 0.1f, cz + 70f, 118f, 0.14f, 7f, shared.Asphalt);
+            Box(t, "Ring_West", cx - 58f, 0.1f, cz, 7f, 0.14f, 148f, shared.Asphalt);
+            Box(t, "Ring_East", cx + 58f, 0.1f, cz, 7f, 0.14f, 148f, shared.Asphalt);
 
-            // 医技楼：门诊与住院之间。
-            CreateDepartment(t, shared, "MedicalTech", cx, cz - 39f, 34f, 16f, 22f, false);
-
-            // 住院部双塔：中部并排。
-            CreateDepartment(t, shared, "Inpatient_A", cx - 22f, cz - 7f, 20f, 18f, 38f, true);
-            CreateDepartment(t, shared, "Inpatient_B", cx + 14f, cz - 7f, 20f, 18f, 38f, true);
-
-            // 后勤与感染楼：北端两侧。
-            CreateDepartment(t, shared, "Logistics", cx - 26f, cz + 23f, 16f, 12f, 10f, false);
-            CreateDepartment(t, shared, "Infectious", cx + 20f, cz + 23f, 14f, 12f, 9f, false);
-
-            // 院区广场、连廊与行道树。
-            Box(t, "Plaza_Outpatient", cx, 0.14f, cz - 51f, 40f, 0.2f, 6f, shared.Plaza);
-            Box(t, "Plaza_Inpatient", cx, 0.14f, cz - 24f, 44f, 0.2f, 6f, shared.Plaza);
-            Box(t, "Plaza_North", cx, 0.14f, cz + 7f, 40f, 0.2f, 8f, shared.Plaza);
-            Box(t, "SkyCorridor", cx - 4f, 6f, cz - 24f, 8f, 0.4f, 14f, shared.Glass);
-
-            for (int i = 0; i < 7; i++)
+            // 多栋分栋：门诊 / 急诊 / 医技 / 住院三塔 / 科研教学 / 感染 / 后勤能源。
+            string[] names =
             {
-                float x = cx - 33f + i * 11f;
-                Box(t, "Tree", x, 2.0f, cz - 73f, 2.4f, 4f, 2.4f, shared.Ground);
+                "Outpatient", "Emergency", "MedicalTech",
+                "Inpatient_A", "Inpatient_B", "Inpatient_C",
+                "Research", "Infectious", "Logistics"
+            };
+            float[] px = { 60f, 110f, 60f, 34f, 71f, 108f, 128f, 128f, 30f };
+            float[] pz = { 137f, 135f, 172f, 214f, 214f, 214f, 174f, 250f, 262f };
+            float[] pw = { 60f, 22f, 56f, 26f, 26f, 26f, 18f, 20f, 26f };
+            float[] pd = { 22f, 18f, 22f, 24f, 24f, 24f, 24f, 16f, 16f };
+            float[] ph = { 20f, 12f, 30f, 48f, 48f, 42f, 24f, 10f, 10f };
+
+            for (int i = 0; i < names.Length; i++)
+            {
+                bool landmark = names[i].StartsWith("Inpatient");
+                CreateDepartment(t, shared, names[i], px[i], pz[i], pw[i], pd[i], ph[i],
+                    landmark || names[i] == "Outpatient");
             }
 
-            Debug.Log("[Zoning] 医院院区完成：78 × 160 m（Z=100–294 北侧大块），7 栋分栋 + 南主入口 / 北后勤门。");
+            // 连廊：门诊—医技、医技—住院。
+            Box(t, "Corridor_A", 60f, 5.0f, 154f, 10f, 0.5f, 18f, shared.Glass);
+            Box(t, "Corridor_B", 60f, 7.0f, 193f, 10f, 0.5f, 20f, shared.Glass);
+            Box(t, "Corridor_C", 71f, 7.0f, 193f, 46f, 0.5f, 8f, shared.Glass);
+
+            // 广场与落客区。
+            Box(t, "Plaza_Main", 60f, 0.14f, 152f, 70f, 0.2f, 10f, shared.Plaza);
+            Box(t, "Plaza_West", 34f, 0.14f, 190f, 30f, 0.2f, 14f, shared.Plaza);
+            Box(t, "DropOff", 80f, 0.14f, 124f, 60f, 0.2f, 8f, shared.Plaza);
+
+            for (int i = 0; i < 9; i++)
+            {
+                Box(t, "Tree", 20f + i * 14f, 2.0f, 283f, 2.4f, 4f, 2.4f, shared.Ground);
+            }
+
+            Debug.Log("[Zoning] 医院院区完成：131 × 170 m（整块），9 栋分栋 + 内部环路 + 三条连廊。");
             return root;
         }
 
@@ -89,6 +103,13 @@ namespace FutureCommunity.EditorTools
                 width * 0.86f, 3.4f, 0.12f, shared.Glass);
             Box(t, "Entrance", x, 1.6f, z - depth * 0.5f - 0.16f,
                 4.2f, 3.2f, 0.1f, shared.BuildingTrim);
+
+            // 层间线脚：读出楼层数（每 4 m 一道）。
+            for (float y = 6f; y < height - 1.5f; y += 4f)
+            {
+                Box(t, "FloorBand", x, y, z - depth * 0.5f - 0.06f,
+                    width, 0.16f, 0.12f, shared.BuildingTrim);
+            }
 
             // 住院部做立面上的红十字，门诊做门头色带。
             if (landmark && height >= 30f)
