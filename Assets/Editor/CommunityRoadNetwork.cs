@@ -132,24 +132,31 @@ namespace FutureCommunity.EditorTools
             Transform parent,
             FutureCommunityBlockoutBuilder.MaterialSet shared)
         {
+            // {中心X, 中心Z, 纵向半宽, 横向半宽, 是否为 T 字路口（纵向不向北延伸）}
             float[][] intersections =
             {
-                new[] { 0f, 0f, 9f, 6f },
-                new[] { 100f, 0f, 6f, 6f },
-                new[] { 0f, 100f, 9f, 9f },
-                new[] { 100f, 100f, 6f, 9f },
-                new[] { -45.5f, 0f, 6f, 6f },
-                new[] { -45.5f, 100f, 6f, 9f },
-                new[] { 154.5f, 0f, 8f, 6f },
-                new[] { 154.5f, 100f, 8f, 9f }
+                new[] { 0f, 0f, 7f, 3f, 0f },
+                new[] { 100f, 0f, 3f, 3f, 0f },
+                new[] { 0f, 100f, 7f, 7f, 0f },
+                new[] { 100f, 100f, 3f, 7f, 1f },
+                new[] { -45.5f, 0f, 3f, 3f, 0f },
+                new[] { -45.5f, 100f, 3f, 7f, 0f },
+                new[] { 154.5f, 0f, 3.5f, 3f, 0f },
+                new[] { 154.5f, 100f, 3.5f, 7f, 0f }
             };
 
             foreach (float[] spec in intersections)
             {
+                bool tJunction = spec[4] > 0.5f;
+
                 for (int sx = -1; sx <= 1; sx += 2)
                 {
                     for (int sz = -1; sz <= 1; sz += 2)
                     {
+                        // T 字路口北侧没有路，不再画切角与导流岛。
+                        if (tJunction && sz > 0)
+                            continue;
+
                         GameObject fillet = GameObject.CreatePrimitive(PrimitiveType.Cube);
                         fillet.name = "RightTurnLane";
                         fillet.transform.SetParent(parent, false);
@@ -831,14 +838,14 @@ namespace FutureCommunity.EditorTools
 
             float[][] intersections =
             {
-                new[] { 0f, 0f, 7f, 7f },
-                new[] { 100f, 0f, 3f, 7f },
-                new[] { 0f, 100f, 7f, 7f },
-                new[] { 100f, 100f, 3f, 7f },
-                new[] { -45.5f, 0f, 3f, 7f },
-                new[] { -45.5f, 100f, 3f, 7f },
-                new[] { 154.5f, 0f, 3.5f, 7f },
-                new[] { 154.5f, 100f, 3.5f, 7f }
+                new[] { 0f, 0f, 7f, 3f, 0f },
+                new[] { 100f, 0f, 3f, 3f, 0f },
+                new[] { 0f, 100f, 7f, 7f, 0f },
+                new[] { 100f, 100f, 3f, 7f, 1f },
+                new[] { -45.5f, 0f, 3f, 3f, 0f },
+                new[] { -45.5f, 100f, 3f, 7f, 0f },
+                new[] { 154.5f, 0f, 3.5f, 3f, 0f },
+                new[] { 154.5f, 100f, 3.5f, 7f, 0f }
             };
 
             const float stripeWidth = 0.45f;
@@ -854,9 +861,14 @@ namespace FutureCommunity.EditorTools
                 float hz = spec[3];
 
                 // 南北向车流的斑马线：条纹沿 Z 向，横向排布在 X 上。
+                bool tJunction = spec[4] > 0.5f;
                 for (float x = cx - hx + 0.5f; x <= cx + hx - 0.5f; x += stripeWidth + stripeGap)
                 {
-                    Box(marks, "Zebra_N", x, 0.135f, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                    // T 字路口北侧没有进口道，不画北侧斑马线。
+                    if (!tJunction)
+                    {
+                        Box(marks, "Zebra_N", x, 0.135f, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                    }
                     Box(marks, "Zebra_S", x, 0.135f, cz - hz - offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
                 }
 
