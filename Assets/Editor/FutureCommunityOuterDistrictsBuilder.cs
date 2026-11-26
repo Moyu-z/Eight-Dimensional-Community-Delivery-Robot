@@ -43,14 +43,13 @@ namespace FutureCommunity.EditorTools
             CreateCourtyardBlock(district.transform, "SouthEast_S", 75f, -26f, 29f, 39f, 26f, materials);
             CreateCourtyardBlock(district.transform, "SouthEast_N", 75f, 17f, 29f, 39f, 32f, materials);
 
-            // 组团级绿地与配套。
-            Box(district.transform, "LinearPark", 0f, 0.1f, 39f, 190f, 0.2f, 8f, materials.Green);
+            // 组团级配套。
             Box(district.transform, "Playground", -60f, 0.12f, -38f, 30f, 0.24f, 8f, materials.Court);
 
             CreateStreetTrees(district.transform, materials);
             CreateSouthInfrastructure(district.transform);
 
-            Debug.Log("[OuterDistricts] District_07 南侧居住组团完成：6 栋住宅 + 线型公园。");
+            Debug.Log("[OuterDistricts] District_07 南侧居住组团完成：4 个围合街坊 + 活动场。");
             return district;
         }
 
