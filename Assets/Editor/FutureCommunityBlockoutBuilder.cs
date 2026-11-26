@@ -22,7 +22,7 @@ namespace FutureCommunity.EditorTools
     public static class FutureCommunityBlockoutBuilder
     {
         private const string ScenePath = "Assets/Scenes/FutureCommunity_Blockout.unity";
-        private const string MaterialFolder = "Assets/Materials/FutureCommunityBlockout";
+        internal const string MaterialFolder = "Assets/Materials/FutureCommunityBlockout";
 
         private const float GroundSize = 100f;
         private const float RoadWidth = 9f;
@@ -161,6 +161,14 @@ namespace FutureCommunity.EditorTools
             // 第四阶段：拱墅运河未来社区，主街与 District_01 南北向道路同轴衔接。
             GameObject canalDistrict = FutureCommunityDistrict04Builder.Build(rootTransform, materials);
 
+            // 第五、六阶段：北侧半山生态公园与运河西岸文创街区，把场景扩到社区级规模。
+            FutureCommunityDistrict05Builder.Build(rootTransform, materials);
+            FutureCommunityDistrict06Builder.Build(rootTransform, materials);
+            CreateCanalRoadBridge(rootTransform, materials);
+
+            // 全社区统一交通信号灯。
+            CreateTrafficSignals(rootTransform);
+
             ValidateLayout(footprints);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -225,13 +233,13 @@ namespace FutureCommunity.EditorTools
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.68f, 0.72f, 0.77f);
             // 62 度俯视下用 38 度视场角，把 L 形三地块与北侧运河社区全部纳入画面。
-            camera.fieldOfView = 40f;
+            camera.fieldOfView = 42f;
             camera.nearClipPlane = 0.5f;
-            camera.farClipPlane = 2000f;
+            camera.farClipPlane = 3000f;
             camera.allowHDR = true;
-            // 四个地块包围盒中心约在 (35, 0, 50)，相机从南侧后退抬高取全景。
-            cameraObject.transform.position = new Vector3(38f, 148f, -142f);
-            cameraObject.transform.rotation = Quaternion.Euler(40f, 0f, 0f);
+            // 六个地块（含半山与运河西岸）的包围盒中心约在 (-5, 0, 115)。
+            cameraObject.transform.position = new Vector3(-5f, 300f, -290f);
+            cameraObject.transform.rotation = Quaternion.Euler(38f, 0f, 0f);
         }
 
         private static GameObject CreateGround(
@@ -247,6 +255,46 @@ namespace FutureCommunity.EditorTools
             ground.transform.localScale = new Vector3(GroundSize / 10f, 1f, GroundSize / 10f);
             ground.GetComponent<Renderer>().sharedMaterial = materials.Ground;
             return ground;
+        }
+
+        private static void CreateCanalRoadBridge(Transform parent, MaterialSet materials)
+        {
+            // 连接 District_04 横街与 District_06 落桥广场的车行桥，跨越运河。
+            Transform bridge = new GameObject("Canal_RoadBridge").transform;
+            bridge.SetParent(parent, false);
+
+            CreatePrimitive(PrimitiveType.Cube, "BridgeDeck", bridge,
+                new Vector3(-65f, 0.55f, 100f), new Vector3(30f, 0.35f, 8f), materials.Asphalt);
+            CreatePrimitive(PrimitiveType.Cube, "BridgeRail_North", bridge,
+                new Vector3(-65f, 1.05f, 103.8f), new Vector3(30f, 0.9f, 0.2f), materials.Sidewalk);
+            CreatePrimitive(PrimitiveType.Cube, "BridgeRail_South", bridge,
+                new Vector3(-65f, 1.05f, 96.2f), new Vector3(30f, 0.9f, 0.2f), materials.Sidewalk);
+
+            // 两端引道：0.10 m 路面抬到 0.72 m 桥面。
+            CreatePrimitive(PrimitiveType.Cube, "Approach_East", bridge,
+                new Vector3(-47f, 0.40f, 100f), new Vector3(6f, 0.3f, 8f), materials.Asphalt)
+                .transform.localRotation = Quaternion.Euler(0f, 0f, 3.8f);
+            CreatePrimitive(PrimitiveType.Cube, "Approach_West", bridge,
+                new Vector3(-83f, 0.40f, 100f), new Vector3(6f, 0.3f, 8f), materials.Asphalt)
+                .transform.localRotation = Quaternion.Euler(0f, 0f, -3.8f);
+
+            // 桥墩。
+            CreatePrimitive(PrimitiveType.Cylinder, "Pier_East", bridge,
+                new Vector3(-59f, 0.30f, 100f), new Vector3(1.4f, 0.30f, 1.4f), materials.BuildingPodium);
+            CreatePrimitive(PrimitiveType.Cylinder, "Pier_West", bridge,
+                new Vector3(-71f, 0.30f, 100f), new Vector3(1.4f, 0.30f, 1.4f), materials.BuildingPodium);
+        }
+
+        private static void CreateTrafficSignals(Transform parent)
+        {
+            // 四个主要路口统一布置三色信号灯与人行灯。
+            Transform signals = new GameObject("TrafficSignals").transform;
+            signals.SetParent(parent, false);
+
+            CommunityInfrastructureKit.IntersectionSignals(signals, 0f, 0f, 4.5f, 4.5f);
+            CommunityInfrastructureKit.IntersectionSignals(signals, 100f, 0f, 4.5f, 4.5f);
+            CommunityInfrastructureKit.IntersectionSignals(signals, 0f, 100f, 4.5f, 4f);
+            CommunityInfrastructureKit.IntersectionSignals(signals, 100f, 100f, 4.5f, 4f);
         }
 
         private static void CreateContextGround(Transform parent, MaterialSet materials)
@@ -835,30 +883,12 @@ namespace FutureCommunity.EditorTools
             Vector3 position,
             MaterialSet materials)
         {
-            Transform lightRoot = new GameObject("FutureStreetLight").transform;
-            lightRoot.SetParent(parent, false);
-            lightRoot.localPosition = position;
+            // 统一灯型：商业区不再单独使用青色光球，改为同一套标准路灯。
+            float yaw = Mathf.Abs(position.z) >= Mathf.Abs(position.x)
+                ? (position.z >= 0f ? 90f : -90f)
+                : (position.x >= 0f ? 180f : 0f);
 
-            CreatePrimitive(PrimitiveType.Cube, "Base", lightRoot,
-                new Vector3(0f, 0.1f, 0f),
-                new Vector3(0.5f, 0.2f, 0.5f),
-                materials.SilverDark);
-
-            // 6.4 米细长灯杆，顶部是青色发光球与发光环。
-            CreatePrimitive(PrimitiveType.Cylinder, "Pole", lightRoot,
-                new Vector3(0f, 3.2f, 0f),
-                new Vector3(0.16f, 3.2f, 0.16f),
-                materials.BuildingTrim);
-
-            CreatePrimitive(PrimitiveType.Cylinder, "GlowCollar", lightRoot,
-                new Vector3(0f, 5.52f, 0f),
-                new Vector3(0.46f, 0.05f, 0.46f),
-                materials.TechGlow);
-
-            CreatePrimitive(PrimitiveType.Sphere, "GlowOrb", lightRoot,
-                new Vector3(0f, 6.48f, 0f),
-                new Vector3(0.62f, 0.62f, 0.62f),
-                materials.TechGlow);
+            CommunityInfrastructureKit.StreetLight(parent, position.x, position.z, position.y, yaw);
         }
 
         private static void ValidateLocalDistrictLayout(List<Footprint> footprints, string districtName)
@@ -1440,25 +1470,12 @@ namespace FutureCommunity.EditorTools
             Vector3 position,
             MaterialSet materials)
         {
-            Transform lightRoot = new GameObject("StreetLight").transform;
-            lightRoot.SetParent(parent, false);
-            lightRoot.localPosition = position;
+            // 统一灯型：灯臂始终朝向相邻车行道。
+            float yaw = Mathf.Abs(position.z) >= Mathf.Abs(position.x)
+                ? (position.z >= 0f ? 90f : -90f)
+                : (position.x >= 0f ? 180f : 0f);
 
-            CreatePrimitive(PrimitiveType.Cube, "Base", lightRoot,
-                new Vector3(0f, 0.09f, 0f),
-                new Vector3(0.42f, 0.18f, 0.42f),
-                materials.BuildingTrim);
-
-            // Cylinder 原始高度为 2，缩放 y=2.75 后得到 5.5 米细长灯杆。
-            CreatePrimitive(PrimitiveType.Cylinder, "Pole", lightRoot,
-                new Vector3(0f, 2.75f, 0f),
-                new Vector3(0.16f, 2.75f, 0.16f),
-                materials.BuildingTrim);
-
-            CreatePrimitive(PrimitiveType.Sphere, "LampBulb", lightRoot,
-                new Vector3(0f, 5.72f, 0f),
-                new Vector3(0.55f, 0.55f, 0.55f),
-                materials.LampHead);
+            CommunityInfrastructureKit.StreetLight(parent, position.x, position.z, position.y, yaw);
         }
 
         private static void TryCreateStreetTree(

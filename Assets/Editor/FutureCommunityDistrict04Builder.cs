@@ -488,24 +488,22 @@ namespace FutureCommunity.EditorTools
             float[] mainZ = { -40f, -28f, -16f, 16f, 28f, 40f };
             foreach (float z in mainZ)
             {
-                CreateSmartPole(poles, materials, SidewalkCenter, z);
-                CreateSmartPole(poles, materials, -SidewalkCenter, z);
+                CreateSmartPole(poles, SidewalkCenter, z, 180f);
+                CreateSmartPole(poles, -SidewalkCenter, z, 0f);
             }
 
             float[] crossX = { -32f, -14f, 20f, 36f };
             foreach (float x in crossX)
             {
-                CreateSmartPole(poles, materials, x, SideHalf + 1.4f);
+                CreateSmartPole(poles, x, SideHalf + 1.4f, 90f);
             }
         }
 
-        private static void CreateSmartPole(Transform parent, Materials materials, float x, float z)
+        private static void CreateSmartPole(Transform parent, float x, float z, float yaw)
         {
-            Cyl(parent, "SmartPole_Shaft", x, 3.6f, z, 0.26f, 7.2f, materials.SteelDeck);
-            Box(parent, "SmartPole_Head", x, 7.1f, z, 1.4f, 0.16f, 0.42f, materials.LightGray);
-            Box(parent, "SmartPole_Lamp", x, 7.02f, z, 1.1f, 0.06f, 0.3f, materials.LampGlow);
-            Box(parent, "SmartPole_Screen", x + 0.24f, 4.6f, z, 0.12f, 1.0f, 0.62f, materials.Glow);
-            Box(parent, "SmartPole_Camera", x - 0.3f, 6.2f, z, 0.34f, 0.18f, 0.18f, materials.SteelDeck);
+            // 与全社区统一灯型保持一致，仅增加信息屏与摄像头。
+            CommunityInfrastructureKit.StreetLight(parent, x, z, 0.16f, yaw,
+                CommunityInfrastructureKit.LightVariant.Smart);
         }
 
         private static void CreateGreenAndCanopy(Transform parent, Materials materials)

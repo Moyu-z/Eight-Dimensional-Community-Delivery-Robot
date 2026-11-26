@@ -12,14 +12,20 @@
 - **District_02 商业科技区**：100 × 100 m，包含 5 栋蓝色半透明玻璃板楼、3 条空中连廊、2 个银色商业综合体和未来感路灯。
 - **District_03 医疗区**：100 × 100 m，包含 T 字路口、大型白色医院综合体、屋顶红十字，以及与商业区之间的绿化隔离带。
 - **District_04 拱墅运河未来社区**：100 × 100 m，北侧紧邻运河带（18 m 水面 + 6 m 滨水步道 + 步行桥），包含邻里中心、社区礼堂、康养中心、托育中心、双创街区、住宅组团、运动场，以及光伏连廊、无人配送带、机器人驿站、智慧灯杆等未来感设施。
+- **District_05 半山生态公园**：240 × 120 m，程序化高度场地形（主峰约 24 m），含登山步道、观景亭、溪流水系与林地。
+- **District_06 运河西岸文创街区**：90 × 200 m，四级台地（0.14 / 0.95 / 1.75 / 2.55 m）、六组文创建筑、码头与滨河步道。
 
-四个地块组成约 200 × 200 m 的社区集群，道路在边界处无缝衔接；District_04 主街与 District_01 南北向道路同轴。后续将在此基础上接入配送机器人模型、NavMesh 寻路、配送任务状态机与可视化交互。
+六个地块组成约 340 × 330 m 的社区级场景，道路在边界处无缝衔接；District_04 主街与 District_01 南北向道路同轴，运河上设人行桥与车行桥各一座。全社区路灯、交通信号灯、长椅、护柱均由**同一套基础设施标准件**生成。
 
 ![三地块总览](Assets/Screenshots/Phase5_ThreeDistricts_Overview.png)
 
 ![四地块总览](Assets/Screenshots/District04_Overview.png)
 
 ![运河未来社区](Assets/Screenshots/District04_Hero.png)
+
+![社区总览](Assets/Screenshots/Community_Overview.png)
+
+![路口基础设施](Assets/Screenshots/Infrastructure_Closeup.png)
 
 ## 核心内容
 
@@ -34,6 +40,8 @@
 - **工业遗存**：12 m 高门式龙门吊、砖红双坡顶旧仓库、铁锈色遗存广场。
 - **九大场景公建**：邻里中心（数字驾驶舱大屏 + 屋顶光伏 + 无人机停机坪）、社区礼堂、康养中心、托育中心、双创空间、沿街商业、智能公交站。
 - **未来感设施**：光伏连廊、屋顶光伏阵列、无人配送发光带、机器人驿站、智慧多杆灯、智能快件箱、光储充一体车棚、雨水花园、社区南入口门架。
+- **基础设施标准件**：统一路灯（标准/智慧两种变体，灯臂自动朝向车行道）、三色交通信号灯 + 人行灯（4 个主要路口）、长椅、护柱、垃圾桶。
+- **地形**：运河水面、四级台地、山地高度场（Perlin 噪声 + 高斯山体）、溪流、挡土墙与台阶。
 
 ## 技术栈
 
@@ -145,6 +153,28 @@ District_04_CanalCommunity（拱墅运河未来社区）
 ├─ StreetGreen（滨水与主街行道树）
 └─ SolarCorridor（光伏连廊）
 
+District_05_BanshanPark（半山生态公园）
+├─ Ground_240x120_District05
+├─ Stream_UpperCanal（溪流与石质河岸）
+├─ Terrain_Banshan（高度场网格 + MeshCollider）
+├─ EntryPlaza（山门、铺装、绿带）
+├─ MountainTrail（5 级观景平台 + 缓坡步道 + 护栏）
+├─ SummitPavilion（山顶观景亭）
+├─ MountainTrees（约 90 株乔木 + 灌木带）
+└─ Infrastructure（统一路灯、长椅、垃圾桶、护柱）
+
+District_06_WestBankCreative（运河西岸文创街区）
+├─ Ground_90x200_District06
+├─ Terraces（4 级台地、挡土墙、3 组台阶、横向步道、滨河栏杆）
+├─ CreativeBlocks（A–F 六组文创建筑 + 滨河小型商业）
+├─ BridgeLandingPlaza（运河桥落桥广场）
+├─ CanalPier_WestBank（码头与亲水台阶）
+├─ WestBankGreen（滨河与台地行道树）
+└─ Infrastructure（统一路灯、长椅、垃圾桶、护柱）
+
+Canal_RoadBridge（运河车行桥）
+TrafficSignals（4 个路口、16 组三色信号灯）
+
 Directional Light / Fill Light / Main Camera
 ```
 
@@ -161,6 +191,11 @@ Directional Light / Fill Light / Main Camera
 | 机器人驿站 | `(10, 0, 92.5)` |
 | 光伏连廊 | `Z = 100`，`X -20…20`，标高 5.6 m |
 | 社区南入口门架 | `(0, 0, 53)` |
+| District_05 中心 | `(45, 0, 220)` |
+| 半山主峰 | 约 `(90, 24, 238)`，海拔约 24 m |
+| District_06 中心 | `(-125, 0, 50)` |
+| 运河车行桥 | 中心 `(-65, 0.55, 100)`，跨 30 m |
+| 台地标高 | 0.14 / 0.95 / 1.75 / 2.55 m |
 | T 字路口 | 世界坐标 `(100, 0, 100)` |
 | 配送站 | 世界坐标 `(16, 0, -16)` |
 | 配送站入口锚点 | `(9.8, 0.2, -13)` |
@@ -199,6 +234,9 @@ Tools → Future Community → Build Blockout Scene
 - [x] 社区配送站与入口锚点
 - [x] 拱墅区未来社区资料调研与 District_04 总平面设计
 - [x] District_04 运河未来社区（运河、公建、光伏连廊、无人配送带、智慧灯杆）
+- [x] District_05 半山生态公园（高度场地形、登山步道、观景亭）
+- [x] District_06 运河西岸文创街区（四级台地、文创建筑、码头）
+- [x] 基础设施标准件：统一路灯、交通信号灯、街道家具
 - [ ] 配送机器人模型、材质与动画
 - [ ] NavMesh 烘焙与机器人寻路
 - [ ] 配送任务状态机与多点配送
