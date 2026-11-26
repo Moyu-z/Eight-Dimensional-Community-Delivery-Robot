@@ -47,17 +47,17 @@ namespace FutureCommunity.EditorTools
             CreateBlock(district.transform, "Dormitory", 48f, 22f, 16f, 14f, 16f, materials, shared);
             CreateBlock(district.transform, "CoveredSportsHall", 40f, -30f, 22f, 18f, 12f, materials, shared);
             // 北侧补充艺术楼与第二宿舍，把 170 m 进深的校园填满。
-            CreateBlock(district.transform, "ArtsBuilding", 10f, 66f, 30f, 16f, 14f, materials, shared);
+            CreateBlock(district.transform, "ArtsBuilding", 16f, 72f, 26f, 12f, 14f, materials, shared);
             CreateBlock(district.transform, "Dormitory_B", -30f, 70f, 40f, 14f, 16f, materials, shared);
 
-            // 200 m 田径场（含足球场与跑道）。
-            CreateTrack(district.transform, -8f, -32f, 88f, 52f, materials);
+            // 200 m 田径场（南移，避开实验楼、报告厅与风雨操场）。
+            CreateTrack(district.transform, -18f, -38f, 88f, 52f, materials);
 
-            // 入口广场与校门。
-            Box(district.transform, "EntryPlaza", 0f, 0.1f, -44f, 46f, 0.2f, 16f, shared.Plaza);
-            Box(district.transform, "GatePillar_W", -8f, 2.2f, -52f, 1.2f, 4.4f, 1.2f, materials.Brick);
-            Box(district.transform, "GatePillar_E", 8f, 2.2f, -52f, 1.2f, 4.4f, 1.2f, materials.Brick);
-            Box(district.transform, "GateBeam", 0f, 4.6f, -52f, 18f, 0.6f, 0.8f, materials.Metal);
+            // 入口广场与校门（贴近南侧围墙）。
+            Box(district.transform, "EntryPlaza", 0f, 0.1f, -72f, 44f, 0.2f, 12f, shared.Plaza);
+            Box(district.transform, "GatePillar_W", -8f, 2.2f, -83f, 1.2f, 4.4f, 1.2f, materials.Brick);
+            Box(district.transform, "GatePillar_E", 8f, 2.2f, -83f, 1.2f, 4.4f, 1.2f, materials.Brick);
+            Box(district.transform, "GateBeam", 0f, 4.6f, -83f, 18f, 0.6f, 0.8f, materials.Metal);
 
             // 室外球场（避开食堂与前广场）。
             Box(district.transform, "OutdoorCourt", 44f, 0.12f, -12f, 14f, 0.24f, 10f, materials.Court);
@@ -80,48 +80,69 @@ namespace FutureCommunity.EditorTools
             Transform track = new GameObject("AthleticField").transform;
             track.SetParent(parent, false);
 
-            // 标准 200 m 环形跑道：直道 42.5 m × 2，半圆半径约 18.3 m，6 条道、道宽 1.2 m。
+            // 标准 200 m 环形跑道：直道 42.5 m × 2，半圆半径 18.3 m，6 条道。
+            // 沿跑道中心线均匀取样后逐段连接，保证环道闭合、无错缝。
             const float straight = 42.5f;
             const float radius = 18.3f;
             const float laneWidth = 7.2f;
 
-            Box(track, "Track_Straight_North", x, 0.08f, z + radius,
-                straight, 0.16f, laneWidth, materials.Track);
-            Box(track, "Track_Straight_South", x, 0.08f, z - radius,
-                straight, 0.16f, laneWidth, materials.Track);
+            System.Collections.Generic.List<Vector2> ring = new System.Collections.Generic.List<Vector2>();
+            int straightSteps = 8;
+            int arcSteps = 8;
 
-            for (int side = 0; side < 2; side++)
+            // 北直道：从左到右。
+            for (int i = 0; i < straightSteps; i++)
             {
-                float centerX = x + (side == 0 ? 1f : -1f) * straight * 0.5f;
-                const int segments = 6;
-                for (int i = 0; i < segments; i++)
-                {
-                    float a0 = Mathf.PI * i / segments - Mathf.PI * 0.5f;
-                    float a1 = Mathf.PI * (i + 1) / segments - Mathf.PI * 0.5f;
-                    Vector3 p0 = new Vector3(centerX + Mathf.Cos(a0) * radius, 0f, z + Mathf.Sin(a0) * radius);
-                    Vector3 p1 = new Vector3(centerX + Mathf.Cos(a1) * radius, 0f, z + Mathf.Sin(a1) * radius);
-
-                    Vector3 mid = (p0 + p1) * 0.5f;
-                    Vector3 dir = p1 - p0;
-                    GameObject arc = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    arc.name = "Track_Arc";
-                    arc.transform.SetParent(track, false);
-                    arc.transform.localPosition = new Vector3(mid.x, 0.08f, mid.z);
-                    arc.transform.localRotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
-                    arc.transform.localScale = new Vector3(laneWidth, 0.16f, dir.magnitude + 0.3f);
-                    arc.GetComponent<Renderer>().sharedMaterial = materials.Track;
-                }
+                float t = i / (float)straightSteps;
+                ring.Add(new Vector2(-straight * 0.5f + straight * t, radius));
+            }
+            // 东半圆：90° → -90°。
+            for (int i = 0; i <= arcSteps; i++)
+            {
+                float a = Mathf.PI * 0.5f - Mathf.PI * i / arcSteps;
+                ring.Add(new Vector2(straight * 0.5f + Mathf.Cos(a) * radius, Mathf.Sin(a) * radius));
+            }
+            // 南直道：从右到左。
+            for (int i = 0; i < straightSteps; i++)
+            {
+                float t = i / (float)straightSteps;
+                ring.Add(new Vector2(straight * 0.5f - straight * t, -radius));
+            }
+            // 西半圆：-90° → -270°。
+            for (int i = 0; i <= arcSteps; i++)
+            {
+                float a = -Mathf.PI * 0.5f - Mathf.PI * i / arcSteps;
+                ring.Add(new Vector2(-straight * 0.5f + Mathf.Cos(a) * radius, Mathf.Sin(a) * radius));
             }
 
-            // 内场草坪与足球场。
-            Box(track, "Track_Infield", x, 0.1f, z, straight, 0.2f, radius * 2f - laneWidth, materials.Green);
+            for (int i = 0; i < ring.Count; i++)
+            {
+                Vector2 p0 = ring[i];
+                Vector2 p1 = ring[(i + 1) % ring.Count];
+                Vector2 mid = (p0 + p1) * 0.5f;
+                Vector2 dir = p1 - p0;
+                float length = dir.magnitude;
+
+                GameObject seg = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                seg.name = "Track_Segment";
+                seg.transform.SetParent(track, false);
+                seg.transform.localPosition = new Vector3(x + mid.x, 0.08f, z + mid.y);
+                seg.transform.localRotation = Quaternion.LookRotation(
+                    new Vector3(dir.x, 0f, dir.y).normalized, Vector3.up);
+                seg.transform.localScale = new Vector3(laneWidth, 0.16f, length + 0.25f);
+                seg.GetComponent<Renderer>().sharedMaterial = materials.Track;
+            }
+
+            // 内场草坪与足球场（内场按跑道内缘收进）。
+            float infieldRadius = radius - laneWidth * 0.5f;
+            Box(track, "Track_Infield", x, 0.1f, z, straight, 0.2f, infieldRadius * 2f, materials.Green);
             Box(track, "FootballPitch", x, 0.14f, z, straight - 2f, 0.28f, 26f, materials.GreenDark);
             Box(track, "FootballLine_N", x, 0.29f, z + 9f, straight - 5f, 0.02f, 0.2f, materials.Line);
             Box(track, "FootballLine_S", x, 0.29f, z - 9f, straight - 5f, 0.02f, 0.2f, materials.Line);
 
-            // 看台。
-            Box(track, "Grandstand", x, 1.2f, z - radius - laneWidth * 0.5f - 3f,
-                width * 0.6f, 2.4f, 5f, materials.Concrete);
+            // 看台（南侧，位于跑道外缘之外）。
+            Box(track, "Grandstand", x, 1.2f, z - radius - laneWidth * 0.5f - 3.2f,
+                width * 0.55f, 2.4f, 5f, materials.Concrete);
         }
 
         // ------------------------------------------------------------------
@@ -225,10 +246,17 @@ namespace FutureCommunity.EditorTools
             Transform trees = new GameObject("CampusGreen").transform;
             trees.SetParent(parent, false);
 
-            for (float x = -50f; x <= 50f; x += 14f)
+            // 北侧行道树。
+            for (float x = -60f; x <= 60f; x += 12f)
             {
-                Cyl(trees, "Tree", x, 1.5f, 48f, 2.6f, 3f, materials.Leaf);
-                Cyl(trees, "Tree", x, 1.5f, -48f, 2.6f, 3f, materials.Leaf);
+                Cyl(trees, "Tree", x, 1.5f, 52f, 2.6f, 3f, materials.Leaf);
+            }
+
+            // 东西两侧树列，避开田径场与建筑。
+            for (float z = -70f; z <= 40f; z += 14f)
+            {
+                Cyl(trees, "Tree", -64f, 1.5f, z, 2.6f, 3f, materials.Leaf);
+                Cyl(trees, "Tree", 64f, 1.5f, z, 2.6f, 3f, materials.Leaf);
             }
         }
 
