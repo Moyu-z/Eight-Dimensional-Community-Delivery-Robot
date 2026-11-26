@@ -566,13 +566,37 @@ namespace FutureCommunity.EditorTools
             AddHospitalFacadeCross(inpatientA, 24f, 20f, 46f, materials);
             AddHospitalFacadeCross(inpatientB, 24f, 20f, 46f, materials);
 
-            // 院区内部道路与绿地。
-            CreatePrimitive(PrimitiveType.Cube, "HospitalInternalRoad", hospitalRoot,
-                new Vector3(0f, 0.06f, 108f), new Vector3(76f, 0.12f, 8f), materials.Asphalt);
-            CreatePrimitive(PrimitiveType.Cube, "HospitalGreen_West", hospitalRoot,
-                new Vector3(-42f, 0.1f, 66f), new Vector3(6f, 0.2f, 100f), materials.Ground);
-            CreatePrimitive(PrimitiveType.Cube, "HospitalGreen_East", hospitalRoot,
-                new Vector3(42f, 0.1f, 66f), new Vector3(6f, 0.2f, 100f), materials.Ground);
+            // 院区内部结构：环路 + 三段广场 + 停车 + 行道树，避免建筑之间留出无意义的空地。
+            CreatePrimitive(PrimitiveType.Cube, "HospitalRing_South", hospitalRoot,
+                new Vector3(0f, 0.06f, 18f), new Vector3(84f, 0.12f, 7f), materials.Asphalt);
+            CreatePrimitive(PrimitiveType.Cube, "HospitalRing_North", hospitalRoot,
+                new Vector3(0f, 0.06f, 136f), new Vector3(84f, 0.12f, 7f), materials.Asphalt);
+            CreatePrimitive(PrimitiveType.Cube, "HospitalRing_West", hospitalRoot,
+                new Vector3(-40f, 0.06f, 77f), new Vector3(7f, 0.12f, 118f), materials.Asphalt);
+            CreatePrimitive(PrimitiveType.Cube, "HospitalRing_East", hospitalRoot,
+                new Vector3(40f, 0.06f, 77f), new Vector3(7f, 0.12f, 118f), materials.Asphalt);
+
+            // 三段广场：门诊—医技之间、医技—住院之间、住院前区。
+            CreatePrimitive(PrimitiveType.Cube, "Plaza_Outpatient", hospitalRoot,
+                new Vector3(0f, 0.1f, 50f), new Vector3(40f, 0.2f, 8f), materials.Plaza);
+            CreatePrimitive(PrimitiveType.Cube, "Plaza_MedicalTech", hospitalRoot,
+                new Vector3(0f, 0.1f, 87f), new Vector3(40f, 0.2f, 10f), materials.Plaza);
+            CreatePrimitive(PrimitiveType.Cube, "Plaza_Inpatient", hospitalRoot,
+                new Vector3(0f, 0.1f, 126f), new Vector3(60f, 0.2f, 10f), materials.Plaza);
+
+            // 停车场（东侧）与后勤卸货场（北侧）。
+            CreatePrimitive(PrimitiveType.Cube, "HospitalParkingLot", hospitalRoot,
+                new Vector3(28f, 0.08f, 50f), new Vector3(14f, 0.16f, 16f), materials.BuildingPodium);
+            CreatePrimitive(PrimitiveType.Cube, "HospitalServiceYard", hospitalRoot,
+                new Vector3(0f, 0.08f, 166f), new Vector3(44f, 0.16f, 14f), materials.BuildingPodium);
+
+            // 院区行道树：沿环路内侧布置，避开住院部塔楼。
+            for (int i = 0; i < 6; i++)
+            {
+                float z = 24f + i * 12f;
+                CreateStreetTree(hospitalRoot, new Vector3(-34f, 0.16f, z), i, materials);
+                CreateStreetTree(hospitalRoot, new Vector3(34f, 0.16f, z), i + 2, materials);
+            }
 
             List<Footprint> footprints = new List<Footprint>
             {
