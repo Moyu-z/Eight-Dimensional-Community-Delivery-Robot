@@ -44,6 +44,12 @@ namespace FutureCommunity.EditorTools
             CreateResidential(district.transform, "South_C1", 77f, -24f, 14f, 12f, 28f, materials);
             CreateResidential(district.transform, "South_C2", 77f, 25f, 14f, 12f, 32f, materials);
 
+            // 中间列补 4 栋，把组团密度提到与 District_01 相当。
+            CreateResidential(district.transform, "South_D1", -38f, -24f, 12f, 11f, 26f, materials);
+            CreateResidential(district.transform, "South_D2", -38f, 25f, 12f, 11f, 28f, materials);
+            CreateResidential(district.transform, "South_E1", 38f, -24f, 12f, 11f, 30f, materials);
+            CreateResidential(district.transform, "South_E2", 38f, 25f, 12f, 11f, 26f, materials);
+
             // 组团级绿地与配套。
             Box(district.transform, "LinearPark", 0f, 0.1f, 39f, 190f, 0.2f, 8f, materials.Green);
             Box(district.transform, "Playground", -60f, 0.12f, -38f, 30f, 0.24f, 8f, materials.Court);

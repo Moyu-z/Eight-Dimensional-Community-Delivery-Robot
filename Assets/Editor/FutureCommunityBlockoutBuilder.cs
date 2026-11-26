@@ -169,6 +169,10 @@ namespace FutureCommunity.EditorTools
             FutureCommunityOuterDistrictsBuilder.BuildSouthResidential(rootTransform, materials);
             FutureCommunityOuterDistrictsBuilder.BuildEastCampus(rootTransform, materials);
 
+            // 第九、十阶段：教育园区与体育中心。
+            FutureCommunityCivicBuilder.BuildSchool(rootTransform, materials);
+            FutureCommunityCivicBuilder.BuildSportsCenter(rootTransform, materials);
+
             // 全社区统一路网、运河延长段、跨河桥与交通信号灯。
             CommunityRoadNetwork.Build(rootTransform, materials);
 
@@ -240,8 +244,8 @@ namespace FutureCommunity.EditorTools
             camera.nearClipPlane = 0.5f;
             camera.farClipPlane = 4000f;
             camera.allowHDR = true;
-            // 八个地块（南至 Z=-150、北至半山、西至运河西岸、东至研发组团）的包围盒中心约在 (50, 0, 65)。
-            cameraObject.transform.position = new Vector3(50f, 390f, -400f);
+            // 十个片区（南至 Z=-150、北至教育园区 Z=285、西至体育中心 X=-160、东至学校 X=285）。
+            cameraObject.transform.position = new Vector3(60f, 410f, -440f);
             cameraObject.transform.rotation = Quaternion.Euler(40f, 0f, 0f);
         }
 
@@ -494,91 +498,138 @@ namespace FutureCommunity.EditorTools
 
         private static void CreateHospitalComplex(Transform district, MaterialSet materials)
         {
+            // 医院按"一主两翼 + 中央塔楼 + 急诊/停车"的三甲医院布局重做，
+            // 总面宽 96 m、进深 36 m，占据医疗地块北半区。
             Transform hospitalRoot = new GameObject("HospitalComplex").transform;
             hospitalRoot.SetParent(district, false);
 
-            // 医院前广场，与 T 字路口北侧人行道平接。
+            // 前广场与落客区。
             CreatePrimitive(PrimitiveType.Cube, "HospitalForecourt", hospitalRoot,
-                new Vector3(0f, 0.08f, 9.5f),
-                new Vector3(80f, 0.16f, 5f),
+                new Vector3(0f, 0.08f, 6f),
+                new Vector3(96f, 0.16f, 10f),
                 materials.Plaza);
 
-            // 巨大的白色主楼 + 中央塔楼，占满 T 字路口后方。
+            // 主楼（门诊医技）。
             CreatePrimitive(PrimitiveType.Cube, "HospitalMainBlock", hospitalRoot,
-                new Vector3(0f, 9f, 27f),
-                new Vector3(76f, 18f, 30f),
+                new Vector3(0f, 10f, 30f),
+                new Vector3(58f, 20f, 34f),
                 materials.BuildingMaterials[0]);
-
-            CreatePrimitive(PrimitiveType.Cube, "HospitalCentralTower", hospitalRoot,
-                new Vector3(0f, 13f, 27f),
-                new Vector3(30f, 26f, 16f),
-                materials.BuildingMaterials[0]);
-
             CreatePrimitive(PrimitiveType.Cube, "HospitalMainRoof", hospitalRoot,
-                new Vector3(0f, 18.25f, 27f),
-                new Vector3(77f, 0.5f, 31f),
-                materials.SilverMetal);
-            CreatePrimitive(PrimitiveType.Cube, "HospitalTowerRoof", hospitalRoot,
-                new Vector3(0f, 26.25f, 27f),
-                new Vector3(31f, 0.5f, 17f),
+                new Vector3(0f, 20.3f, 30f),
+                new Vector3(59f, 0.6f, 35f),
                 materials.SilverMetal);
 
-            // 屋顶大型红十字：两片扁平 Cube 叠成十字。
+            // 中央塔楼（住院部主体）。
+            CreatePrimitive(PrimitiveType.Cube, "HospitalCentralTower", hospitalRoot,
+                new Vector3(0f, 18f, 32f),
+                new Vector3(28f, 36f, 18f),
+                materials.BuildingMaterials[0]);
+            CreatePrimitive(PrimitiveType.Cube, "HospitalTowerRoof", hospitalRoot,
+                new Vector3(0f, 36.3f, 32f),
+                new Vector3(29f, 0.6f, 19f),
+                materials.SilverMetal);
+
+            // 西翼（门诊/医技，低层）与东翼（住院，较高）。
+            CreatePrimitive(PrimitiveType.Cube, "HospitalWestWing", hospitalRoot,
+                new Vector3(-37.5f, 8f, 30f),
+                new Vector3(15f, 16f, 34f),
+                materials.BuildingMaterials[1]);
+            CreatePrimitive(PrimitiveType.Cube, "HospitalEastWing", hospitalRoot,
+                new Vector3(37.5f, 14f, 30f),
+                new Vector3(15f, 28f, 34f),
+                materials.BuildingMaterials[0]);
+
+            // 急诊与发热门诊（前置低体量）。
+            CreatePrimitive(PrimitiveType.Cube, "HospitalEmergency", hospitalRoot,
+                new Vector3(-33f, 4f, 15f),
+                new Vector3(18f, 8f, 12f),
+                materials.BuildingMaterials[2]);
+
+            // 停车楼。
+            CreatePrimitive(PrimitiveType.Cube, "HospitalParking", hospitalRoot,
+                new Vector3(35f, 5f, 12f),
+                new Vector3(22f, 10f, 12f),
+                materials.BuildingTrim);
+
+            // 屋顶直升机坪。
+            CreatePrimitive(PrimitiveType.Cylinder, "HospitalHelipad", hospitalRoot,
+                new Vector3(0f, 36.7f, 32f),
+                new Vector3(12f, 0.15f, 12f),
+                materials.SilverMetal);
+            CreatePrimitive(PrimitiveType.Cube, "HelipadMark_A", hospitalRoot,
+                new Vector3(0f, 36.85f, 32f),
+                new Vector3(6f, 0.06f, 1.2f),
+                materials.HospitalSign);
+            CreatePrimitive(PrimitiveType.Cube, "HelipadMark_B", hospitalRoot,
+                new Vector3(0f, 36.85f, 32f),
+                new Vector3(1.2f, 0.06f, 6f),
+                materials.HospitalSign);
+
+            // 屋顶大型红十字。
             CreatePrimitive(PrimitiveType.Cube, "RoofCross_V", hospitalRoot,
-                new Vector3(0f, 26.6f, 27f),
-                new Vector3(2.6f, 0.3f, 12f),
+                new Vector3(0f, 36.9f, 32f),
+                new Vector3(3f, 0.35f, 14f),
                 materials.HospitalSign);
             CreatePrimitive(PrimitiveType.Cube, "RoofCross_H", hospitalRoot,
-                new Vector3(0f, 26.6f, 27f),
-                new Vector3(12f, 0.3f, 2.6f),
+                new Vector3(0f, 36.9f, 32f),
+                new Vector3(14f, 0.35f, 3f),
                 materials.HospitalSign);
 
             // 南立面入口：玻璃门厅、雨棚、落客门廊。
             CreatePrimitive(PrimitiveType.Cube, "HospitalEntranceGlass", hospitalRoot,
-                new Vector3(0f, 2.2f, 11.9f),
-                new Vector3(22f, 4f, 0.2f),
+                new Vector3(0f, 2.6f, 12.9f),
+                new Vector3(26f, 5f, 0.2f),
                 materials.Glass);
             CreatePrimitive(PrimitiveType.Cube, "HospitalCanopy", hospitalRoot,
-                new Vector3(0f, 5f, 9.5f),
-                new Vector3(26f, 0.5f, 5f),
+                new Vector3(0f, 6f, 10f),
+                new Vector3(32f, 0.5f, 6f),
                 materials.SilverMetal);
             CreatePrimitive(PrimitiveType.Cube, "HospitalCanopyColumn_W", hospitalRoot,
-                new Vector3(-11f, 2.5f, 8f),
-                new Vector3(0.45f, 5f, 0.45f),
+                new Vector3(-13f, 3f, 8.2f),
+                new Vector3(0.45f, 6f, 0.45f),
                 materials.SilverMetal);
             CreatePrimitive(PrimitiveType.Cube, "HospitalCanopyColumn_E", hospitalRoot,
-                new Vector3(11f, 2.5f, 8f),
-                new Vector3(0.45f, 5f, 0.45f),
+                new Vector3(13f, 3f, 8.2f),
+                new Vector3(0.45f, 6f, 0.45f),
                 materials.SilverMetal);
 
             // 南立面横向病房窗带。
-            for (int floor = 0; floor < 3; floor++)
+            for (int floor = 0; floor < 4; floor++)
             {
                 CreatePrimitive(PrimitiveType.Cube, "HospitalWindowBand", hospitalRoot,
-                    new Vector3(0f, 7f + floor * 3.5f, 11.9f),
-                    new Vector3(60f, 1.15f, 0.16f),
+                    new Vector3(0f, 7.5f + floor * 3.6f, 12.9f),
+                    new Vector3(56f, 1.3f, 0.16f),
                     materials.Glass);
             }
 
-            // 中央塔楼高处的窗带。
-            CreatePrimitive(PrimitiveType.Cube, "HospitalTowerWindowBand_Low", hospitalRoot,
-                new Vector3(0f, 20f, 18.9f),
-                new Vector3(24f, 1.2f, 0.16f),
-                materials.Glass);
-            CreatePrimitive(PrimitiveType.Cube, "HospitalTowerWindowBand_High", hospitalRoot,
-                new Vector3(0f, 23f, 18.9f),
-                new Vector3(24f, 1.2f, 0.16f),
-                materials.Glass);
+            // 塔楼与东翼高处窗带。
+            for (int floor = 0; floor < 4; floor++)
+            {
+                CreatePrimitive(PrimitiveType.Cube, "HospitalTowerWindowBand", hospitalRoot,
+                    new Vector3(0f, 22f + floor * 3.4f, 22.9f),
+                    new Vector3(22f, 1.2f, 0.16f),
+                    materials.Glass);
+            }
+
+            for (int floor = 0; floor < 5; floor++)
+            {
+                CreatePrimitive(PrimitiveType.Cube, "HospitalEastWingBand", hospitalRoot,
+                    new Vector3(45.1f, 6f + floor * 4.2f, 30f),
+                    new Vector3(0.16f, 1.4f, 30f),
+                    materials.Glass);
+            }
 
             // 入口上方的红色发光标识带。
             CreatePrimitive(PrimitiveType.Cube, "HospitalSignBand", hospitalRoot,
-                new Vector3(0f, 6.1f, 11.88f),
-                new Vector3(14f, 0.8f, 0.2f),
+                new Vector3(0f, 7.2f, 12.88f),
+                new Vector3(18f, 0.9f, 0.2f),
                 materials.HospitalSign);
 
             List<Footprint> footprints = new List<Footprint>
             {
-                new Footprint("HospitalMainBlock", -38f, 12f, 76f, 30f)
+                new Footprint("HospitalMainBlock", -29f, 13f, 58f, 34f),
+                new Footprint("HospitalWestWing", -45f, 13f, 15f, 34f),
+                new Footprint("HospitalEastWing", 30f, 13f, 15f, 34f)
             };
             ValidateHospitalLayout(footprints);
         }

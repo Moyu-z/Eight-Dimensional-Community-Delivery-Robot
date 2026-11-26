@@ -1,0 +1,345 @@
+using UnityEditor;
+using UnityEngine;
+
+namespace FutureCommunity.EditorTools
+{
+    /// <summary>
+    /// 社区级公共服务设施：District_09 教育园区与 District_10 体育中心。
+    ///
+    /// 补齐未来社区"教育 + 健康 + 体育"三大场景的大地块：
+    /// - 学校：120 × 120 m，教学楼、实验楼、报告厅、食堂、200 m 田径场；
+    /// - 体育中心：110 × 90 m，体育馆、训练馆、室外球场与健身广场。
+    ///
+    /// 两处均通过新增的支路接入社区主路网（东环路 / 滨河东路）。
+    /// </summary>
+    public static class FutureCommunityCivicBuilder
+    {
+        // ------------------------------------------------------------------
+        // District_09 教育园区
+        // ------------------------------------------------------------------
+
+        public static GameObject BuildSchool(
+            Transform parent,
+            FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            GameObject district = new GameObject("District_09_SchoolCampus");
+            district.transform.SetParent(parent, false);
+            district.transform.localPosition = new Vector3(225f, 0f, 225f);
+
+            Materials materials = CreateMaterials();
+
+            CreateGround(district.transform, shared.Ground, "Ground_120x120_District09", 120f, 120f);
+            CreateAccessRoad(district.transform, shared, 0f, -60f, 140f, 8f, true);
+
+            // 教学区：两栋教学楼呈 L 形围合入口广场。
+            CreateBlock(district.transform, "TeachingBuilding_A", -14f, 26f, 62f, 16f, 16f, materials, shared);
+            CreateBlock(district.transform, "TeachingBuilding_B", 30f, 40f, 18f, 42f, 14f, materials, shared);
+            // 实验楼与报告厅。
+            CreateBlock(district.transform, "Laboratory", -40f, 6f, 22f, 20f, 14f, materials, shared);
+            CreateBlock(district.transform, "LectureHall", 6f, 4f, 26f, 18f, 12f, materials, shared);
+            // 食堂与风雨操场。
+            CreateBlock(district.transform, "Canteen", 40f, 4f, 20f, 18f, 10f, materials, shared);
+
+            // 200 m 田径场（含足球场与跑道）。
+            CreateTrack(district.transform, -8f, -32f, 88f, 52f, materials);
+
+            // 入口广场与校门。
+            Box(district.transform, "EntryPlaza", 0f, 0.1f, -44f, 46f, 0.2f, 16f, shared.Plaza);
+            Box(district.transform, "GatePillar_W", -8f, 2.2f, -52f, 1.2f, 4.4f, 1.2f, materials.Brick);
+            Box(district.transform, "GatePillar_E", 8f, 2.2f, -52f, 1.2f, 4.4f, 1.2f, materials.Brick);
+            Box(district.transform, "GateBeam", 0f, 4.6f, -52f, 18f, 0.6f, 0.8f, materials.Metal);
+
+            // 篮球场两片。
+            Box(district.transform, "Basketball_A", 44f, 0.12f, -30f, 15f, 0.24f, 26f, materials.Court);
+            Box(district.transform, "Basketball_B", 44f, 0.12f, -58f, 15f, 0.24f, 22f, materials.Court);
+
+            CreateTrees(district.transform, materials);
+            CreateInfrastructure(district.transform, shared);
+
+            Debug.Log("[Civic] District_09 教育园区完成：教学/实验/报告厅/食堂 + 200 m 田径场。");
+            return district;
+        }
+
+        private static void CreateTrack(
+            Transform parent,
+            float x,
+            float z,
+            float width,
+            float depth,
+            Materials materials)
+        {
+            Transform track = new GameObject("AthleticField").transform;
+            track.SetParent(parent, false);
+
+            // 外圈跑道（深红） + 内场草坪 + 中央足球场。
+            Box(track, "Track_Ring", x, 0.06f, z, width, 0.12f, depth, materials.Track);
+            Box(track, "Track_Inner", x, 0.08f, z, width - 12f, 0.16f, depth - 12f, materials.Green);
+            Box(track, "FootballPitch", x, 0.1f, z, width - 34f, 0.2f, depth - 30f, materials.GreenDark);
+            Box(track, "FootballLine_N", x, 0.21f, z + 9f, width - 34f, 0.02f, 0.2f, materials.Line);
+            Box(track, "FootballLine_S", x, 0.21f, z - 9f, width - 34f, 0.02f, 0.2f, materials.Line);
+
+            // 看台。
+            Box(track, "Grandstand", x, 1.2f, z - depth * 0.5f - 3f, width * 0.7f, 2.4f, 5f, materials.Concrete);
+        }
+
+        // ------------------------------------------------------------------
+        // District_10 体育中心
+        // ------------------------------------------------------------------
+
+        public static GameObject BuildSportsCenter(
+            Transform parent,
+            FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            GameObject district = new GameObject("District_10_SportsCenter");
+            district.transform.SetParent(parent, false);
+            district.transform.localPosition = new Vector3(-105f, 0f, -105f);
+
+            Materials materials = CreateMaterials();
+
+            CreateGround(district.transform, shared.Ground, "Ground_110x90_District10", 110f, 90f);
+            CreateAccessRoad(district.transform, shared, 0f, 49f, 110f, 9f, false);
+
+            // 主体育馆：大跨度方盒 + 弧形（三段折面）屋面 + 入口雨棚。
+            GameObject arena = CreateBlock(district.transform, "IndoorArena", -16f, 12f, 56f, 40f, 22f, materials, shared);
+            Box(arena.transform, "ArenaRoof_A", 0f, 23f, -9f, 58f, 0.6f, 22f,
+                materials.Metal);
+            Box(arena.transform, "ArenaRoof_B", 0f, 23f, 10f, 58f, 0.6f, 20f, materials.Metal);
+            Box(arena.transform, "ArenaCanopy", 0f, 7f, -21f, 30f, 0.5f, 6f, materials.Metal);
+            Box(arena.transform, "ArenaSign", 0f, 18f, -20.6f, 22f, 3f, 0.3f, materials.Glow);
+
+            // 训练馆。
+            CreateBlock(district.transform, "TrainingHall", 34f, 24f, 26f, 22f, 12f, materials, shared);
+            // 室外球场群。
+            Box(district.transform, "OutdoorCourt_A", 28f, 0.12f, -18f, 30f, 0.24f, 20f, materials.Court);
+            Box(district.transform, "OutdoorCourt_B", 28f, 0.12f, -42f, 30f, 0.24f, 18f, materials.Court);
+            // 健身广场与停车。
+            Box(district.transform, "FitnessPlaza", -16f, 0.1f, -36f, 48f, 0.2f, 20f, shared.Plaza);
+            Box(district.transform, "ParkingLot", -40f, 0.08f, 30f, 24f, 0.16f, 20f, materials.Concrete);
+
+            CreateTrees(district.transform, materials);
+            CreateInfrastructure(district.transform, shared);
+
+            Debug.Log("[Civic] District_10 体育中心完成：体育馆 56×40×22、训练馆、室外球场。");
+            return district;
+        }
+
+        // ------------------------------------------------------------------
+        // 公共构件
+        // ------------------------------------------------------------------
+
+        private static GameObject CreateBlock(
+            Transform parent,
+            string name,
+            float x,
+            float z,
+            float width,
+            float depth,
+            float height,
+            Materials materials,
+            FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = new Vector3(x, 0f, z);
+
+            Box(root.transform, "Podium", 0f, 0.6f, 0f, width + 1.6f, 1.2f, depth + 1.6f, materials.Concrete);
+            Box(root.transform, "Mass", 0f, 1.2f + height * 0.5f, 0f, width, height, depth, materials.White);
+            Box(root.transform, "GlassBand", 0f, 1.2f + height * 0.55f, 0f, width + 0.12f, 2.8f, depth + 0.12f,
+                materials.Glass);
+            Box(root.transform, "Crown", 0f, 1.2f + height + 0.25f, 0f, width + 0.8f, 0.5f, depth + 0.8f,
+                materials.Metal);
+            return root;
+        }
+
+        private static void CreateAccessRoad(
+            Transform parent,
+            FutureCommunityBlockoutBuilder.MaterialSet shared,
+            float x,
+            float z,
+            float length,
+            float width,
+            bool alongX)
+        {
+            // 每个片区自带一条接入主路网的支路，避免"设施没有车行入口"。
+            if (alongX)
+            {
+                Box(parent, "AccessRoad", x, 0.06f, z, length, 0.12f, width, shared.Asphalt);
+                Box(parent, "AccessWalk_N", x, 0.1f, z + width * 0.5f + 0.9f, length, 0.2f, 1.6f, shared.Sidewalk);
+                Box(parent, "AccessWalk_S", x, 0.1f, z - width * 0.5f - 0.9f, length, 0.2f, 1.6f, shared.Sidewalk);
+            }
+            else
+            {
+                Box(parent, "AccessRoad", x, 0.06f, z, width, 0.12f, length, shared.Asphalt);
+                Box(parent, "AccessWalk_W", x - width * 0.5f - 0.9f, 0.1f, z, 1.6f, 0.2f, length, shared.Sidewalk);
+                Box(parent, "AccessWalk_E", x + width * 0.5f + 0.9f, 0.1f, z, 1.6f, 0.2f, length, shared.Sidewalk);
+            }
+        }
+
+        private static void CreateTrees(Transform parent, Materials materials)
+        {
+            Transform trees = new GameObject("CampusGreen").transform;
+            trees.SetParent(parent, false);
+
+            for (float x = -50f; x <= 50f; x += 14f)
+            {
+                Cyl(trees, "Tree", x, 1.5f, 48f, 2.6f, 3f, materials.Leaf);
+                Cyl(trees, "Tree", x, 1.5f, -48f, 2.6f, 3f, materials.Leaf);
+            }
+        }
+
+        private static void CreateInfrastructure(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            Transform infra = new GameObject("Infrastructure").transform;
+            infra.SetParent(parent, false);
+
+            for (float x = -44f; x <= 44f; x += 22f)
+            {
+                CommunityInfrastructureKit.StreetLight(infra, x, 44f, 0.16f, 90f);
+                CommunityInfrastructureKit.StreetLight(infra, x, -44f, 0.16f, -90f);
+            }
+
+            CommunityInfrastructureKit.Bench(infra, -6f, 44f, 0.16f, 180f);
+            CommunityInfrastructureKit.Bin(infra, 2f, 44f, 0.16f);
+        }
+
+        // ------------------------------------------------------------------
+        // 材质与构件
+        // ------------------------------------------------------------------
+
+        private static Materials CreateMaterials()
+        {
+            return new Materials
+            {
+                White = GetMaterial("M_Civic_White", new Color(0.89f, 0.89f, 0.86f), 0.02f, 0.3f),
+                Glass = GetMaterial("M_Civic_Glass", new Color(0.18f, 0.40f, 0.48f), 0.35f, 0.86f),
+                Metal = GetMaterial("M_Civic_Metal", new Color(0.55f, 0.58f, 0.60f), 0.55f, 0.5f),
+                Concrete = GetMaterial("M_Civic_Concrete", new Color(0.62f, 0.62f, 0.60f), 0.05f, 0.35f),
+                Brick = GetMaterial("M_Civic_Brick", new Color(0.55f, 0.30f, 0.24f), 0.03f, 0.24f),
+                Green = GetMaterial("M_Civic_Green", new Color(0.26f, 0.45f, 0.27f), 0f, 0.1f),
+                GreenDark = GetMaterial("M_Civic_GreenDark", new Color(0.16f, 0.36f, 0.20f), 0f, 0.1f),
+                Track = GetMaterial("M_Civic_Track", new Color(0.55f, 0.22f, 0.18f), 0.02f, 0.3f),
+                Line = GetMaterial("M_Civic_Line", new Color(0.92f, 0.92f, 0.88f), 0f, 0.3f),
+                Court = GetMaterial("M_Civic_Court", new Color(0.16f, 0.40f, 0.36f), 0.04f, 0.28f),
+                Leaf = GetMaterial("M_Civic_Leaf", new Color(0.15f, 0.34f, 0.18f), 0f, 0.08f),
+                Glow = GetMaterial("M_Civic_Glow", new Color(0.05f, 0.72f, 0.86f), 0.1f, 0.65f,
+                    new Color(0.06f, 0.82f, 0.98f), 2.2f),
+            };
+        }
+
+        private static Material GetMaterial(
+            string materialName,
+            Color baseColor,
+            float metallic,
+            float smoothness,
+            Color? emission = null,
+            float emissionIntensity = 1f)
+        {
+            string assetPath = FutureCommunityBlockoutBuilder.MaterialFolder + "/" + materialName + ".mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(assetPath);
+
+            if (material == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                material = new Material(shader) { name = materialName };
+                AssetDatabase.CreateAsset(material, assetPath);
+            }
+
+            if (material.HasProperty("_BaseColor"))
+                material.SetColor("_BaseColor", baseColor);
+            if (material.HasProperty("_Color"))
+                material.SetColor("_Color", baseColor);
+            if (material.HasProperty("_Metallic"))
+                material.SetFloat("_Metallic", metallic);
+            if (material.HasProperty("_Smoothness"))
+                material.SetFloat("_Smoothness", smoothness);
+
+            if (emission.HasValue)
+            {
+                material.EnableKeyword("_EMISSION");
+                if (material.HasProperty("_EmissionColor"))
+                    material.SetColor("_EmissionColor", emission.Value * emissionIntensity);
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
+            }
+            else
+            {
+                material.DisableKeyword("_EMISSION");
+                if (material.HasProperty("_EmissionColor"))
+                    material.SetColor("_EmissionColor", Color.black);
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.EmissiveIsBlack;
+            }
+
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        private static void CreateGround(
+            Transform parent,
+            Material groundMaterial,
+            string name,
+            float width,
+            float depth)
+        {
+            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            ground.name = name;
+            ground.transform.SetParent(parent, false);
+            ground.transform.localPosition = Vector3.zero;
+            ground.transform.localScale = new Vector3(width / 10f, 1f, depth / 10f);
+            ground.GetComponent<Renderer>().sharedMaterial = groundMaterial;
+        }
+
+        private static GameObject Box(
+            Transform parent,
+            string name,
+            float x,
+            float y,
+            float z,
+            float width,
+            float height,
+            float depth,
+            Material material)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(x, y, z);
+            go.transform.localScale = new Vector3(width, height, depth);
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            return go;
+        }
+
+        private static GameObject Cyl(
+            Transform parent,
+            string name,
+            float x,
+            float y,
+            float z,
+            float diameter,
+            float height,
+            Material material)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(x, y, z);
+            go.transform.localScale = new Vector3(diameter, height * 0.5f, diameter);
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            return go;
+        }
+
+        private sealed class Materials
+        {
+            public Material White;
+            public Material Glass;
+            public Material Metal;
+            public Material Concrete;
+            public Material Brick;
+            public Material Green;
+            public Material GreenDark;
+            public Material Track;
+            public Material Line;
+            public Material Court;
+            public Material Leaf;
+            public Material Glow;
+        }
+    }
+}

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
@@ -189,7 +190,8 @@ namespace FutureCommunity.EditorTools
 
         private static void CreateTrail(Transform parent, Materials materials)
         {
-            // 之字形盘山步道：6 次转折，坡度约 1:4，避免上一版"一根斜板直冲山顶"的问题。
+            // 之字形盘山道：控制点之间按 3 m 加密采样，路面逐段贴合地形起伏，
+            // 不再用一根长斜板；护栏为"立柱 + 沿坡扶手"，不再是悬空的横杆。
             Transform trail = new GameObject("MountainTrail").transform;
             trail.SetParent(parent, false);
 
@@ -205,27 +207,37 @@ namespace FutureCommunity.EditorTools
                 new Vector2(MainPeak.x, MainPeak.y),
             };
 
-            Vector3[] nodes = new Vector3[plan.Length];
-            for (int i = 0; i < plan.Length; i++)
+            List<Vector3> path = new List<Vector3>();
+            for (int i = 0; i < plan.Length - 1; i++)
             {
-                nodes[i] = new Vector3(
-                    plan[i].x,
-                    HeightAt(plan[i].x, plan[i].y) + 0.18f,
-                    plan[i].y);
+                Vector2 from = plan[i];
+                Vector2 to = plan[i + 1];
+                float length = Vector2.Distance(from, to);
+                int steps = Mathf.Max(1, Mathf.CeilToInt(length / 3f));
+
+                for (int s = 0; s < steps; s++)
+                {
+                    Vector2 p = Vector2.Lerp(from, to, s / (float)steps);
+                    path.Add(new Vector3(p.x, HeightAt(p.x, p.y) + 0.12f, p.y));
+                }
             }
+
+            Vector2 endPoint = plan[plan.Length - 1];
+            path.Add(new Vector3(endPoint.x, HeightAt(endPoint.x, endPoint.y) + 0.12f, endPoint.y));
 
             // 转折点观景平台。
-            for (int i = 1; i < nodes.Length; i++)
+            for (int i = 1; i < plan.Length - 1; i++)
             {
-                Box(trail, "TrailLanding_" + i, nodes[i].x, nodes[i].y, nodes[i].z,
-                    5f, 0.35f, 5f, materials.Paving);
+                Vector2 p = plan[i];
+                Box(trail, "TrailLanding_" + i, p.x, HeightAt(p.x, p.y) + 0.16f, p.y,
+                    4f, 0.32f, 4f, materials.Paving);
             }
 
-            // 坡道：按两端高差倾斜，宽度收窄到 2.8 m，接近真实登山道。
-            for (int i = 0; i < nodes.Length - 1; i++)
+            // 路面：逐段倾斜，宽度 2.6 m。
+            for (int i = 0; i < path.Count - 1; i++)
             {
-                Vector3 from = nodes[i];
-                Vector3 to = nodes[i + 1];
+                Vector3 from = path[i];
+                Vector3 to = path[i + 1];
                 Vector3 direction = to - from;
 
                 GameObject ramp = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -233,16 +245,30 @@ namespace FutureCommunity.EditorTools
                 ramp.transform.SetParent(trail, false);
                 ramp.transform.localPosition = (from + to) * 0.5f;
                 ramp.transform.localRotation = Quaternion.LookRotation(direction.normalized, Vector3.up);
-                ramp.transform.localScale = new Vector3(2.8f, 0.3f, direction.magnitude + 0.4f);
+                ramp.transform.localScale = new Vector3(2.6f, 0.22f, direction.magnitude + 0.35f);
                 ramp.GetComponent<Renderer>().sharedMaterial = materials.Paving;
             }
 
-            // 外侧护栏：每段坡道布置两根立柱，形成连续的安全边界。
-            for (int i = 0; i < nodes.Length - 1; i++)
+            // 护栏：每两段一组立柱 + 一根沿坡扶手。
+            for (int i = 0; i < path.Count - 2; i += 2)
             {
-                Vector3 mid = (nodes[i] + nodes[i + 1]) * 0.5f;
-                Box(trail, "TrailRail_A_" + i, mid.x, mid.y + 0.7f, mid.z, 0.12f, 1.3f, 0.12f, materials.Metal);
-                Box(trail, "TrailRail_B_" + i, mid.x, mid.y + 1.3f, mid.z, 0.1f, 0.1f, 2.6f, materials.Metal);
+                Vector3 from = path[i];
+                Vector3 to = path[i + 2];
+                Vector3 direction = (to - from).normalized;
+                Vector3 side = Vector3.Cross(Vector3.up, direction).normalized;
+
+                Vector3 postBase = path[i] + side * 1.4f;
+                Box(trail, "TrailPost", postBase.x, postBase.y + 0.55f, postBase.z,
+                    0.1f, 1.1f, 0.1f, materials.Metal);
+
+                Vector3 railCenter = postBase + Vector3.up * 1.02f;
+                GameObject rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                rail.name = "TrailRail";
+                rail.transform.SetParent(trail, false);
+                rail.transform.localPosition = railCenter + direction * ((to - from).magnitude * 0.5f);
+                rail.transform.localRotation = Quaternion.LookRotation(direction, Vector3.up);
+                rail.transform.localScale = new Vector3(0.07f, 0.07f, (to - from).magnitude);
+                rail.GetComponent<Renderer>().sharedMaterial = materials.Metal;
             }
         }
 
@@ -320,10 +346,10 @@ namespace FutureCommunity.EditorTools
                 CommunityInfrastructureKit.StreetLight(infra, x, -43.5f, 0.14f, 90f);
             }
 
-            // 登山步道照明：沿三个平台布置智慧灯杆。
-            CommunityInfrastructureKit.StreetLight(infra, 10f, -20f, HeightAt(10f, -20f) + 0.55f, 0f,
+            // 登山步道照明：沿两个转折平台布置智慧灯杆。
+            CommunityInfrastructureKit.StreetLight(infra, 18f, -35f, HeightAt(18f, -35f) + 0.55f, 0f,
                 CommunityInfrastructureKit.LightVariant.Smart);
-            CommunityInfrastructureKit.StreetLight(infra, 27f, -4f, HeightAt(27f, -4f) + 0.55f, 0f,
+            CommunityInfrastructureKit.StreetLight(infra, -6f, -25f, HeightAt(-6f, -25f) + 0.55f, 0f,
                 CommunityInfrastructureKit.LightVariant.Smart);
 
             // 广场街道家具。
