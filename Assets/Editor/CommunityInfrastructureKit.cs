@@ -137,7 +137,9 @@ namespace FutureCommunity.EditorTools
             // 国标横排三灯：灯壳横向布置，红、黄、绿自左向右，灯面朝 -Z。
             float headX = side * 5.90f;
             Box(root, "Housing", headX, 5.45f, 0f, 1.32f, 0.44f, 0.34f, _signalHousing);
-            Box(root, "HousingBracket", headX, 5.78f, 0f, 0.14f, 0.30f, 0.14f, _metal);
+            // 吊架：从悬臂下缘一直连到灯壳顶部，避免灯头看起来悬空。
+            Box(root, "Hanger", headX, 5.95f, 0f, 0.16f, 0.75f, 0.16f, _metal);
+            Box(root, "HangerClamp", headX, 6.30f, 0f, 0.30f, 0.14f, 0.24f, _metal);
 
             Material[] lensMat = { _signalRed, _signalYellow, _signalGreen };
             for (int i = 0; i < 3; i++)

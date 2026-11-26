@@ -153,9 +153,9 @@ namespace FutureCommunity.EditorTools
                         fillet.name = "RightTurnLane";
                         fillet.transform.SetParent(parent, false);
                         fillet.transform.localPosition = new Vector3(
-                            spec[0] + sx * (spec[2] + 2.2f), 0.13f, spec[1] + sz * (spec[3] + 2.2f));
+                            spec[0] + sx * (spec[2] + 2.2f), 0.078f, spec[1] + sz * (spec[3] + 2.2f));
                         fillet.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-                        fillet.transform.localScale = new Vector3(9.0f, 0.26f, 9.0f);
+                        fillet.transform.localScale = new Vector3(9.0f, 0.155f, 9.0f);
                         fillet.GetComponent<Renderer>().sharedMaterial = shared.Asphalt;
 
                         // 导流岛：右转车道与路口之间的抬高三角岛。
@@ -338,7 +338,7 @@ namespace FutureCommunity.EditorTools
 
                         PlaceBand(root, band, "Verge", vergeCenter, 0.12f, 0.16f,
                             VergeWidth, from, to, shared.Ground);
-                        PlaceBand(root, band, "Walk", walkCenter, 0.11f, 0.16f,
+                        PlaceBand(root, band, "Walk", walkCenter, 0.12f, 0.16f,
                             WalkWidth, from, to, shared.Sidewalk);
 
                         for (float t = from + 1f; t < to - 1f; t += 4f)
