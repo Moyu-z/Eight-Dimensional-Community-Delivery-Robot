@@ -142,8 +142,7 @@ namespace FutureCommunity.EditorTools
             CreateGround(rootTransform, materials);
             CreateContextGround(rootTransform, materials);
             CreateRoadNetwork(rootTransform, materials);
-            // 人行道统一由 CommunityRoadNetwork 生成，地块内不再重复铺设。
-            CreateRoadMarkings(rootTransform, materials);
+            // 人行道与标线统一由 CommunityRoadNetwork 生成，地块内不再重复铺设。
 
             List<Footprint> footprints = new List<Footprint>();
             CreateBuildings(rootTransform, materials, footprints);
@@ -337,7 +336,7 @@ namespace FutureCommunity.EditorTools
 
             CreateGround(district.transform, materials, "Ground_100x100_District02");
             CreateRoadNetwork(district.transform, materials);
-            CreateRoadMarkings(district.transform, materials);
+            // 路网标线统一由 CommunityRoadNetwork 生成。
             CreateDistrict02Buildings(district.transform, materials);
             CreateDistrict02Skybridges(district.transform, materials);
             CreateDistrict02StreetLights(district.transform, materials);
@@ -470,16 +469,7 @@ namespace FutureCommunity.EditorTools
             Transform bufferRoot = new GameObject("MedicalBuffer").transform;
             bufferRoot.SetParent(district, false);
 
-            // 商业区与医疗区之间的绿化缓冲：12m 深草带 + 绿篱 + 门柱。
-            CreatePrimitive(PrimitiveType.Cube, "GreenBelt_West", bufferRoot,
-                new Vector3(-29f, 0.11f, -44f),
-                new Vector3(42f, 0.22f, 12f),
-                materials.Ground);
-            CreatePrimitive(PrimitiveType.Cube, "GreenBelt_East", bufferRoot,
-                new Vector3(29f, 0.11f, -44f),
-                new Vector3(42f, 0.22f, 12f),
-                materials.Ground);
-
+            // 商业区与医疗区之间的绿篱边界（原来的 12 m 草带在加宽路网后成了多余的空地，已移除）。
             CreatePrimitive(PrimitiveType.Cube, "HedgeBase_West", bufferRoot,
                 new Vector3(-28f, 0.3f, -38f),
                 new Vector3(40f, 0.6f, 0.9f),

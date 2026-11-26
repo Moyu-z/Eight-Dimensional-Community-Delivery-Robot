@@ -36,6 +36,7 @@ namespace FutureCommunity.EditorTools
             CreateLongitudinalRoads(network.transform, shared);
             CreateLatitudinalRoads(network.transform, shared);
             CreateStreetSections(network.transform, shared);
+            CreateCrosswalks(network.transform, shared);
             CreateBridges(network.transform, shared);
             CreateSignals(network.transform);
             CreateBusStops(network.transform, shared);
@@ -817,6 +818,56 @@ namespace FutureCommunity.EditorTools
         // ------------------------------------------------------------------
         // 构件与材质
         // ------------------------------------------------------------------
+
+        /// <summary>
+        /// 斑马线：每个路口四个方向各一条，条纹方向与车流方向一致。
+        /// </summary>
+        private static void CreateCrosswalks(
+            Transform parent,
+            FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            Transform marks = new GameObject("Crosswalks").transform;
+            marks.SetParent(parent, false);
+
+            float[][] intersections =
+            {
+                new[] { 0f, 0f, 7f, 7f },
+                new[] { 100f, 0f, 3f, 7f },
+                new[] { 0f, 100f, 7f, 7f },
+                new[] { 100f, 100f, 3f, 7f },
+                new[] { -45.5f, 0f, 3f, 7f },
+                new[] { -45.5f, 100f, 3f, 7f },
+                new[] { 154.5f, 0f, 3.5f, 7f },
+                new[] { 154.5f, 100f, 3.5f, 7f }
+            };
+
+            const float stripeWidth = 0.45f;
+            const float stripeGap = 0.55f;
+            const float stripeLength = 3.4f;
+            const float offset = 2.2f;
+
+            foreach (float[] spec in intersections)
+            {
+                float cx = spec[0];
+                float cz = spec[1];
+                float hx = spec[2];
+                float hz = spec[3];
+
+                // 南北向车流的斑马线：条纹沿 Z 向，横向排布在 X 上。
+                for (float x = cx - hx + 0.5f; x <= cx + hx - 0.5f; x += stripeWidth + stripeGap)
+                {
+                    Box(marks, "Zebra_N", x, 0.135f, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                    Box(marks, "Zebra_S", x, 0.135f, cz - hz - offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                }
+
+                // 东西向车流的斑马线：条纹沿 X 向，纵向排布在 Z 上。
+                for (float z = cz - hz + 0.5f; z <= cz + hz - 0.5f; z += stripeWidth + stripeGap)
+                {
+                    Box(marks, "Zebra_E", cx + hx + offset, 0.135f, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
+                    Box(marks, "Zebra_W", cx - hx - offset, 0.135f, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
+                }
+            }
+        }
 
         private static Material _water;
 

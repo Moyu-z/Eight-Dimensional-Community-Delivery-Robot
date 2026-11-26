@@ -124,27 +124,7 @@ namespace FutureCommunity.EditorTools
             Box(roads, "Road_Riverside_Slow", RiversideRoadCenterX, 0.055f, 0f,
                 RiversideRoadWidth, 0.11f, DistrictSize, shared.Asphalt);
 
-            // 人行道由 CommunityRoadNetwork 统一生成，这里不再重复铺设，避免拼缝与高差。
-            Transform markings = new GameObject("RoadMarkings").transform;
-            markings.SetParent(parent, false);
-
-            for (float offset = -46f; offset <= 46f; offset += 6f)
-            {
-                if (Mathf.Abs(offset) < 7f)
-                    continue;
-
-                Box(markings, "LaneDash_Main", 0f, 0.125f, offset, 0.18f, 0.012f, 3f, shared.Marking);
-                Box(markings, "LaneDash_Cross", offset, 0.106f, 0f, 3f, 0.012f, 0.18f, shared.Marking);
-            }
-
-            for (int i = 0; i < 5; i++)
-            {
-                float lateral = -3.6f + i * 1.8f;
-                Box(markings, "Crosswalk_N", lateral, 0.125f, 7.3f, 0.55f, 0.012f, 2.2f, shared.Marking);
-                Box(markings, "Crosswalk_S", lateral, 0.125f, -7.3f, 0.55f, 0.012f, 2.2f, shared.Marking);
-                Box(markings, "Crosswalk_E", 7.3f, 0.106f, lateral, 2.2f, 0.012f, 0.55f, shared.Marking);
-                Box(markings, "Crosswalk_W", -7.3f, 0.106f, lateral, 2.2f, 0.012f, 0.55f, shared.Marking);
-            }
+            // 人行道与标线由 CommunityRoadNetwork 统一生成，这里不再重复铺设。
         }
 
         // ------------------------------------------------------------------
