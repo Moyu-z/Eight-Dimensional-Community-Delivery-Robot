@@ -140,6 +140,7 @@ namespace FutureCommunity.EditorTools
             Transform rootTransform = root.transform;
 
             CreateGround(rootTransform, materials);
+            CreateContextGround(rootTransform, materials);
             CreateRoadNetwork(rootTransform, materials);
             CreateSidewalks(rootTransform, materials);
             CreateRoadMarkings(rootTransform, materials);
@@ -157,6 +158,9 @@ namespace FutureCommunity.EditorTools
             // 第三阶段医疗地块：主干道在 Z=100 处断头形成 T 字路口，医院位于其后。
             GameObject medicalDistrict = CreateMedicalDistrict(materials);
 
+            // 第四阶段：拱墅运河未来社区，主街与 District_01 南北向道路同轴衔接。
+            GameObject canalDistrict = FutureCommunityDistrict04Builder.Build(rootTransform, materials);
+
             ValidateLayout(footprints);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -168,7 +172,7 @@ namespace FutureCommunity.EditorTools
             AssetDatabase.Refresh();
             FrameSceneView();
 
-            Selection.activeGameObject = medicalDistrict;
+            Selection.activeGameObject = canalDistrict;
             Debug.Log(
                 "[BlockoutBuilder] 白模生成完成。District_01 住宅 " + BuildingSpecs.Length +
                 " 栋、商业配套 " + CommercialSpecs.Length +
@@ -176,7 +180,7 @@ namespace FutureCommunity.EditorTools
                 "；District_02 蓝玻璃板楼 " + District02Towers.Length +
                 " 栋、银色商业体 " + District02Malls.Length +
                 " 个、天桥 " + District02Skybridges.Length +
-                " 条、未来路灯 16 盏；District_03 T 字路口与医院已完成，场景已保存至 " + ScenePath);
+                " 条、未来路灯 16 盏；District_03 T 字路口与医院已完成；District_04 运河未来社区已完成，场景已保存至 " + ScenePath);
         }
 
         private static void ConfigureEnvironment()
@@ -220,14 +224,14 @@ namespace FutureCommunity.EditorTools
             // 白模展示使用中性冷灰背景，避免默认天空盒的暖褐色地平线干扰体块阅读。
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.68f, 0.72f, 0.77f);
-            // 45 度俯视下用 60 度视场角，保证 L 形三个地块都完整入画。
-            camera.fieldOfView = 60f;
+            // 62 度俯视下用 38 度视场角，把 L 形三地块与北侧运河社区全部纳入画面。
+            camera.fieldOfView = 40f;
             camera.nearClipPlane = 0.5f;
-            camera.farClipPlane = 600f;
+            camera.farClipPlane = 2000f;
             camera.allowHDR = true;
-            // 抬高并移到 L 形三个地块的包围盒中心：中心视线在 (50,0,50) 落地。
-            cameraObject.transform.position = new Vector3(50f, 150f, -100f);
-            cameraObject.transform.rotation = Quaternion.Euler(45f, 0f, 0f);
+            // 四个地块包围盒中心约在 (35, 0, 50)，相机从南侧后退抬高取全景。
+            cameraObject.transform.position = new Vector3(38f, 148f, -142f);
+            cameraObject.transform.rotation = Quaternion.Euler(40f, 0f, 0f);
         }
 
         private static GameObject CreateGround(
@@ -243,6 +247,17 @@ namespace FutureCommunity.EditorTools
             ground.transform.localScale = new Vector3(GroundSize / 10f, 1f, GroundSize / 10f);
             ground.GetComponent<Renderer>().sharedMaterial = materials.Ground;
             return ground;
+        }
+
+        private static void CreateContextGround(Transform parent, MaterialSet materials)
+        {
+            // 2000x2000 的远景地坪，避免相机拉到四个地块外时出现背景空洞与地坪边缘。
+            GameObject context = GameObject.CreatePrimitive(PrimitiveType.Plane);
+            context.name = "Ground_Context";
+            context.transform.SetParent(parent, false);
+            context.transform.localPosition = new Vector3(35f, -0.1f, 50f);
+            context.transform.localScale = new Vector3(200f, 1f, 200f);
+            context.GetComponent<Renderer>().sharedMaterial = materials.Ground;
         }
 
         private static GameObject CreateExpansionDistrict(MaterialSet materials)
@@ -1983,7 +1998,7 @@ namespace FutureCommunity.EditorTools
             }
         }
 
-        private sealed class MaterialSet
+        public sealed class MaterialSet
         {
             public Material Ground;
             public Material Asphalt;
