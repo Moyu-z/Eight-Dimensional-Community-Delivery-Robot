@@ -35,6 +35,7 @@ namespace FutureCommunity.EditorTools
             CreateBaseGround(network.transform, shared);
             CreateLongitudinalRoads(network.transform, shared);
             CreateLatitudinalRoads(network.transform, shared);
+            CreateStreetSections(network.transform, shared);
             CreateBridges(network.transform, shared);
             CreateSignals(network.transform);
             CreateBusStops(network.transform, shared);
@@ -203,11 +204,7 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Asphalt", center, height * 0.5f, mid,
                     width, height, length, shared.Asphalt);
 
-            // 人行道 3.0 m（主次干路标准），局部支路 2.5 m。
-                Box(road, "Sidewalk_West", center - halfWidth - 1.5f, height + 0.06f, mid,
-                    3.0f, 0.16f, length, shared.Sidewalk);
-                Box(road, "Sidewalk_East", center + halfWidth + 1.5f, height + 0.06f, mid,
-                    3.0f, 0.16f, length, shared.Sidewalk);
+            // 人行道、绿化带、非机动车道与盲道统一由 CreateStreetSections 按断面生成。
 
                 // 路缘石：贴着车行道边缘，近看时提供明确的高差与阴影线。
                 Box(road, "Curb_West", center - halfWidth - 0.13f, height + 0.1f, mid,
@@ -215,16 +212,7 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Curb_East", center + halfWidth + 0.13f, height + 0.1f, mid,
                     0.26f, 0.2f, length, shared.BuildingPodium);
 
-                // 盲道：人行道中部 0.4 m 宽的黄色导向带，路口处断开。
-                for (float tz = Mathf.Min(from, to) + 2f; tz <= Mathf.Max(from, to) - 2f; tz += 4f)
-                {
-                    if (NearCrossing(tz, true))
-                        continue;
-                    Box(road, "Tactile_West", center - halfWidth - 1.5f, height + 0.15f, tz,
-                        0.4f, 0.02f, 3.8f, GetTactileMaterial());
-                    Box(road, "Tactile_East", center + halfWidth + 1.5f, height + 0.15f, tz,
-                        0.4f, 0.02f, 3.8f, GetTactileMaterial());
-                }
+                // 盲道由 CreateStreetSections 统一生成。
 
                 if (hasMedian)
                 {
@@ -240,17 +228,7 @@ namespace FutureCommunity.EditorTools
                         Box(road, "Guardrail_Post", center, height + 0.64f, mz + 1.8f, 0.10f, 0.8f, 0.10f, shared.BuildingPodium);
                     }
 
-                    // 两侧绿化带：区分机动车道与人行道，取代原来的中央绿化。
-                    for (float mz = Mathf.Min(from, to) + 2f; mz <= Mathf.Max(from, to) - 2f; mz += 8f)
-                    {
-                        if (NearCrossing(mz, true))
-                            continue;
-
-                        Box(road, "Verge_West", center - halfWidth - 0.75f, height + 0.18f, mz,
-                            1.0f, 0.16f, 7.6f, shared.Ground);
-                        Box(road, "Verge_East", center + halfWidth + 0.75f, height + 0.18f, mz,
-                            1.0f, 0.16f, 7.6f, shared.Ground);
-                    }
+                    // 绿化带由 CreateStreetSections 统一生成。
                 }
 
                 for (float z = Mathf.Min(from, to) + 3f; z <= Mathf.Max(from, to) - 3f; z += 6f)
@@ -274,26 +252,14 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Asphalt", mid, height * 0.5f, center,
                     length, height, width, shared.Asphalt);
 
-                Box(road, "Sidewalk_North", mid, height + 0.06f, center + halfWidth + 1.5f,
-                    length, 0.16f, 3.0f, shared.Sidewalk);
-                Box(road, "Sidewalk_South", mid, height + 0.06f, center - halfWidth - 1.5f,
-                    length, 0.16f, 3.0f, shared.Sidewalk);
+                // 人行道、绿化带、非机动车道与盲道由 CreateStreetSections 统一生成。
 
                 Box(road, "Curb_North", mid, height + 0.1f, center + halfWidth + 0.13f,
                     length, 0.2f, 0.26f, shared.BuildingPodium);
                 Box(road, "Curb_South", mid, height + 0.1f, center - halfWidth - 0.13f,
                     length, 0.2f, 0.26f, shared.BuildingPodium);
 
-                // 南北向道路的盲道同样在路口断开。
-                for (float tx = Mathf.Min(from, to) + 2f; tx <= Mathf.Max(from, to) - 2f; tx += 4f)
-                {
-                    if (NearCrossing(tx, false))
-                        continue;
-                    Box(road, "Tactile_N", tx, height + 0.15f, center + halfWidth + 1.5f,
-                        3.8f, 0.02f, 0.4f, GetTactileMaterial());
-                    Box(road, "Tactile_S", tx, height + 0.15f, center - halfWidth - 1.5f,
-                        3.8f, 0.02f, 0.4f, GetTactileMaterial());
-                }
+                // 盲道由 CreateStreetSections 统一生成。
 
                 if (hasMedian)
                 {
@@ -308,16 +274,7 @@ namespace FutureCommunity.EditorTools
                         Box(road, "Guardrail_Post", mx + 1.8f, height + 0.64f, center, 0.10f, 0.8f, 0.10f, shared.BuildingPodium);
                     }
 
-                    for (float mx = Mathf.Min(from, to) + 2f; mx <= Mathf.Max(from, to) - 2f; mx += 8f)
-                    {
-                        if (NearCrossing(mx, false))
-                            continue;
-
-                        Box(road, "Verge_North", mx, height + 0.18f, center + halfWidth + 0.75f,
-                            7.6f, 0.16f, 1.0f, shared.Ground);
-                        Box(road, "Verge_South", mx, height + 0.18f, center - halfWidth - 0.75f,
-                            7.6f, 0.16f, 1.0f, shared.Ground);
-                    }
+                    // 绿化带由 CreateStreetSections 统一生成。
                 }
 
                 for (float x = Mathf.Min(from, to) + 3f; x <= Mathf.Max(from, to) - 3f; x += 6f)
@@ -336,6 +293,168 @@ namespace FutureCommunity.EditorTools
                     }
                 }
             }
+        }
+
+        /// <summary>
+        /// 按断面绘制每条街的两侧：非机动车道、机非分界线、绿化带、人行道、盲道。
+        /// 断面自车行道外缘向外依次为 0.26 路缘石 / 1.5 绿化带 / 3.0 人行道（内含 0.35 盲道）。
+        /// </summary>
+        private static void CreateStreetSections(
+            Transform parent,
+            FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            Transform root = new GameObject("StreetSections").transform;
+            root.SetParent(parent, false);
+
+            foreach (StreetBand band in Bands)
+            {
+                float hw = band.Width * 0.5f;
+                float width = band.Width;
+
+                for (int s = -1; s <= 1; s += 2)
+                {
+                    float side = s;
+                    float bikeCenter = side * (hw - BikeLaneWidth * 0.5f);
+                    float lineCenter = side * (hw - BikeLaneWidth);
+                    float vergeCenter = side * (hw + 0.26f + VergeWidth * 0.5f);
+                    float walkCenter = side * (hw + 0.26f + VergeWidth + WalkWidth * 0.5f);
+                    float tactileCenter = side * (hw + 0.26f + VergeWidth + 0.45f);
+
+                    // 非机动车道：整段连续的深色铺装。
+                    PlaceBand(root, band, "BikeLane", bikeCenter, 0.112f, 0.02f,
+                        BikeLaneWidth - 0.1f, band.From + 1f, band.To - 1f, GetBikeMaterial());
+
+                    // 机非分隔线。
+                    PlaceBand(root, band, "BikeLine", lineCenter, 0.122f, 0.012f,
+                        0.12f, band.From + 1f, band.To - 1f, shared.Marking);
+
+                    // 绿化带、人行道、盲道在路口处断开。
+                    foreach (float[] span in RoadSpans(band))
+                    {
+                        float from = span[0];
+                        float to = span[1];
+                        if (to - from < 2f)
+                            continue;
+
+                        PlaceBand(root, band, "Verge", vergeCenter, 0.12f, 0.16f,
+                            VergeWidth, from, to, shared.Ground);
+                        PlaceBand(root, band, "Walk", walkCenter, 0.11f, 0.16f,
+                            WalkWidth, from, to, shared.Sidewalk);
+
+                        for (float t = from + 1f; t < to - 1f; t += 4f)
+                        {
+                            float segLength = Mathf.Min(3.7f, to - 1f - t);
+                            if (segLength < 1f)
+                                break;
+                            PlaceBand(root, band, "Tactile", tactileCenter, 0.2f, 0.02f,
+                                TactileWidth, t, t + segLength, GetTactileMaterial());
+                        }
+                    }
+                }
+
+                // 中央分隔带（仅主干路）：窄石带 + 护栏。
+                if (width >= 16f)
+                {
+                    foreach (float[] span in RoadSpans(band))
+                    {
+                        for (float t = span[0] + 1f; t < span[1] - 1f; t += 4f)
+                        {
+                            float segLength = Mathf.Min(3.9f, span[1] - 1f - t);
+                            if (segLength < 1.5f)
+                                break;
+
+                            PlaceBand(root, band, "MedianCurb", 0f, 0.16f, 0.32f, 0.7f, t, t + segLength,
+                                shared.BuildingPodium);
+                            PlaceBand(root, band, "GuardrailTop", 0f, 0.96f, 0.08f, 0.12f, t, t + segLength,
+                                shared.BuildingTrim);
+                            PlaceBand(root, band, "GuardrailMid", 0f, 0.64f, 0.06f, 0.10f, t, t + segLength,
+                                shared.BuildingTrim);
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>把一条街按路口切成若干段，返回各段的 [起, 止]。</summary>
+        private static System.Collections.Generic.List<float[]> RoadSpans(StreetBand band)
+        {
+            var spans = new System.Collections.Generic.List<float[]>();
+            float start = band.From;
+            float[] crossings = band.AlongZ ? ZCrossings : XCrossings;
+
+            var inner = new System.Collections.Generic.List<float>();
+            foreach (float c in crossings)
+            {
+                if (c > band.From + 8f && c < band.To - 8f)
+                    inner.Add(c);
+            }
+            inner.Sort();
+
+            foreach (float c in inner)
+            {
+                float end = c - 10f;
+                if (end > start)
+                    spans.Add(new[] { start, end });
+                start = Mathf.Max(start, c + 10f);
+            }
+
+            if (band.To > start)
+                spans.Add(new[] { start, band.To });
+
+            return spans;
+        }
+
+        /// <summary>沿街方向的通用摆放：across 为横向偏移，from..to 为纵向范围。</summary>
+        private static void PlaceBand(
+            Transform parent,
+            StreetBand band,
+            string name,
+            float across,
+            float y,
+            float thickness,
+            float acrossWidth,
+            float from,
+            float to,
+            Material material)
+        {
+            float length = to - from;
+            if (length <= 0f)
+                return;
+
+            float mid = (from + to) * 0.5f;
+
+            if (band.AlongZ)
+                Box(parent, name, band.Center + across, y, mid, acrossWidth, thickness, length, material);
+            else
+                Box(parent, name, mid, y, band.Center + across, length, thickness, acrossWidth, material);
+        }
+
+        private static Material _bike;
+
+        private static Material GetBikeMaterial()
+        {
+            if (_bike != null)
+                return _bike;
+
+            _bike = AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/Materials/Infrastructure/M_Infra_BikeLane.mat");
+            if (_bike == null)
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                _bike = new Material(shader) { name = "M_Infra_BikeLane" };
+                AssetDatabase.CreateAsset(_bike, "Assets/Materials/Infrastructure/M_Infra_BikeLane.mat");
+            }
+
+            // 国内非机动车道常见的暗红色铺装。
+            Color color = new Color(0.42f, 0.19f, 0.16f);
+            if (_bike.HasProperty("_BaseColor"))
+                _bike.SetColor("_BaseColor", color);
+            if (_bike.HasProperty("_Metallic"))
+                _bike.SetFloat("_Metallic", 0.02f);
+            if (_bike.HasProperty("_Smoothness"))
+                _bike.SetFloat("_Smoothness", 0.25f);
+            EditorUtility.SetDirty(_bike);
+            return _bike;
         }
 
         private static bool NearCrossing(float value, bool alongZ)
@@ -385,6 +504,151 @@ namespace FutureCommunity.EditorTools
 
             Box(bridge, "Pier_East", -59f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
             Box(bridge, "Pier_West", -71f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
+        }
+
+        // ------------------------------------------------------------------
+        // 道路断面参数与净空判定（供全场景的树、家具、建筑退界引用）
+        // ------------------------------------------------------------------
+
+        /// <summary>非机动车道宽度（位于车行道两侧）。</summary>
+        public const float BikeLaneWidth = 3.0f;
+
+        /// <summary>机非绿化带宽度。</summary>
+        public const float VergeWidth = 1.5f;
+
+        /// <summary>人行道宽度。</summary>
+        public const float WalkWidth = 3.0f;
+
+        /// <summary>盲道宽度与距绿化带内侧的偏移。</summary>
+        public const float TactileWidth = 0.35f;
+
+        /// <summary>建筑退界（距人行道外缘）。</summary>
+        public const float BuildingSetback = 0.5f;
+
+        private struct StreetBand
+        {
+            public bool AlongZ;
+            public float Center;
+            public float Width;
+            public float From;
+            public float To;
+        }
+
+        private static readonly StreetBand[] Bands =
+        {
+            new StreetBand { AlongZ = true, Center = -84.5f, Width = 12f, From = -150f, To = 300f },
+            new StreetBand { AlongZ = true, Center = -45.5f, Width = 12f, From = -150f, To = 300f },
+            new StreetBand { AlongZ = true, Center = 0f, Width = 18f, From = -150f, To = 300f },
+            new StreetBand { AlongZ = true, Center = 100f, Width = 12f, From = -150f, To = 100f },
+            new StreetBand { AlongZ = true, Center = 154.5f, Width = 16f, From = -59.5f, To = 300f },
+            new StreetBand { AlongZ = false, Center = -54.5f, Width = 16f, From = -170f, To = 159f },
+            new StreetBand { AlongZ = false, Center = 0f, Width = 12f, From = -84.5f, To = 159f },
+            new StreetBand { AlongZ = false, Center = 100f, Width = 18f, From = -84.5f, To = 159f },
+            new StreetBand { AlongZ = false, Center = 294.5f, Width = 16f, From = -84.5f, To = 159f }
+        };
+
+        /// <summary>某条道路一侧的完整断面外缘（车行道 + 绿化带 + 人行道）。</summary>
+        public static float CorridorHalfWidth(float roadWidth)
+        {
+            return roadWidth * 0.5f + VergeWidth + WalkWidth;
+        }
+
+        public struct StreetInfo
+        {
+            public bool AlongZ;
+            public float Center;
+            public float Width;
+            public float From;
+            public float To;
+        }
+
+        /// <summary>街道中心线数据，供建筑退界校正使用。</summary>
+        public static StreetInfo[] GetStreets()
+        {
+            var list = new StreetInfo[Bands.Length];
+            for (int i = 0; i < Bands.Length; i++)
+            {
+                list[i] = new StreetInfo
+                {
+                    AlongZ = Bands[i].AlongZ,
+                    Center = Bands[i].Center,
+                    Width = Bands[i].Width,
+                    From = Bands[i].From,
+                    To = Bands[i].To
+                };
+            }
+
+            return list;
+        }
+
+        /// <summary>道路廊道外缘（含绿化带、人行道与建筑退界）。</summary>
+        public static float CorridorLimit(float roadWidth)
+        {
+            return roadWidth * 0.5f + VergeWidth + WalkWidth + BuildingSetback;
+        }
+
+        /// <summary>点在任一车行道（含非机动车道）内则返回 true，用于树、家具、建筑的净空检查。</summary>
+        public static bool IsOnCarriageway(Vector3 point, float margin = 1.0f)
+        {
+            foreach (StreetBand band in Bands)
+            {
+                float half = band.Width * 0.5f + margin;
+                float along = band.AlongZ ? point.z : point.x;
+                float across = band.AlongZ ? point.x : point.z;
+
+                if (along < band.From || along > band.To)
+                    continue;
+
+                if (Mathf.Abs(across - band.Center) <= half)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>点在道路完整廊道（含绿化带与人行道）内则返回 true。</summary>
+        public static bool IsInStreetCorridor(Vector3 point, float margin = 0.0f)
+        {
+            foreach (StreetBand band in Bands)
+            {
+                float half = band.Width * 0.5f + VergeWidth + WalkWidth + margin;
+                float along = band.AlongZ ? point.z : point.x;
+                float across = band.AlongZ ? point.x : point.z;
+
+                if (along < band.From || along > band.To)
+                    continue;
+
+                if (Mathf.Abs(across - band.Center) <= half)
+                    return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// 树只能种在机非绿化带里（或完全离开道路廊道）。车行道、路缘、人行道上都不允许。
+        /// </summary>
+        public static bool CanPlantTree(Vector3 point)
+        {
+            foreach (StreetBand band in Bands)
+            {
+                float hw = band.Width * 0.5f;
+                float along = band.AlongZ ? point.z : point.x;
+                float across = Mathf.Abs((band.AlongZ ? point.x : point.z) - band.Center);
+
+                if (along < band.From - 2f || along > band.To + 2f)
+                    continue;
+
+                bool inVerge = across >= hw + 0.30f && across <= hw + 1.70f;
+                if (inVerge)
+                    return true;
+
+                bool blocked = across < hw + 0.30f + VergeWidth + WalkWidth;
+                if (blocked)
+                    return false;
+            }
+
+            return true;
         }
 
         // ------------------------------------------------------------------

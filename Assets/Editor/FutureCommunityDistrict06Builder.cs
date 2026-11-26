@@ -214,8 +214,10 @@ namespace FutureCommunity.EditorTools
 
             for (float z = -90f; z <= 90f; z += 18f)
             {
-                Cyl(trees, "StreetTree", 13.5f, 1.4f, z, 2.2f, 2.8f, materials.Leaf);
-                Cyl(trees, "StreetTree_West", -1.5f, 1.4f, z + 9f, 2.2f, 2.8f, materials.Leaf);
+                if (CommunityRoadNetwork.CanPlantTree(trees.TransformPoint(new Vector3(13.5f, 0f, z))))
+                    Cyl(trees, "StreetTree", 13.5f, 1.4f, z, 2.2f, 2.8f, materials.Leaf);
+                if (CommunityRoadNetwork.CanPlantTree(trees.TransformPoint(new Vector3(-1.5f, 0f, z + 9f))))
+                    Cyl(trees, "StreetTree_West", -1.5f, 1.4f, z + 9f, 2.2f, 2.8f, materials.Leaf);
             }
         }
 

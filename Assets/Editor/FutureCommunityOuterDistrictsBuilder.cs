@@ -99,8 +99,10 @@ namespace FutureCommunity.EditorTools
                 if (Mathf.Abs(x % 100f) < 6f)
                     continue;
 
-                Cyl(trees, "Tree", x, 1.4f, 6.4f, 2.2f, 2.8f, materials.Leaf);
-                Cyl(trees, "Tree", x, 1.4f, -6.4f, 2.2f, 2.8f, materials.Leaf);
+                if (CommunityRoadNetwork.CanPlantTree(trees.TransformPoint(new Vector3(x, 0f, 6.4f))))
+                    Cyl(trees, "Tree", x, 1.4f, 6.4f, 2.2f, 2.8f, materials.Leaf);
+                if (CommunityRoadNetwork.CanPlantTree(trees.TransformPoint(new Vector3(x, 0f, -6.4f))))
+                    Cyl(trees, "Tree", x, 1.4f, -6.4f, 2.2f, 2.8f, materials.Leaf);
             }
         }
 

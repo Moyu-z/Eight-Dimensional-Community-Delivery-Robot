@@ -249,14 +249,17 @@ namespace FutureCommunity.EditorTools
             // 北侧行道树。
             for (float x = -60f; x <= 60f; x += 12f)
             {
-                Cyl(trees, "Tree", x, 1.5f, 52f, 2.6f, 3f, materials.Leaf);
+                if (CommunityRoadNetwork.CanPlantTree(trees.TransformPoint(new Vector3(x, 0f, 52f))))
+                    Cyl(trees, "Tree", x, 1.5f, 52f, 2.6f, 3f, materials.Leaf);
             }
 
             // 东西两侧树列，避开田径场与建筑。
             for (float z = -70f; z <= 40f; z += 14f)
             {
-                Cyl(trees, "Tree", -64f, 1.5f, z, 2.6f, 3f, materials.Leaf);
-                Cyl(trees, "Tree", 64f, 1.5f, z, 2.6f, 3f, materials.Leaf);
+                if (CommunityRoadNetwork.CanPlantTree(trees.TransformPoint(new Vector3(-64f, 0f, z))))
+                    Cyl(trees, "Tree", -64f, 1.5f, z, 2.6f, 3f, materials.Leaf);
+                if (CommunityRoadNetwork.CanPlantTree(trees.TransformPoint(new Vector3(64f, 0f, z))))
+                    Cyl(trees, "Tree", 64f, 1.5f, z, 2.6f, 3f, materials.Leaf);
             }
         }
 

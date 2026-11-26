@@ -177,6 +177,17 @@ namespace FutureCommunity.EditorTools
             // 全社区统一路网、运河延长段、跨河桥与交通信号灯。
             CommunityRoadNetwork.Build(rootTransform, materials);
 
+            // 以路网为基准做建筑退界校正：建筑不得进入车行道、绿化带与人行道。
+            // 各片区可能是独立根节点，因此要遍历场景全部根对象。
+            int regularized = 0;
+            foreach (GameObject sceneRoot in scene.GetRootGameObjects())
+                regularized += RegularizeSetbacks(sceneRoot.transform);
+
+            Debug.Log("[BlockoutBuilder] 按路网校正建筑退界：" + regularized + " 次。");
+
+            int remaining = ReportStreetIntrusions(scene);
+            Debug.Log("[BlockoutBuilder] 仍有 " + remaining + " 处建筑压占道路廊道（待人工调整）。");
+
             ValidateLayout(footprints);
 
             EditorSceneManager.MarkSceneDirty(scene);
@@ -1649,6 +1660,10 @@ namespace FutureCommunity.EditorTools
             int index,
             MaterialSet materials)
         {
+            // 树只能种在绿化带里。
+            if (!CommunityRoadNetwork.CanPlantTree(position))
+                return;
+
             Transform treeRoot = new GameObject("StreetTree").transform;
             treeRoot.SetParent(parent, false);
             treeRoot.localPosition = position;
@@ -1688,6 +1703,170 @@ namespace FutureCommunity.EditorTools
                     new Vector3(0.18f, 0.9f, 0.18f),
                     materials.TreeTrunk);
             }
+        }
+
+        /// <summary>
+        /// 以路网为基准做建筑退界校正：凡是侵入"车行道 + 绿化带 + 人行道 + 退界"的建筑，
+        /// 沿横向整体推出到廊道之外。这样建筑的位置由道路决定，而不是反过来。
+        /// </summary>
+        private static int RegularizeSetbacks(Transform root)
+        {
+            CommunityRoadNetwork.StreetInfo[] streets = CommunityRoadNetwork.GetStreets();
+            var candidates = new List<Transform>();
+            var seen = new HashSet<Transform>();
+
+            foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>())
+            {
+                string name = renderer.gameObject.name;
+                bool isBuilding =
+                    name.Contains("Mass") || name.StartsWith("Bar_") || name.Contains("Podium_") ||
+                    name.StartsWith("Block") || name.StartsWith("Dept") || name.Contains("Hall") ||
+                    name.Contains("Warehouse");
+                if (!isBuilding || renderer.bounds.size.y < 3f)
+                    continue;
+
+                Transform candidate = renderer.transform.parent;
+                if (candidate == null || candidate == root)
+                    continue;
+
+                if (seen.Add(candidate))
+                    candidates.Add(candidate);
+            }
+
+            int moved = 0;
+
+            foreach (Transform block in candidates)
+            {
+                for (int pass = 0; pass < 6; pass++)
+                {
+                    Bounds bounds = AggregateBounds(block);
+                    bool shifted = false;
+
+                    foreach (CommunityRoadNetwork.StreetInfo street in streets)
+                    {
+                        float limit = CommunityRoadNetwork.CorridorLimit(street.Width);
+                        float alongMin = street.AlongZ ? bounds.min.z : bounds.min.x;
+                        float alongMax = street.AlongZ ? bounds.max.z : bounds.max.x;
+                        if (alongMax < street.From || alongMin > street.To)
+                            continue;
+
+                        float acrossMin = street.AlongZ ? bounds.min.x : bounds.min.z;
+                        float acrossMax = street.AlongZ ? bounds.max.x : bounds.max.z;
+                        float acrossCenter = (acrossMin + acrossMax) * 0.5f;
+
+                        if (acrossMax <= street.Center - limit || acrossMin >= street.Center + limit)
+                            continue;
+
+                        // 整块都在廊道内说明是跨路的特殊构件，跳过。
+                        if (acrossMin > street.Center - limit && acrossMax < street.Center + limit)
+                            continue;
+
+                        int side = acrossCenter >= street.Center ? 1 : -1;
+                        float intrusion = side > 0
+                            ? (street.Center + limit) - acrossMin
+                            : acrossMax - (street.Center - limit);
+
+                        if (intrusion <= 0.01f)
+                            continue;
+
+                        Vector3 shift = street.AlongZ
+                            ? new Vector3(side * (intrusion + 0.6f), 0f, 0f)
+                            : new Vector3(0f, 0f, side * (intrusion + 0.6f));
+
+                        // 位移后如果又侵入另一条街，说明这个街坊本身塞不进两条街之间，跳过交给人工。
+                        if (WouldViolateAnotherStreet(bounds, shift, streets))
+                            continue;
+
+                        block.position += shift;
+                        shifted = true;
+                        moved++;
+                        break;
+                    }
+
+                    if (!shifted)
+                        break;
+                }
+            }
+
+            return moved;
+        }
+
+        private static int ReportStreetIntrusions(UnityEngine.SceneManagement.Scene scene)
+        {
+            CommunityRoadNetwork.StreetInfo[] streets = CommunityRoadNetwork.GetStreets();
+            int count = 0;
+
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>())
+                {
+                    string name = renderer.gameObject.name;
+                    bool isBuilding =
+                        name.Contains("Mass") || name.StartsWith("Bar_") || name.Contains("Podium_") ||
+                        name.StartsWith("Block") || name.StartsWith("Dept") || name.Contains("Hall");
+                    if (!isBuilding || renderer.bounds.size.y < 3f)
+                        continue;
+
+                    Bounds bounds = renderer.bounds;
+                    foreach (CommunityRoadNetwork.StreetInfo street in streets)
+                    {
+                        float limit = CommunityRoadNetwork.CorridorLimit(street.Width);
+                        float alongMin = street.AlongZ ? bounds.min.z : bounds.min.x;
+                        float alongMax = street.AlongZ ? bounds.max.z : bounds.max.x;
+                        if (alongMax < street.From || alongMin > street.To)
+                            continue;
+
+                        float acrossMin = street.AlongZ ? bounds.min.x : bounds.min.z;
+                        float acrossMax = street.AlongZ ? bounds.max.x : bounds.max.z;
+                        if (acrossMax <= street.Center - limit || acrossMin >= street.Center + limit)
+                            continue;
+                        if (acrossMin > street.Center - limit && acrossMax < street.Center + limit)
+                            continue;
+
+                        count++;
+                        break;
+                    }
+                }
+            }
+
+            return count;
+        }
+
+        private static bool WouldViolateAnotherStreet(            Bounds bounds,
+            Vector3 shift,
+            CommunityRoadNetwork.StreetInfo[] streets)
+        {
+            foreach (CommunityRoadNetwork.StreetInfo street in streets)
+            {
+                float limit = CommunityRoadNetwork.CorridorLimit(street.Width);
+                float alongMin = (street.AlongZ ? bounds.min.z : bounds.min.x) + (street.AlongZ ? shift.z : shift.x);
+                float alongMax = (street.AlongZ ? bounds.max.z : bounds.max.x) + (street.AlongZ ? shift.z : shift.x);
+                if (alongMax < street.From || alongMin > street.To)
+                    continue;
+
+                float acrossMin = (street.AlongZ ? bounds.min.x : bounds.min.z) + (street.AlongZ ? shift.x : shift.z);
+                float acrossMax = (street.AlongZ ? bounds.max.x : bounds.max.z) + (street.AlongZ ? shift.x : shift.z);
+
+                if (acrossMax <= street.Center - limit || acrossMin >= street.Center + limit)
+                    continue;
+
+                // 整块落在廊道内的情况已在主循环里排除，这里只要相交就算冲突。
+                return true;
+            }
+
+            return false;
+        }
+
+        private static Bounds AggregateBounds(Transform target)
+        {
+            Renderer[] renderers = target.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0)
+                return new Bounds(target.position, Vector3.zero);
+
+            Bounds bounds = renderers[0].bounds;
+            foreach (Renderer renderer in renderers)
+                bounds.Encapsulate(renderer.bounds);
+            return bounds;
         }
 
         private static void ValidateLayout(List<Footprint> footprints)
