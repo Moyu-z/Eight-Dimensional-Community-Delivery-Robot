@@ -331,7 +331,7 @@ namespace FutureCommunity.EditorTools
             Box(blockA.transform, "StartupA_Crown", 0f, 16.2f, 0f, 20.6f, 0.4f, 12.6f, materials.LightGray);
             CreateRoofPanels(blockA.transform, 0f, 0f, 16f, 9f, 16.4f, 2, 3, materials.Solar);
 
-            GameObject blockB = CreateMass(group, "StartupBlock_B", -36f, -44f, 10f, 9f, 12f, materials.LightGray);
+            GameObject blockB = CreateMass(group, "StartupBlock_B", -35f, -44f, 9f, 9f, 12f, materials.LightGray);
             Box(blockB.transform, "StartupB_Glass", 0f, 6f, -5.12f, 10.1f, 7f, 0.4f, materials.GlassTeal);
 
             // 沿街商业：15 分钟生活圈的底层商业界面。
@@ -340,7 +340,7 @@ namespace FutureCommunity.EditorTools
             Box(retail.transform, "Retail_Sign", 0f, 5.2f, -3.3f, 7f, 1f, 0.2f, materials.WarmGlow);
 
             Footprints.Add(new Footprint("StartupBlock_A", -22f, -30f, 21f, 13f));
-            Footprints.Add(new Footprint("StartupBlock_B", -36f, -44f, 10.5f, 9.5f));
+            Footprints.Add(new Footprint("StartupBlock_B", -35f, -44f, 9.5f, 9.5f));
             Footprints.Add(new Footprint("StreetRetail", -35f, -12f, 8.5f, 6.5f));
         }
 

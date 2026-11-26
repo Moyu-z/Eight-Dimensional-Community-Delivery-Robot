@@ -126,8 +126,8 @@ namespace FutureCommunity.EditorTools
             // 临用地块边缘再补 4 栋，压住 200 m 长街区的两端。
             CreateBlock(blocks, "Block_North_Edge", 18f, 92f, 16f, 12f, 10f, materials.Warm);
             CreateBlock(blocks, "Block_North_Edge_W", -22f, 92f, 22f, 12f, 12f, materials.White);
-            CreateBlock(blocks, "Block_South_Edge", 18f, -94f, 16f, 10f, 9f, materials.Brick);
-            CreateBlock(blocks, "Block_South_Edge_W", -22f, -94f, 22f, 10f, 13f, materials.BrickDark);
+            CreateBlock(blocks, "Block_South_Edge", 18f, -88f, 16f, 10f, 9f, materials.Brick);
+            CreateBlock(blocks, "Block_South_Edge_W", -22f, -88f, 22f, 10f, 13f, materials.BrickDark);
 
             // 屋顶设备与光伏，保持与全社区一致的做法。
             AddRooftop(blocks, "Block_North_A", 18f, 62f, 15f, 12f);

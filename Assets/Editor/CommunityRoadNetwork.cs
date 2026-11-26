@@ -23,7 +23,8 @@ namespace FutureCommunity.EditorTools
         public static readonly float[] XLines = { -84.5f, -45.5f, 0f, 100f, 154.5f };
         public static readonly float[] ZLines = { -54.5f, 0f, 100f, 294.5f };
 
-        private static readonly float[] Crossings = { -84.5f, -45.5f, 0f, 100f, 154.5f };
+        private static readonly float[] XCrossings = { -84.5f, -45.5f, 0f, 100f, 154.5f };
+        private static readonly float[] ZCrossings = { -54.5f, 0f, 100f, 294.5f };
 
         public static GameObject Build(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
         {
@@ -96,14 +97,14 @@ namespace FutureCommunity.EditorTools
             Transform roads = new GameObject("LongitudinalRoads").transform;
             roads.SetParent(parent, false);
 
-            // 滨河西路 / 滨河东路：运河两岸的滨河道路（9 m）。
-            CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 300f, shared, 0.115f, 9f);
-            CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 300f, shared, 0.115f, 9f);
-            // 主路 12 m；次路 9 m，止于 T 字路口。
-            CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f, 12f);
-            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 100f, shared, 0.095f, 9f);
-            // 东环路：9 m。
-            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f, 9f);
+            // 滨河西路 / 滨河东路：运河两岸的滨河支路（10 m）。
+            CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 300f, shared, 0.115f, 10f);
+            CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 300f, shared, 0.115f, 10f);
+            // 主路 16 m（含 3 m 中央绿化带）；次路 10 m，止于 T 字路口。
+            CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f, 16f);
+            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 100f, shared, 0.095f, 10f);
+            // 东环路：次干路 14 m。
+            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f, 14f);
         }
 
         private static void CreateLatitudinalRoads(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
@@ -111,10 +112,50 @@ namespace FutureCommunity.EditorTools
             Transform roads = new GameObject("LatitudinalRoads").transform;
             roads.SetParent(parent, false);
 
-            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f, 9f);
-            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f, 12f);
-            CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f, 9f);
-            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f, 9f);
+            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f, 14f);
+            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f, 16f);
+            CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f, 10f);
+            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f, 14f);
+
+            CreateCornerFillets(roads, shared);
+        }
+
+        /// <summary>
+        /// 路口四角各做 8 × 8 m、45° 的切角铺装，近似 R12 缘石半径。
+        /// </summary>
+        private static void CreateCornerFillets(
+            Transform parent,
+            FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            float[][] intersections =
+            {
+                new[] { 0f, 0f, 8f, 5f },
+                new[] { 100f, 0f, 5f, 5f },
+                new[] { 0f, 100f, 8f, 8f },
+                new[] { 100f, 100f, 5f, 8f },
+                new[] { -45.5f, 0f, 5f, 5f },
+                new[] { -45.5f, 100f, 5f, 8f },
+                new[] { 154.5f, 0f, 7f, 5f },
+                new[] { 154.5f, 100f, 7f, 8f }
+            };
+
+            foreach (float[] spec in intersections)
+            {
+                for (int sx = -1; sx <= 1; sx += 2)
+                {
+                    for (int sz = -1; sz <= 1; sz += 2)
+                    {
+                        GameObject fillet = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                        fillet.name = "CornerFillet";
+                        fillet.transform.SetParent(parent, false);
+                        fillet.transform.localPosition = new Vector3(
+                            spec[0] + sx * (spec[2] + 1.9f), 0.14f, spec[1] + sz * (spec[3] + 1.9f));
+                        fillet.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+                        fillet.transform.localScale = new Vector3(7.0f, 0.28f, 7.0f);
+                        fillet.GetComponent<Renderer>().sharedMaterial = shared.Sidewalk;
+                    }
+                }
+            }
         }
 
         private static void CreateRoad(
@@ -141,21 +182,26 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Asphalt", center, height * 0.5f, mid,
                     width, height, length, shared.Asphalt);
 
-                // 两侧人行道，抬高 0.06 m 避免与车行道共面。
-                Box(road, "Sidewalk_West", center - halfWidth - 1.1f, height + 0.06f, mid,
-                    2.2f, 0.16f, length, shared.Sidewalk);
-                Box(road, "Sidewalk_East", center + halfWidth + 1.1f, height + 0.06f, mid,
-                    2.2f, 0.16f, length, shared.Sidewalk);
+                // 两侧人行道 2.5 m，抬高 0.06 m 避免与车行道共面。
+                Box(road, "Sidewalk_West", center - halfWidth - 1.25f, height + 0.06f, mid,
+                    2.5f, 0.16f, length, shared.Sidewalk);
+                Box(road, "Sidewalk_East", center + halfWidth + 1.25f, height + 0.06f, mid,
+                    2.5f, 0.16f, length, shared.Sidewalk);
 
                 if (hasMedian)
                 {
-                    Box(road, "Median", center, height + 0.14f, mid,
-                        3f, 0.3f, length, shared.Ground);
+                    // 中央绿化带在路口断开，避免挡住横向车流。
+                    for (float mz = Mathf.Min(from, to) + 2f; mz <= Mathf.Max(from, to) - 2f; mz += 8f)
+                    {
+                        if (NearCrossing(mz, true))
+                            continue;
+                        Box(road, "Median", center, height + 0.14f, mz, 3f, 0.3f, 6f, shared.Ground);
+                    }
                 }
 
                 for (float z = Mathf.Min(from, to) + 3f; z <= Mathf.Max(from, to) - 3f; z += 6f)
                 {
-                    if (NearCrossing(z))
+                    if (NearCrossing(z, true))
                         continue;
 
                     if (hasMedian)
@@ -174,20 +220,24 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Asphalt", mid, height * 0.5f, center,
                     length, height, width, shared.Asphalt);
 
-                Box(road, "Sidewalk_North", mid, height + 0.06f, center + halfWidth + 1.1f,
-                    length, 0.16f, 2.2f, shared.Sidewalk);
-                Box(road, "Sidewalk_South", mid, height + 0.06f, center - halfWidth - 1.1f,
-                    length, 0.16f, 2.2f, shared.Sidewalk);
+                Box(road, "Sidewalk_North", mid, height + 0.06f, center + halfWidth + 1.25f,
+                    length, 0.16f, 2.5f, shared.Sidewalk);
+                Box(road, "Sidewalk_South", mid, height + 0.06f, center - halfWidth - 1.25f,
+                    length, 0.16f, 2.5f, shared.Sidewalk);
 
                 if (hasMedian)
                 {
-                    Box(road, "Median", mid, height + 0.14f, center,
-                        length, 0.3f, 3f, shared.Ground);
+                    for (float mx = Mathf.Min(from, to) + 2f; mx <= Mathf.Max(from, to) - 2f; mx += 8f)
+                    {
+                        if (NearCrossing(mx, false))
+                            continue;
+                        Box(road, "Median", mx, height + 0.14f, center, 6f, 0.3f, 3f, shared.Ground);
+                    }
                 }
 
                 for (float x = Mathf.Min(from, to) + 3f; x <= Mathf.Max(from, to) - 3f; x += 6f)
                 {
-                    if (NearCrossing(x))
+                    if (NearCrossing(x, false))
                         continue;
 
                     if (hasMedian)
@@ -203,9 +253,10 @@ namespace FutureCommunity.EditorTools
             }
         }
 
-        private static bool NearCrossing(float value)
+        private static bool NearCrossing(float value, bool alongZ)
         {
-            foreach (float crossing in Crossings)
+            float[] crossings = alongZ ? ZCrossings : XCrossings;
+            foreach (float crossing in crossings)
             {
                 if (Mathf.Abs(value - crossing) < 8f)
                     return true;
