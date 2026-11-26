@@ -182,6 +182,10 @@ namespace FutureCommunity.EditorTools
 
             Debug.Log("[BlockoutBuilder] 按路网网格拟合街坊：" + regularized + " 次调整。");
 
+            int removedTrees = RemoveTreesInsideBuildings(scene);
+            if (removedTrees > 0)
+                Debug.Log("[BlockoutBuilder] 移除压占建筑的树：" + removedTrees + " 棵。");
+
             int remaining = ReportStreetIntrusions(scene);
             Debug.Log("[BlockoutBuilder] 仍有 " + remaining + " 处建筑压占道路廊道（待人工调整）。");
 
@@ -1805,7 +1809,8 @@ namespace FutureCommunity.EditorTools
                     string name = renderer.gameObject.name;
                     bool isBuilding =
                         name.Contains("Mass") || name.StartsWith("Bar_") || name.Contains("Podium_") ||
-                        name.StartsWith("Block") || name.StartsWith("Dept") || name.Contains("Hall");
+                        name.StartsWith("Block") || name.StartsWith("Dept") || name.Contains("Hall") ||
+                        name.Contains("Tower");
                     if (!isBuilding || renderer.bounds.size.y < 3f)
                         continue;
 
@@ -1899,6 +1904,59 @@ namespace FutureCommunity.EditorTools
             return adjusted;
         }
 
+        /// <summary>删除落在建筑占地范围内的树（树只能长在绿化带或街坊庭院外）。</summary>
+        private static int RemoveTreesInsideBuildings(UnityEngine.SceneManagement.Scene scene)
+        {
+            var footprints = new List<Bounds>();
+
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>())
+                {
+                    string name = renderer.gameObject.name;
+                    bool isBuilding =
+                        name.Contains("Mass") || name.StartsWith("Bar_") || name.Contains("Podium_") ||
+                        name.StartsWith("Block") || name.StartsWith("Dept") || name.Contains("Hall") ||
+                        name.Contains("Tower");
+
+                    if (isBuilding && renderer.bounds.size.y > 3f)
+                        footprints.Add(renderer.bounds);
+                }
+            }
+
+            var doomed = new List<GameObject>();
+
+            foreach (Transform transform in UnityEngine.Object.FindObjectsByType<Transform>(FindObjectsSortMode.None))
+            {
+                if (!transform.name.Contains("Tree") && !transform.name.Contains("Canopy") &&
+                    !transform.name.Contains("Trunk"))
+                    continue;
+
+                Vector3 p = transform.position;
+                foreach (Bounds b in footprints)
+                {
+                    if (p.x > b.min.x - 0.4f && p.x < b.max.x + 0.4f &&
+                        p.z > b.min.z - 0.4f && p.z < b.max.z + 0.4f)
+                    {
+                        Transform top = transform;
+                        while (top.parent != null && !top.parent.name.StartsWith("District") &&
+                               !top.parent.name.StartsWith("StreetTrees") && top.parent.parent != null)
+                            top = top.parent;
+                        doomed.Add(top.gameObject);
+                        break;
+                    }
+                }
+            }
+
+            foreach (GameObject go in doomed)
+            {
+                if (go != null)
+                    UnityEngine.Object.DestroyImmediate(go);
+            }
+
+            return doomed.Count;
+        }
+
         private static int ReportStreetIntrusions(UnityEngine.SceneManagement.Scene scene)
         {
             CommunityRoadNetwork.StreetInfo[] streets = CommunityRoadNetwork.GetStreets();
@@ -1911,7 +1969,8 @@ namespace FutureCommunity.EditorTools
                     string name = renderer.gameObject.name;
                     bool isBuilding =
                         name.Contains("Mass") || name.StartsWith("Bar_") || name.Contains("Podium_") ||
-                        name.StartsWith("Block") || name.StartsWith("Dept") || name.Contains("Hall");
+                        name.StartsWith("Block") || name.StartsWith("Dept") || name.Contains("Hall") ||
+                        name.Contains("Tower");
                     if (!isBuilding || renderer.bounds.size.y < 3f)
                         continue;
 

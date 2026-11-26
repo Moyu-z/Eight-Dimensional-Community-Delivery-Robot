@@ -461,12 +461,17 @@ namespace FutureCommunity.EditorTools
 
         private static bool NearCrossing(float value, bool alongZ)
         {
-            float[] crossings = alongZ ? ZCrossings : XCrossings;
-            foreach (float crossing in crossings)
+            // 用相交街道的实际宽度决定断口范围，而不是固定 8 m。
+            foreach (StreetBand band in Bands)
             {
-                if (Mathf.Abs(value - crossing) < 8f)
+                if (band.AlongZ == alongZ)
+                    continue;
+
+                float half = band.Width * 0.5f + 4.6f; // 车行道半宽 + 人行道
+                if (Mathf.Abs(value - band.Center) < half)
                     return true;
             }
+
             return false;
         }
 
