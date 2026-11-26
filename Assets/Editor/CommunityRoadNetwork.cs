@@ -215,20 +215,41 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Curb_East", center + halfWidth + 0.13f, height + 0.1f, mid,
                     0.26f, 0.2f, length, shared.BuildingPodium);
 
-                // 盲道：人行道中部 0.4 m 宽的黄色导向带。
-                Box(road, "Tactile_West", center - halfWidth - 1.5f, height + 0.15f, mid,
-                    0.4f, 0.02f, length, GetTactileMaterial());
-                Box(road, "Tactile_East", center + halfWidth + 1.5f, height + 0.15f, mid,
-                    0.4f, 0.02f, length, GetTactileMaterial());
+                // 盲道：人行道中部 0.4 m 宽的黄色导向带，路口处断开。
+                for (float tz = Mathf.Min(from, to) + 2f; tz <= Mathf.Max(from, to) - 2f; tz += 4f)
+                {
+                    if (NearCrossing(tz, true))
+                        continue;
+                    Box(road, "Tactile_West", center - halfWidth - 1.5f, height + 0.15f, tz,
+                        0.4f, 0.02f, 3.8f, GetTactileMaterial());
+                    Box(road, "Tactile_East", center + halfWidth + 1.5f, height + 0.15f, tz,
+                        0.4f, 0.02f, 3.8f, GetTactileMaterial());
+                }
 
                 if (hasMedian)
                 {
-                    // 中央绿化带在路口断开，避免挡住横向车流。
+                    // 中央分隔带：0.7 m 窄石带 + 护栏（我国城市道路常见做法），路口处断开。
+                    for (float mz = Mathf.Min(from, to) + 2f; mz <= Mathf.Max(from, to) - 2f; mz += 4f)
+                    {
+                        if (NearCrossing(mz, true))
+                            continue;
+
+                        Box(road, "MedianCurb", center, height + 0.16f, mz, 0.7f, 0.32f, 3.9f, shared.BuildingPodium);
+                        Box(road, "Guardrail_Top", center, height + 0.96f, mz, 0.12f, 0.08f, 3.9f, shared.BuildingTrim);
+                        Box(road, "Guardrail_Mid", center, height + 0.64f, mz, 0.10f, 0.06f, 3.9f, shared.BuildingTrim);
+                        Box(road, "Guardrail_Post", center, height + 0.64f, mz + 1.8f, 0.10f, 0.8f, 0.10f, shared.BuildingPodium);
+                    }
+
+                    // 两侧绿化带：区分机动车道与人行道，取代原来的中央绿化。
                     for (float mz = Mathf.Min(from, to) + 2f; mz <= Mathf.Max(from, to) - 2f; mz += 8f)
                     {
                         if (NearCrossing(mz, true))
                             continue;
-                        Box(road, "Median", center, height + 0.14f, mz, 3f, 0.3f, 6f, shared.Ground);
+
+                        Box(road, "Verge_West", center - halfWidth - 0.75f, height + 0.18f, mz,
+                            1.0f, 0.16f, 7.6f, shared.Ground);
+                        Box(road, "Verge_East", center + halfWidth + 0.75f, height + 0.18f, mz,
+                            1.0f, 0.16f, 7.6f, shared.Ground);
                     }
                 }
 
@@ -263,18 +284,39 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Curb_South", mid, height + 0.1f, center - halfWidth - 0.13f,
                     length, 0.2f, 0.26f, shared.BuildingPodium);
 
-                Box(road, "Tactile_North", mid, height + 0.15f, center + halfWidth + 1.5f,
-                    length, 0.02f, 0.4f, GetTactileMaterial());
-                Box(road, "Tactile_South", mid, height + 0.15f, center - halfWidth - 1.5f,
-                    length, 0.02f, 0.4f, GetTactileMaterial());
+                // 南北向道路的盲道同样在路口断开。
+                for (float tx = Mathf.Min(from, to) + 2f; tx <= Mathf.Max(from, to) - 2f; tx += 4f)
+                {
+                    if (NearCrossing(tx, false))
+                        continue;
+                    Box(road, "Tactile_N", tx, height + 0.15f, center + halfWidth + 1.5f,
+                        3.8f, 0.02f, 0.4f, GetTactileMaterial());
+                    Box(road, "Tactile_S", tx, height + 0.15f, center - halfWidth - 1.5f,
+                        3.8f, 0.02f, 0.4f, GetTactileMaterial());
+                }
 
                 if (hasMedian)
                 {
+                    for (float mx = Mathf.Min(from, to) + 2f; mx <= Mathf.Max(from, to) - 2f; mx += 4f)
+                    {
+                        if (NearCrossing(mx, false))
+                            continue;
+
+                        Box(road, "MedianCurb", mx, height + 0.16f, center, 3.9f, 0.32f, 0.7f, shared.BuildingPodium);
+                        Box(road, "Guardrail_Top", mx, height + 0.96f, center, 3.9f, 0.08f, 0.12f, shared.BuildingTrim);
+                        Box(road, "Guardrail_Mid", mx, height + 0.64f, center, 3.9f, 0.06f, 0.10f, shared.BuildingTrim);
+                        Box(road, "Guardrail_Post", mx + 1.8f, height + 0.64f, center, 0.10f, 0.8f, 0.10f, shared.BuildingPodium);
+                    }
+
                     for (float mx = Mathf.Min(from, to) + 2f; mx <= Mathf.Max(from, to) - 2f; mx += 8f)
                     {
                         if (NearCrossing(mx, false))
                             continue;
-                        Box(road, "Median", mx, height + 0.14f, center, 6f, 0.3f, 3f, shared.Ground);
+
+                        Box(road, "Verge_North", mx, height + 0.18f, center + halfWidth + 0.75f,
+                            7.6f, 0.16f, 1.0f, shared.Ground);
+                        Box(road, "Verge_South", mx, height + 0.18f, center - halfWidth - 0.75f,
+                            7.6f, 0.16f, 1.0f, shared.Ground);
                     }
                 }
 

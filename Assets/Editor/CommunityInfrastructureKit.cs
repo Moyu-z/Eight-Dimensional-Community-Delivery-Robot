@@ -126,19 +126,49 @@ namespace FutureCommunity.EditorTools
 
             Box(root, "Base", 0f, 0.12f, 0f, 0.5f, 0.24f, 0.5f, _metal);
             Cyl(root, "Pole", 0f, 2.30f, 0f, 0.20f, 4.60f, _pole);
-            Box(root, "Arm", 1.60f, 4.50f, 0f, 3.20f, 0.12f, 0.12f, _pole);
+            Box(root, "Arm", 1.75f, 4.50f, 0f, 3.50f, 0.14f, 0.14f, _pole);
 
-            // 三色灯头悬挂在横臂末端，灯面朝 -Z（由 yaw 统一转向路口）。
-            Box(root, "Housing", 3.00f, 4.00f, 0f, 0.34f, 1.10f, 0.32f, _signalHousing);
-            Box(root, "LensRed", 3.00f, 4.38f, -0.20f, 0.22f, 0.22f, 0.05f, _signalRed);
-            Box(root, "LensYellow", 3.00f, 4.00f, -0.20f, 0.22f, 0.22f, 0.05f, _signalYellow);
-            Box(root, "LensGreen", 3.00f, 3.62f, -0.20f, 0.22f, 0.22f, 0.05f, _signalGreen);
+            // 国标样式：竖向三灯（红上、黄中、绿下）悬挂在横臂末端，灯面朝 -Z。
+            Box(root, "Housing", 3.20f, 3.85f, 0f, 0.46f, 1.45f, 0.34f, _signalHousing);
+            Box(root, "HousingBracket", 3.20f, 4.62f, 0f, 0.14f, 0.30f, 0.14f, _metal);
 
-            // 人行信号灯与按钮箱。
-            Box(root, "PedestrianHousing", 0f, 2.80f, -0.28f, 0.32f, 0.62f, 0.14f, _signalHousing);
-            Box(root, "PedestrianLens", 0f, 2.80f, -0.37f, 0.20f, 0.32f, 0.04f, _pedestrianGlow);
+            float[] lensY = { 4.32f, 3.85f, 3.38f };
+            Material[] lensMat = { _signalRed, _signalYellow, _signalGreen };
+            for (int i = 0; i < 3; i++)
+            {
+                Disc(root, "Lens_" + i, 3.20f, lensY[i], -0.19f, 0.32f, 0.05f, lensMat[i]);
+                // 每个灯位的遮光罩，是国内信号灯的典型细节。
+                Box(root, "Visor_" + i, 3.20f, lensY[i] + 0.19f, -0.28f, 0.38f, 0.06f, 0.18f, _signalHousing);
+            }
+
+            // 人行横道信号灯：竖向两灯 + 倒计时屏。
+            Box(root, "PedHousing", 0f, 2.60f, -0.26f, 0.36f, 0.95f, 0.22f, _signalHousing);
+            Disc(root, "PedRed", 0f, 2.92f, -0.38f, 0.24f, 0.04f, _signalRed);
+            Disc(root, "PedGreen", 0f, 2.36f, -0.38f, 0.24f, 0.04f, _signalGreen);
+            Box(root, "PedCountdown", 0f, 2.64f, -0.40f, 0.24f, 0.22f, 0.03f, _screenGlow);
 
             return root.gameObject;
+        }
+
+        /// <summary>朝向 -Z 的圆形灯面。</summary>
+        private static GameObject Disc(
+            Transform parent,
+            string name,
+            float x,
+            float y,
+            float z,
+            float diameter,
+            float thickness,
+            Material material)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(x, y, z);
+            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            go.transform.localScale = new Vector3(diameter, thickness * 0.5f, diameter);
+            go.GetComponent<Renderer>().sharedMaterial = material;
+            return go;
         }
 
         /// <summary>
