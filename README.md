@@ -260,6 +260,7 @@ Tools → Future Community → Build Blockout Scene
 - [拱墅区未来社区资料汇编与设计依据](Docs/Research_Gongshu_FutureCommunity.md)
 - [总平面规划说明](Docs/MasterPlan.md)
 - [城市规划与建筑设计规范汇编](Docs/UrbanPlanning_References.md)
+- [文献与资料汇编](Docs/Literature_Review.md)
 
 ## 版本管理
 
