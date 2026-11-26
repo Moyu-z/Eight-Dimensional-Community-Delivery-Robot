@@ -120,7 +120,7 @@ namespace FutureCommunity.EditorTools
             Box(arena.transform, "ArenaSign", 0f, 18f, -20.6f, 22f, 3f, 0.3f, materials.Glow);
 
             // 训练馆。
-            CreateBlock(district.transform, "TrainingHall", 34f, 24f, 26f, 22f, 12f, materials, shared);
+            CreateBlock(district.transform, "TrainingHall", 40f, 24f, 24f, 20f, 12f, materials, shared);
             // 室外球场群。
             Box(district.transform, "OutdoorCourt_A", 28f, 0.12f, -18f, 30f, 0.24f, 20f, materials.Court);
             Box(district.transform, "OutdoorCourt_B", 28f, 0.12f, -42f, 30f, 0.24f, 18f, materials.Court);

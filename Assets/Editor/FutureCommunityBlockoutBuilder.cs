@@ -562,9 +562,9 @@ namespace FutureCommunity.EditorTools
             CreatePrimitive(PrimitiveType.Cube, "SkyCorridor_Cross", hospitalRoot,
                 new Vector3(0f, 7f, 96f), new Vector3(40f, 4f, 6f), materials.Glass);
 
-            // 屋顶十字与直升机坪：分别落在两栋住院部。
-            AddHospitalRoofMark(inpatientA, 46f, materials);
-            AddHospitalRoofMark(inpatientB, 46f, materials);
+            // 建筑正立面高处的红十字（国内医院做法：不放在屋顶平面）。
+            AddHospitalFacadeCross(inpatientA, 24f, 20f, 46f, materials);
+            AddHospitalFacadeCross(inpatientB, 24f, 20f, 46f, materials);
 
             // 院区内部道路与绿地。
             CreatePrimitive(PrimitiveType.Cube, "HospitalInternalRoad", hospitalRoot,
@@ -626,13 +626,26 @@ namespace FutureCommunity.EditorTools
             return root;
         }
 
-        private static void AddHospitalRoofMark(GameObject building, float height, MaterialSet materials)
+        private static void AddHospitalFacadeCross(
+            GameObject building,
+            float width,
+            float depth,
+            float height,
+            MaterialSet materials)
         {
-            const float roofY = 1.2f;
-            CreatePrimitive(PrimitiveType.Cube, "RoofCross_V", building.transform,
-                new Vector3(0f, roofY + height + 0.7f, 0f), new Vector3(2.4f, 0.3f, 11f), materials.HospitalSign);
-            CreatePrimitive(PrimitiveType.Cube, "RoofCross_H", building.transform,
-                new Vector3(0f, roofY + height + 0.7f, 0f), new Vector3(11f, 0.3f, 2.4f), materials.HospitalSign);
+            // 十字贴在建筑正立面（-Z 面）上部，是国内医院最常见的标识方式。
+            float y = 1.2f + height * 0.78f;
+            float z = -depth * 0.5f - 0.25f;
+
+            CreatePrimitive(PrimitiveType.Cube, "FacadeCross_V", building.transform,
+                new Vector3(0f, y, z), new Vector3(1.8f, 9f, 0.35f), materials.HospitalSign);
+            CreatePrimitive(PrimitiveType.Cube, "FacadeCross_H", building.transform,
+                new Vector3(0f, y, z), new Vector3(9f, 1.8f, 0.35f), materials.HospitalSign);
+
+            // 十字下方的白色标识带，增强立面层次。
+            CreatePrimitive(PrimitiveType.Cube, "FacadeSignBand", building.transform,
+                new Vector3(0f, y - 6f, z + 0.05f), new Vector3(width * 0.6f, 1.2f, 0.25f),
+                materials.SilverMetal);
         }
 
         private static void ValidateHospitalLayout(List<Footprint> footprints)

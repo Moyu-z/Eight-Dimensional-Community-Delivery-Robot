@@ -331,17 +331,17 @@ namespace FutureCommunity.EditorTools
             Box(blockA.transform, "StartupA_Crown", 0f, 16.2f, 0f, 20.6f, 0.4f, 12.6f, materials.LightGray);
             CreateRoofPanels(blockA.transform, 0f, 0f, 16f, 9f, 16.4f, 2, 3, materials.Solar);
 
-            GameObject blockB = CreateMass(group, "StartupBlock_B", -38f, -30f, 10f, 10f, 12f, materials.LightGray);
+            GameObject blockB = CreateMass(group, "StartupBlock_B", -36f, -44f, 10f, 9f, 12f, materials.LightGray);
             Box(blockB.transform, "StartupB_Glass", 0f, 6f, -5.12f, 10.1f, 7f, 0.4f, materials.GlassTeal);
 
             // 沿街商业：15 分钟生活圈的底层商业界面。
-            GameObject retail = CreateMass(group, "StreetRetail", -38f, -12f, 10f, 6f, 6f, materials.WarmFacade);
+            GameObject retail = CreateMass(group, "StreetRetail", -35f, -12f, 8f, 6f, 6f, materials.WarmFacade);
             Box(retail.transform, "Retail_Awning", 0f, 4.2f, -3.5f, 10.4f, 0.3f, 1.6f, materials.SteelRed);
             Box(retail.transform, "Retail_Sign", 0f, 5.2f, -3.3f, 7f, 1f, 0.2f, materials.WarmGlow);
 
             Footprints.Add(new Footprint("StartupBlock_A", -22f, -30f, 21f, 13f));
-            Footprints.Add(new Footprint("StartupBlock_B", -38f, -30f, 10.5f, 10.5f));
-            Footprints.Add(new Footprint("StreetRetail", -38f, -12f, 10.5f, 6.5f));
+            Footprints.Add(new Footprint("StartupBlock_B", -36f, -44f, 10.5f, 9.5f));
+            Footprints.Add(new Footprint("StreetRetail", -35f, -12f, 8.5f, 6.5f));
         }
 
         private static void CreateResidentialGroup(Transform parent, Materials materials)
@@ -349,12 +349,12 @@ namespace FutureCommunity.EditorTools
             Transform group = new GameObject("ResidentialGroup").transform;
             group.SetParent(parent, false);
 
-            GameObject tower1 = CreateMass(group, "Residential_NW1", -23f, 16f, 14f, 12f, 32f, materials.White);
+            GameObject tower1 = CreateMass(group, "Residential_NW1", -22f, 16f, 14f, 12f, 32f, materials.White);
             Box(tower1.transform, "NW1_Crown", 0f, 32.2f, 0f, 14.6f, 0.4f, 12.6f, materials.LightGray);
             CreateVerticalGreenery(tower1.transform, 14f, 32f, 12f, materials.Green);
             CreateRoofPanels(tower1.transform, 0f, 0f, 11f, 9f, 32.4f, 2, 3, materials.Solar);
 
-            GameObject tower2 = CreateMass(group, "Residential_NW2", -38f, 16f, 12f, 12f, 26f, materials.LightGray);
+            GameObject tower2 = CreateMass(group, "Residential_NW2", -35.5f, 16f, 9f, 12f, 26f, materials.LightGray);
             Box(tower2.transform, "NW2_Crown", 0f, 26.2f, 0f, 12.6f, 0.4f, 12.6f, materials.LightGray);
             Box(tower2.transform, "NW2_RoofUnit", 0f, 27.3f, 0f, 4f, 1.4f, 3f, materials.SteelDeck);
             CreateVerticalGreenery(tower2.transform, 12f, 26f, 12f, materials.Green);
@@ -367,8 +367,8 @@ namespace FutureCommunity.EditorTools
             Box(group, "PocketPark", -20f, 0.06f, 30f, 8f, 0.12f, 6f, materials.Green);
             Cyl(group, "PocketPark_Tree", -20f, 1.4f, 30f, 2.4f, 2.8f, materials.GreenDark);
 
-            Footprints.Add(new Footprint("Residential_NW1", -23f, 16f, 15f, 13f));
-            Footprints.Add(new Footprint("Residential_NW2", -38f, 16f, 13f, 13f));
+            Footprints.Add(new Footprint("Residential_NW1", -22f, 16f, 15f, 13f));
+            Footprints.Add(new Footprint("Residential_NW2", -35.5f, 16f, 10f, 13f));
             Footprints.Add(new Footprint("Residential_NW3", -26f, 40f, 19f, 11f));
         }
 

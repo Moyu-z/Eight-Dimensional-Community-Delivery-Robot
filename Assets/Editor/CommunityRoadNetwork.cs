@@ -99,11 +99,11 @@ namespace FutureCommunity.EditorTools
             // 滨河西路 / 滨河东路：运河两岸的滨河道路（9 m）。
             CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 300f, shared, 0.115f, 9f);
             CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 300f, shared, 0.115f, 9f);
-            // 主路 18 m（含 3 m 中央绿化带）；次路 9 m，止于 T 字路口。
-            CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f, 18f);
+            // 主路 12 m；次路 9 m，止于 T 字路口。
+            CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f, 12f);
             CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 100f, shared, 0.095f, 9f);
-            // 东环路：次干路 12 m。
-            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f, 12f);
+            // 东环路：9 m。
+            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f, 9f);
         }
 
         private static void CreateLatitudinalRoads(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
@@ -111,10 +111,10 @@ namespace FutureCommunity.EditorTools
             Transform roads = new GameObject("LatitudinalRoads").transform;
             roads.SetParent(parent, false);
 
-            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f, 12f);
-            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f, 18f);
+            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f, 9f);
+            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f, 12f);
             CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f, 9f);
-            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f, 12f);
+            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f, 9f);
         }
 
         private static void CreateRoad(

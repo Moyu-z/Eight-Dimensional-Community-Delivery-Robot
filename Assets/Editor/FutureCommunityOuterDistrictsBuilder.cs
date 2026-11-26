@@ -38,10 +38,10 @@ namespace FutureCommunity.EditorTools
 
             // 六栋住宅：三列 × 两排，避开 X=0 / X=100 两条主路。
             // 四个周边式街坊，替代原来的点式塔楼阵列。
-            CreateCourtyardBlock(district.transform, "SouthWest_S", -75f, -24f, 42f, 39f, 28f, materials);
-            CreateCourtyardBlock(district.transform, "SouthWest_N", -75f, 24f, 42f, 39f, 30f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast_S", 75f, -24f, 42f, 39f, 26f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast_N", 75f, 24f, 42f, 39f, 32f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest_S", -73f, -24f, 34f, 39f, 28f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest_N", -73f, 24f, 34f, 39f, 30f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast_S", 73f, -24f, 34f, 39f, 26f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast_N", 73f, 24f, 34f, 39f, 32f, materials);
 
             // 组团级绿地与配套。
             Box(district.transform, "LinearPark", 0f, 0.1f, 39f, 190f, 0.2f, 8f, materials.Green);
@@ -141,10 +141,10 @@ namespace FutureCommunity.EditorTools
             Box(district.transform, "Street_EW_South", 0f, 0.06f, -50f, 100f, 0.12f, 8f, shared.Asphalt);
             Box(district.transform, "Street_EW_North", 0f, 0.06f, 10f, 100f, 0.12f, 8f, shared.Asphalt);
 
-            CreateCourtyardBlock(district.transform, "NorthWest", -25f, -22f, 40f, 48f, 30f, materials);
-            CreateCourtyardBlock(district.transform, "NorthEast", 25f, -22f, 40f, 48f, 26f, materials);
-            CreateCourtyardBlock(district.transform, "SouthWest", -25f, 32f, 40f, 38f, 28f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast", 25f, 32f, 40f, 38f, 32f, materials);
+            CreateCourtyardBlock(district.transform, "NorthWest", -25f, -20f, 28f, 44f, 30f, materials);
+            CreateCourtyardBlock(district.transform, "NorthEast", 25f, -20f, 28f, 44f, 26f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest", -25f, 30f, 28f, 30f, 28f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast", 25f, 30f, 28f, 30f, 32f, materials);
 
             CreateStreetTrees(district.transform, materials);
 
@@ -200,7 +200,7 @@ namespace FutureCommunity.EditorTools
             Box(root.transform, "StreetEdge", 0f, 0.14f, -depth * 0.5f - 2.5f,
                 width, 0.28f, 2.5f, materials.Green);
 
-            // 立面细节：玻璃梯与阳台线脚。
+            // 立面细节：玻璃梯、阳台线脚、分层腰线与窗台，提高白模可读性。
             for (int i = 0; i < 2; i++)
             {
                 float offset = -width * 0.25f + i * width * 0.5f;
@@ -210,6 +210,21 @@ namespace FutureCommunity.EditorTools
 
             Box(root.transform, "BalconyBand", 0f, height * 0.62f, -depth * 0.5f - 0.06f,
                 width, 0.3f, 0.12f, materials.Metal);
+
+            // 每 4 m 一道腰线，形成楼层节奏。
+            for (float y = 4f; y < height - 1f; y += 4f)
+            {
+                Box(root.transform, "FloorBand", 0f, y, -depth * 0.5f - 0.05f,
+                    width, 0.12f, 0.10f, materials.Metal);
+            }
+
+            // 山墙竖向分缝。
+            for (int i = 0; i < 2; i++)
+            {
+                float side = i == 0 ? -width * 0.5f - 0.05f : width * 0.5f + 0.05f;
+                Box(root.transform, "SideSeam", side, height * 0.5f, 0f,
+                    0.10f, height * 0.9f, depth * 0.8f, materials.Metal);
+            }
         }
 
         // ------------------------------------------------------------------
