@@ -154,8 +154,11 @@ namespace FutureCommunity.EditorTools
             // 道路中心与 District_01 完全保持一致，便于后续对接。
             GameObject expansionDistrict = CreateExpansionDistrict(materials);
 
-            // 第三阶段医疗地块：主干道在 Z=100 处断头形成 T 字路口，医院位于其后。
-            GameObject medicalDistrict = CreateMedicalDistrict(materials);
+            // 第三阶段：医院整体落位到中央红色区块（x 0–100 / z 0–100 的可建带内）。
+            GameObject medicalDistrict = FutureCommunityZoningBuilder.BuildHospital(rootTransform, materials);
+
+            // 餐饮小吃街：运河东岸三段连续低层商铺。
+            FutureCommunityZoningBuilder.BuildFoodStreet(rootTransform, materials);
 
             // 第四阶段：拱墅运河未来社区，主街与 District_01 南北向道路同轴衔接。
             GameObject canalDistrict = FutureCommunityDistrict04Builder.Build(rootTransform, materials);
@@ -1860,13 +1863,24 @@ namespace FutureCommunity.EditorTools
                             continue;
 
                         float size = alongZ ? bounds.size.x : bounds.size.z;
-                        float centerNow = alongZ ? bounds.center.x : bounds.center.z;
-                        float targetCenter = (low + high) * 0.5f;
+                        float minNow = alongZ ? bounds.min.x : bounds.min.z;
+                        float maxNow = alongZ ? bounds.max.x : bounds.max.z;
+                        float centerNow = (minNow + maxNow) * 0.5f;
 
-                        if (size <= available - 0.4f && Mathf.Abs(centerNow - targetCenter) < 0.3f)
+                        // 已经完整落在可建带内 → 不动，绝不“对中”。
+                        bool tooWide = size > available - 0.4f;
+                        bool outLow = minNow < low - 0.05f;
+                        bool outHigh = maxNow > high + 0.05f;
+                        if (!tooWide && !outLow && !outHigh)
                             continue;
 
-                        float scale = Mathf.Min(1f, (available - 0.6f) / Mathf.Max(size, 0.1f));
+                        float scale = tooWide ? Mathf.Max(0.3f, (available - 0.6f) / Mathf.Max(size, 0.1f)) : 1f;
+
+                        // 压缩后重新计算需要的位移（只推到刚好贴边，不多推）。
+                        float newHalf = size * scale * 0.5f;
+                        float targetCenter = tooWide
+                            ? Mathf.Clamp(centerNow, low + newHalf, high - newHalf)
+                            : Mathf.Clamp(centerNow, low + newHalf, high - newHalf);
 
                         Vector3 pos = block.position;
                         if (alongZ)
