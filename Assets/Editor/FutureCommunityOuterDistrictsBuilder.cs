@@ -146,22 +146,14 @@ namespace FutureCommunity.EditorTools
             Materials materials = CreateMaterials();
             CreateGround(district.transform, shared.Ground, "Ground_100x100_District11", 100f, 100f);
 
-            // 支路：南北向一条（X=±26 之间），把地块切成东西两列。
-            Box(district.transform, "Street_NS", -26f, 0.06f, 0f, 7f, 0.12f, 100f, shared.Asphalt);
-            Box(district.transform, "Street_EW", 0f, 0.06f, 0f, 100f, 0.12f, 7f, shared.Asphalt);
+            // 两条东西向支路把地块切成南北两排，住宅采用周边式围合街坊。
+            Box(district.transform, "Street_EW_South", 0f, 0.06f, -50f, 100f, 0.12f, 8f, shared.Asphalt);
+            Box(district.transform, "Street_EW_North", 0f, 0.06f, 10f, 100f, 0.12f, 8f, shared.Asphalt);
 
-            float[] columns = { -40f, 12f, 40f };
-            float[] rows = { -34f, -12f, 12f, 34f };
-            int index = 0;
-            foreach (float z in rows)
-            {
-                foreach (float x in columns)
-                {
-                    CreateResidential(district.transform, "North_" + index, x, z, 12f, 11f,
-                        24f + (index % 4) * 3f, materials);
-                    index++;
-                }
-            }
+            CreateCourtyardBlock(district.transform, "NorthWest", -25f, -22f, 40f, 48f, 30f, materials);
+            CreateCourtyardBlock(district.transform, "NorthEast", 25f, -22f, 40f, 48f, 26f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest", -25f, 32f, 40f, 38f, 28f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast", 25f, 32f, 40f, 38f, 32f, materials);
 
             CreateStreetTrees(district.transform, materials);
 
@@ -169,12 +161,64 @@ namespace FutureCommunity.EditorTools
             infra.SetParent(district.transform, false);
             for (float z = -44f; z <= 44f; z += 22f)
             {
-                CommunityInfrastructureKit.StreetLight(infra, -22f, z, 0.16f, 0f);
+                CommunityInfrastructureKit.StreetLight(infra, -4f, z, 0.16f, 0f);
                 CommunityInfrastructureKit.StreetLight(infra, 4f, z, 0.16f, 180f);
             }
 
-            Debug.Log("[OuterDistricts] District_11 北侧居住组团完成：12 栋住宅。");
+            Debug.Log("[OuterDistricts] District_11 北侧居住组团完成：4 个围合街坊。");
             return district;
+        }
+
+        /// <summary>
+        /// 周边式街坊：沿三条街边布置连续街墙，内部留出庭院。
+        /// 这是现实居住区最常见的围合形态，能保证每条街都有界面。
+        /// </summary>
+        private static void CreateCourtyardBlock(
+            Transform parent,
+            string name,
+            float x,
+            float z,
+            float width,
+            float depth,
+            float height,
+            Materials materials)
+        {
+            GameObject root = new GameObject(name);
+            root.transform.SetParent(parent, false);
+            root.transform.localPosition = new Vector3(x, 0f, z);
+
+            // 南北两排板楼。
+            Box(root.transform, "Bar_South", 0f, height * 0.5f, -depth * 0.5f + 5f,
+                width, height, 10f, materials.White);
+            Box(root.transform, "Bar_South_Base", 0f, 0.55f, -depth * 0.5f + 5f,
+                width + 1f, 1.1f, 11f, materials.Podium);
+            Box(root.transform, "Bar_North", 0f, height * 0.45f, depth * 0.5f - 5f,
+                width, height * 0.9f, 10f, materials.White);
+            Box(root.transform, "Bar_North_Base", 0f, 0.55f, depth * 0.5f - 5f,
+                width + 1f, 1.1f, 11f, materials.Podium);
+
+            // 西侧转角楼，形成三面围合。
+            Box(root.transform, "Bar_West", -width * 0.5f + 5f, height * 0.48f, 0f,
+                10f, height * 0.96f, depth - 20f, materials.White);
+            Box(root.transform, "Bar_West_Base", -width * 0.5f + 5f, 0.55f, 0f,
+                11f, 1.1f, depth - 19f, materials.Podium);
+
+            // 内部庭院与沿街绿化。
+            Box(root.transform, "Courtyard", 2f, 0.12f, 0f,
+                width - 18f, 0.24f, depth - 20f, materials.Green);
+            Box(root.transform, "StreetEdge", 0f, 0.14f, -depth * 0.5f - 2.5f,
+                width, 0.28f, 2.5f, materials.Green);
+
+            // 立面细节：玻璃梯与阳台线脚。
+            for (int i = 0; i < 2; i++)
+            {
+                float offset = -width * 0.25f + i * width * 0.5f;
+                Box(root.transform, "WindowStrip", offset, height * 0.5f, -depth * 0.5f - 0.08f,
+                    2.2f, height * 0.72f, 0.16f, materials.Glass);
+            }
+
+            Box(root.transform, "BalconyBand", 0f, height * 0.62f, -depth * 0.5f - 0.06f,
+                width, 0.3f, 0.12f, materials.Metal);
         }
 
         // ------------------------------------------------------------------

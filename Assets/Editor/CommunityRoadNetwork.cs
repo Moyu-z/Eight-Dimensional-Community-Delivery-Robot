@@ -47,12 +47,12 @@ namespace FutureCommunity.EditorTools
 
         private static void CreateCanalExtension(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
         {
-            // 运河从 Z=200 贯通到 Z=-150，不再在南端断头。
+            // 运河作为连续的河道：南起南环路水闸，北至半山山脚，全长 359 m。
             Transform canal = new GameObject("Canal_Corridor").transform;
             canal.SetParent(parent, false);
 
-            const float length = 350f;
-            const float centerZ = 25f;
+            const float length = 359f;
+            const float centerZ = 120.5f;
 
             Box(canal, "CanalGround", -65f, 0.02f, centerZ, 30f, 0.04f, length, shared.Sidewalk);
             Box(canal, "Embankment_West", -74.6f, 0.3f, centerZ, 1.2f, 0.6f, length, shared.BuildingPodium);
@@ -64,8 +64,16 @@ namespace FutureCommunity.EditorTools
             water.name = "CanalWater";
             water.transform.SetParent(canal, false);
             water.transform.localPosition = new Vector3(-65f, 0.07f, centerZ);
-            water.transform.localScale = new Vector3(1.8f, 1f, 35f);
+            water.transform.localScale = new Vector3(1.8f, 1f, 35.9f);
             water.GetComponent<Renderer>().sharedMaterial = GetWaterMaterial();
+
+            // 南端水闸：河道以闸口收束，不再凭空截断。
+            Box(canal, "CanalSluice_Deck", -65f, 1.6f, -57.5f, 24f, 0.8f, 5f, shared.BuildingPodium);
+            Box(canal, "CanalSluice_Pier_W", -76f, 0.9f, -57.5f, 3f, 1.8f, 5f, shared.BuildingPodium);
+            Box(canal, "CanalSluice_Pier_E", -54f, 0.9f, -57.5f, 3f, 1.8f, 5f, shared.BuildingPodium);
+
+            // 北端跌水堰，接半山脚下的水面。
+            Box(canal, "CanalWeir", -65f, 0.45f, 298f, 24f, 0.9f, 2f, shared.BuildingPodium);
         }
 
         private static void CreateBaseGround(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
@@ -74,8 +82,8 @@ namespace FutureCommunity.EditorTools
             GameObject baseGround = GameObject.CreatePrimitive(PrimitiveType.Plane);
             baseGround.name = "CommunityBaseGround";
             baseGround.transform.SetParent(parent, false);
-            baseGround.transform.localPosition = new Vector3(50f, -0.02f, 65f);
-            baseGround.transform.localScale = new Vector3(48f, 1f, 45f);
+            baseGround.transform.localPosition = new Vector3(50f, -0.02f, 150f);
+            baseGround.transform.localScale = new Vector3(48f, 1f, 60f);
             baseGround.GetComponent<Renderer>().sharedMaterial = shared.Ground;
         }
 
@@ -103,7 +111,7 @@ namespace FutureCommunity.EditorTools
             Transform roads = new GameObject("LatitudinalRoads").transform;
             roads.SetParent(parent, false);
 
-            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -84.5f, 159f, shared, 0.095f);
+            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f);
             CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f);
             CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f);
             CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f);
