@@ -335,7 +335,7 @@ namespace FutureCommunity.EditorTools
             CreateVerticalGreenery(tower1.transform, 14f, 32f, 12f, materials.Green);
             CreateRoofPanels(tower1.transform, 0f, 0f, 11f, 9f, 32.4f, 2, 3, materials.Solar);
 
-            GameObject tower2 = CreateMass(group, "Residential_NW2", -35.5f, 16f, 9f, 12f, 26f, materials.LightGray);
+            GameObject tower2 = CreateMass(group, "Residential_NW2", -35.5f, 18f, 9f, 12f, 26f, materials.LightGray);
             Box(tower2.transform, "NW2_Crown", 0f, 26.2f, 0f, 12.6f, 0.4f, 12.6f, materials.LightGray);
             Box(tower2.transform, "NW2_RoofUnit", 0f, 27.3f, 0f, 4f, 1.4f, 3f, materials.SteelDeck);
             CreateVerticalGreenery(tower2.transform, 12f, 26f, 12f, materials.Green);
@@ -349,7 +349,7 @@ namespace FutureCommunity.EditorTools
             Cyl(group, "PocketPark_Tree", -20f, 1.4f, 30f, 2.4f, 2.8f, materials.GreenDark);
 
             Footprints.Add(new Footprint("Residential_NW1", -22f, 16f, 15f, 13f));
-            Footprints.Add(new Footprint("Residential_NW2", -35.5f, 16f, 10f, 13f));
+            Footprints.Add(new Footprint("Residential_NW2", -35.5f, 18f, 10f, 13f));
             Footprints.Add(new Footprint("Residential_NW3", -26f, 40f, 19f, 11f));
         }
 

@@ -38,10 +38,10 @@ namespace FutureCommunity.EditorTools
 
             // 六栋住宅：三列 × 两排，避开 X=0 / X=100 两条主路。
             // 四个周边式街坊，替代原来的点式塔楼阵列。
-            CreateCourtyardBlock(district.transform, "SouthWest_S", -73f, -24f, 34f, 39f, 28f, materials);
-            CreateCourtyardBlock(district.transform, "SouthWest_N", -73f, 24f, 34f, 39f, 30f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast_S", 73f, -24f, 34f, 39f, 26f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast_N", 73f, 24f, 34f, 39f, 32f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest_S", -73f, -26f, 34f, 39f, 28f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest_N", -73f, 22f, 34f, 39f, 30f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast_S", 73f, -26f, 34f, 39f, 26f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast_N", 73f, 22f, 34f, 39f, 32f, materials);
 
             // 组团级绿地与配套。
             Box(district.transform, "LinearPark", 0f, 0.1f, 39f, 190f, 0.2f, 8f, materials.Green);

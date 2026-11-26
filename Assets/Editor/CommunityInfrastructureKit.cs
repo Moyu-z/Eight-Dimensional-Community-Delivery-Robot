@@ -124,28 +124,29 @@ namespace FutureCommunity.EditorTools
             root.localPosition = new Vector3(x, groundY, z);
             root.localRotation = Quaternion.Euler(0f, yaw, 0f);
 
-            Box(root, "Base", 0f, 0.12f, 0f, 0.5f, 0.24f, 0.5f, _metal);
-            Cyl(root, "Pole", 0f, 2.30f, 0f, 0.20f, 4.60f, _pole);
-            Box(root, "Arm", 1.75f, 4.50f, 0f, 3.50f, 0.14f, 0.14f, _pole);
+            Box(root, "Base", 0f, 0.14f, 0f, 0.6f, 0.28f, 0.6f, _metal);
+            Cyl(root, "Pole", 0f, 3.25f, 0f, 0.22f, 6.50f, _pole);
+            Box(root, "Arm", 3.00f, 6.35f, 0f, 6.00f, 0.16f, 0.16f, _pole);
+            Box(root, "ArmBrace", 0.75f, 5.95f, 0f, 1.50f, 0.10f, 0.10f, _pole);
 
-            // 国标样式：竖向三灯（红上、黄中、绿下）悬挂在横臂末端，灯面朝 -Z。
-            Box(root, "Housing", 3.20f, 3.85f, 0f, 0.46f, 1.45f, 0.34f, _signalHousing);
-            Box(root, "HousingBracket", 3.20f, 4.62f, 0f, 0.14f, 0.30f, 0.14f, _metal);
+            // 国标样式：竖向三灯（红上、黄中、绿下）悬挂在悬臂末端，灯面朝 -Z。
+            Box(root, "Housing", 5.90f, 5.30f, 0f, 0.45f, 1.35f, 0.35f, _signalHousing);
+            Box(root, "HousingBracket", 5.90f, 6.05f, 0f, 0.14f, 0.28f, 0.14f, _metal);
 
-            float[] lensY = { 4.32f, 3.85f, 3.38f };
+            float[] lensY = { 5.62f, 5.30f, 4.98f };
             Material[] lensMat = { _signalRed, _signalYellow, _signalGreen };
             for (int i = 0; i < 3; i++)
             {
-                Disc(root, "Lens_" + i, 3.20f, lensY[i], -0.19f, 0.32f, 0.05f, lensMat[i]);
-                // 每个灯位的遮光罩，是国内信号灯的典型细节。
-                Box(root, "Visor_" + i, 3.20f, lensY[i] + 0.19f, -0.28f, 0.38f, 0.06f, 0.18f, _signalHousing);
+                Disc(root, "Lens_" + i, 5.90f, lensY[i], -0.20f, 0.30f, 0.05f, lensMat[i]);
+                // 每个灯位上方的遮光罩，是国内信号灯的典型细节。
+                Box(root, "Visor_" + i, 5.90f, lensY[i] + 0.18f, -0.30f, 0.38f, 0.05f, 0.20f, _signalHousing);
             }
 
-            // 人行横道信号灯：竖向两灯 + 倒计时屏。
-            Box(root, "PedHousing", 0f, 2.60f, -0.26f, 0.36f, 0.95f, 0.22f, _signalHousing);
-            Disc(root, "PedRed", 0f, 2.92f, -0.38f, 0.24f, 0.04f, _signalRed);
-            Disc(root, "PedGreen", 0f, 2.36f, -0.38f, 0.24f, 0.04f, _signalGreen);
-            Box(root, "PedCountdown", 0f, 2.64f, -0.40f, 0.24f, 0.22f, 0.03f, _screenGlow);
+            // 人行横道信号灯：竖向两灯 + 倒计时屏，装在立柱 2.7 m 处。
+            Box(root, "PedHousing", 0f, 2.70f, -0.28f, 0.38f, 1.00f, 0.24f, _signalHousing);
+            Disc(root, "PedRed", 0f, 3.04f, -0.41f, 0.26f, 0.04f, _signalRed);
+            Disc(root, "PedGreen", 0f, 2.46f, -0.41f, 0.26f, 0.04f, _signalGreen);
+            Box(root, "PedCountdown", 0f, 2.74f, -0.43f, 0.26f, 0.24f, 0.03f, _screenGlow);
 
             return root.gameObject;
         }

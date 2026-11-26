@@ -100,14 +100,14 @@ namespace FutureCommunity.EditorTools
             Transform roads = new GameObject("LongitudinalRoads").transform;
             roads.SetParent(parent, false);
 
-            // 滨河西路 / 滨河东路：运河两岸的滨河支路（10 m）。
-            CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 300f, shared, 0.115f, 10f);
-            CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 300f, shared, 0.115f, 10f);
-            // 主路 16 m（含 3 m 中央绿化带）；次路 10 m，止于 T 字路口。
-            CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f, 16f);
-            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 100f, shared, 0.095f, 10f);
-            // 东环路：次干路 14 m。
-            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f, 14f);
+            // 滨河西路 / 滨河东路：12 m 支路。
+            CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 300f, shared, 0.115f, 12f);
+            CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 300f, shared, 0.115f, 12f);
+            // 主路 18 m：0.9 m 中央护栏带 + 双向各 2 条 3.25 m 机动车道 + 两侧 1.5 m 非机动车道。
+            CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f, 18f);
+            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 100f, shared, 0.095f, 12f);
+            // 东环：16 m 次干路。
+            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f, 16f);
         }
 
         private static void CreateLatitudinalRoads(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
@@ -115,10 +115,10 @@ namespace FutureCommunity.EditorTools
             Transform roads = new GameObject("LatitudinalRoads").transform;
             roads.SetParent(parent, false);
 
-            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f, 14f);
-            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f, 16f);
-            CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f, 10f);
-            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f, 14f);
+            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f, 16f);
+            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f, 18f);
+            CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f, 12f);
+            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f, 16f);
 
             CreateCornerFillets(roads, shared);
         }
@@ -132,14 +132,14 @@ namespace FutureCommunity.EditorTools
         {
             float[][] intersections =
             {
-                new[] { 0f, 0f, 8f, 5f },
-                new[] { 100f, 0f, 5f, 5f },
-                new[] { 0f, 100f, 8f, 8f },
-                new[] { 100f, 100f, 5f, 8f },
-                new[] { -45.5f, 0f, 5f, 5f },
-                new[] { -45.5f, 100f, 5f, 8f },
-                new[] { 154.5f, 0f, 7f, 5f },
-                new[] { 154.5f, 100f, 7f, 8f }
+                new[] { 0f, 0f, 9f, 6f },
+                new[] { 100f, 0f, 6f, 6f },
+                new[] { 0f, 100f, 9f, 9f },
+                new[] { 100f, 100f, 6f, 9f },
+                new[] { -45.5f, 0f, 6f, 6f },
+                new[] { -45.5f, 100f, 6f, 9f },
+                new[] { 154.5f, 0f, 8f, 6f },
+                new[] { 154.5f, 100f, 8f, 9f }
             };
 
             foreach (float[] spec in intersections)
@@ -203,11 +203,11 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Asphalt", center, height * 0.5f, mid,
                     width, height, length, shared.Asphalt);
 
-                // 两侧人行道 2.5 m，抬高 0.06 m 避免与车行道共面。
-                Box(road, "Sidewalk_West", center - halfWidth - 1.25f, height + 0.06f, mid,
-                    2.5f, 0.16f, length, shared.Sidewalk);
-                Box(road, "Sidewalk_East", center + halfWidth + 1.25f, height + 0.06f, mid,
-                    2.5f, 0.16f, length, shared.Sidewalk);
+            // 人行道 3.0 m（主次干路标准），局部支路 2.5 m。
+                Box(road, "Sidewalk_West", center - halfWidth - 1.5f, height + 0.06f, mid,
+                    3.0f, 0.16f, length, shared.Sidewalk);
+                Box(road, "Sidewalk_East", center + halfWidth + 1.5f, height + 0.06f, mid,
+                    3.0f, 0.16f, length, shared.Sidewalk);
 
                 // 路缘石：贴着车行道边缘，近看时提供明确的高差与阴影线。
                 Box(road, "Curb_West", center - halfWidth - 0.13f, height + 0.1f, mid,
@@ -274,10 +274,10 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Asphalt", mid, height * 0.5f, center,
                     length, height, width, shared.Asphalt);
 
-                Box(road, "Sidewalk_North", mid, height + 0.06f, center + halfWidth + 1.25f,
-                    length, 0.16f, 2.5f, shared.Sidewalk);
-                Box(road, "Sidewalk_South", mid, height + 0.06f, center - halfWidth - 1.25f,
-                    length, 0.16f, 2.5f, shared.Sidewalk);
+                Box(road, "Sidewalk_North", mid, height + 0.06f, center + halfWidth + 1.5f,
+                    length, 0.16f, 3.0f, shared.Sidewalk);
+                Box(road, "Sidewalk_South", mid, height + 0.06f, center - halfWidth - 1.5f,
+                    length, 0.16f, 3.0f, shared.Sidewalk);
 
                 Box(road, "Curb_North", mid, height + 0.1f, center + halfWidth + 0.13f,
                     length, 0.2f, 0.26f, shared.BuildingPodium);
@@ -435,10 +435,10 @@ namespace FutureCommunity.EditorTools
         private static void CreateBusStops(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
         {
             // 主路两侧布置 4 处公交站，500 m 覆盖范围内不重复。
-            CreateBusStop(parent, shared, 9.3f, -30f, 90f);
-            CreateBusStop(parent, shared, -9.3f, 34f, 90f);
-            CreateBusStop(parent, shared, 34f, 108.3f, 0f);
-            CreateBusStop(parent, shared, 122f, 91.7f, 0f);
+            CreateBusStop(parent, shared, 10.2f, -30f, 90f);
+            CreateBusStop(parent, shared, -10.2f, 34f, 90f);
+            CreateBusStop(parent, shared, 34f, 109.2f, 0f);
+            CreateBusStop(parent, shared, 122f, 90.8f, 0f);
         }
 
         private static void CreateBusStop(
