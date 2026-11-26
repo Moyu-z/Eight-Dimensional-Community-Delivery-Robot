@@ -115,9 +115,12 @@ namespace FutureCommunity.EditorTools
             float x,
             float z,
             float groundY,
-            float yaw)
+            float yaw,
+            bool flip = false)
         {
             EnsureMaterials();
+
+            float side = flip ? -1f : 1f;
 
             Transform root = new GameObject("TrafficLight").transform;
             root.SetParent(parent, false);
@@ -126,20 +129,23 @@ namespace FutureCommunity.EditorTools
 
             Box(root, "Base", 0f, 0.14f, 0f, 0.6f, 0.28f, 0.6f, _metal);
             Cyl(root, "Pole", 0f, 3.25f, 0f, 0.22f, 6.50f, _pole);
-            Box(root, "Arm", 3.00f, 6.35f, 0f, 6.00f, 0.16f, 0.16f, _pole);
-            Box(root, "ArmBrace", 0.75f, 5.95f, 0f, 1.50f, 0.10f, 0.10f, _pole);
 
-            // 国标样式：竖向三灯（红上、黄中、绿下）悬挂在悬臂末端，灯面朝 -Z。
-            Box(root, "Housing", 5.90f, 5.30f, 0f, 0.45f, 1.35f, 0.35f, _signalHousing);
-            Box(root, "HousingBracket", 5.90f, 6.05f, 0f, 0.14f, 0.28f, 0.14f, _metal);
+            // 悬臂与斑马线平行，横跨本向车道。
+            Box(root, "Arm", side * 3.00f, 6.35f, 0f, 6.00f, 0.16f, 0.16f, _pole);
+            Box(root, "ArmBrace", side * 0.75f, 5.95f, 0f, 1.50f, 0.10f, 0.10f, _pole);
 
-            float[] lensY = { 5.62f, 5.30f, 4.98f };
+            // 国标横排三灯：灯壳横向布置，红、黄、绿自左向右，灯面朝 -Z。
+            float headX = side * 5.90f;
+            Box(root, "Housing", headX, 5.45f, 0f, 1.32f, 0.44f, 0.34f, _signalHousing);
+            Box(root, "HousingBracket", headX, 5.78f, 0f, 0.14f, 0.30f, 0.14f, _metal);
+
             Material[] lensMat = { _signalRed, _signalYellow, _signalGreen };
             for (int i = 0; i < 3; i++)
             {
-                Disc(root, "Lens_" + i, 5.90f, lensY[i], -0.20f, 0.30f, 0.05f, lensMat[i]);
-                // 每个灯位上方的遮光罩，是国内信号灯的典型细节。
-                Box(root, "Visor_" + i, 5.90f, lensY[i] + 0.18f, -0.30f, 0.38f, 0.05f, 0.20f, _signalHousing);
+                float lensX = headX + side * (i - 1) * 0.40f;
+                Disc(root, "Lens_" + i, lensX, 5.45f, -0.19f, 0.28f, 0.05f, lensMat[i]);
+                // 每个灯位的遮光罩（向灯面上方挑出）。
+                Box(root, "Visor_" + i, lensX, 5.66f, -0.29f, 0.34f, 0.05f, 0.20f, _signalHousing);
             }
 
             // 人行横道信号灯：竖向两灯 + 倒计时屏，装在立柱 2.7 m 处。
@@ -188,29 +194,30 @@ namespace FutureCommunity.EditorTools
         {
             EnsureMaterials();
 
-            float offsetX = halfRoadX + 1.6f;
-            float offsetZ = halfRoadZ + 1.6f;
+            float offsetX = halfRoadX + 2.4f;
+            float offsetZ = halfRoadZ + 2.4f;
 
-            PlaceSignal(parent, centerX, centerZ, offsetX, offsetZ, includeNorthEast);
-            PlaceSignal(parent, centerX, centerZ, -offsetX, offsetZ, includeNorthWest);
-            PlaceSignal(parent, centerX, centerZ, offsetX, -offsetZ, includeSouthEast);
-            PlaceSignal(parent, centerX, centerZ, -offsetX, -offsetZ, includeSouthWest);
-        }
-
-        private static void PlaceSignal(
-            Transform parent,
-            float centerX,
-            float centerZ,
-            float dx,
-            float dz,
-            bool enabled)
-        {
-            if (!enabled)
-                return;
-
-            Vector2 direction = new Vector2(centerX - (centerX + dx), centerZ - (centerZ + dz)).normalized;
-            float yaw = Mathf.Atan2(-direction.y, direction.x) * Mathf.Rad2Deg;
-            TrafficLight(parent, centerX + dx, centerZ + dz, 0.16f, yaw);
+            // 每条进口道一盏灯：杆在远端右侧，悬臂横跨本向车道、与斑马线平行。
+            if (includeNorthEast)
+            {
+                // 北向车流：杆在东北角，悬臂向西伸出。
+                TrafficLight(parent, centerX + offsetX, centerZ + offsetZ, 0.16f, 0f, true);
+            }
+            if (includeSouthWest)
+            {
+                // 南向车流：杆在西南角，悬臂向东伸出。
+                TrafficLight(parent, centerX - offsetX, centerZ - offsetZ, 0.16f, 180f, true);
+            }
+            if (includeSouthEast)
+            {
+                // 东向车流：杆在东南角，悬臂向北伸出。
+                TrafficLight(parent, centerX + offsetX, centerZ - offsetZ, 0.16f, 90f, true);
+            }
+            if (includeNorthWest)
+            {
+                // 西向车流：杆在西北角，悬臂向南伸出。
+                TrafficLight(parent, centerX - offsetX, centerZ + offsetZ, 0.16f, 270f, true);
+            }
         }
 
         /// <summary>统一护柱（人行道/广场边缘防冲撞）。</summary>
