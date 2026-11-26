@@ -39,6 +39,7 @@ namespace FutureCommunity.EditorTools
             CreateSignals(network.transform);
             CreateBusStops(network.transform, shared);
             CreateParkingBays(network.transform, shared);
+            CreateStreetFurniture(network.transform);
 
             Debug.Log("[RoadNetwork] 路网完成：5 纵 4 横、2 座跨河车行桥、8 个信号灯路口。");
             return network;
@@ -331,6 +332,47 @@ namespace FutureCommunity.EditorTools
 
             Box(bridge, "Pier_East", -59f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
             Box(bridge, "Pier_West", -71f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
+        }
+
+        // ------------------------------------------------------------------
+        // 街道家具
+        // ------------------------------------------------------------------
+
+        private static void CreateStreetFurniture(Transform parent)
+        {
+            Transform furniture = new GameObject("StreetFurniture").transform;
+            furniture.SetParent(parent, false);
+
+            // 主路两侧的长椅与垃圾桶，间距 50–60 m。
+            float[] benchZ = { -44f, 10f, 70f, 128f };
+            foreach (float z in benchZ)
+            {
+                CommunityInfrastructureKit.Bench(furniture, 10.6f, z, 0.18f, 90f);
+                CommunityInfrastructureKit.Bin(furniture, 10.6f, z + 2.2f, 0.18f);
+                CommunityInfrastructureKit.Bench(furniture, -10.6f, z + 24f, 0.18f, 270f);
+            }
+
+            // 东西向主路南侧的长椅。
+            float[] benchX = { -30f, 60f, 130f };
+            foreach (float x in benchX)
+            {
+                CommunityInfrastructureKit.Bench(furniture, x, 110.6f, 0.18f, 180f);
+                CommunityInfrastructureKit.Bin(furniture, x + 2.2f, 110.6f, 0.18f);
+            }
+
+            // 中心路口四角的人行护栏柱，界定转角空间。
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                for (int sz = -1; sz <= 1; sz += 2)
+                {
+                    for (int k = 0; k < 3; k++)
+                    {
+                        float x = sx * (8f + 3.4f + k * 1.8f);
+                        float z = sz * (8f + 3.4f);
+                        CommunityInfrastructureKit.Bollard(furniture, x, z, 0.18f);
+                    }
+                }
+            }
         }
 
         // ------------------------------------------------------------------

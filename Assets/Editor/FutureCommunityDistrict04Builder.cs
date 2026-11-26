@@ -124,26 +124,7 @@ namespace FutureCommunity.EditorTools
             Box(roads, "Road_Riverside_Slow", RiversideRoadCenterX, 0.055f, 0f,
                 RiversideRoadWidth, 0.11f, DistrictSize, shared.Asphalt);
 
-            Transform sidewalks = new GameObject("Sidewalks").transform;
-            sidewalks.SetParent(parent, false);
-
-            foreach (float zCenter in new[] { 27f, -27f })
-            {
-                Box(sidewalks, "Sidewalk_Main_East", SidewalkCenter, 0.08f, zCenter,
-                    SidewalkWidth, 0.16f, 46f, shared.Sidewalk);
-                Box(sidewalks, "Sidewalk_Main_West", -SidewalkCenter, 0.08f, zCenter,
-                    SidewalkWidth, 0.16f, 46f, shared.Sidewalk);
-            }
-
-            float crossSidewalkZ = SideHalf + SidewalkWidth * 0.5f;
-            foreach (float zCenter in new[] { crossSidewalkZ, -crossSidewalkZ })
-            {
-                Box(sidewalks, "Sidewalk_Cross_East", 27.25f, 0.08f, zCenter,
-                    45.5f, 0.16f, SidewalkWidth, shared.Sidewalk);
-                Box(sidewalks, "Sidewalk_Cross_West", -23.75f, 0.08f, zCenter,
-                    38.5f, 0.16f, SidewalkWidth, shared.Sidewalk);
-            }
-
+            // 人行道由 CommunityRoadNetwork 统一生成，这里不再重复铺设，避免拼缝与高差。
             Transform markings = new GameObject("RoadMarkings").transform;
             markings.SetParent(parent, false);
 

@@ -142,7 +142,7 @@ namespace FutureCommunity.EditorTools
             CreateGround(rootTransform, materials);
             CreateContextGround(rootTransform, materials);
             CreateRoadNetwork(rootTransform, materials);
-            CreateSidewalks(rootTransform, materials);
+            // 人行道统一由 CommunityRoadNetwork 生成，地块内不再重复铺设。
             CreateRoadMarkings(rootTransform, materials);
 
             List<Footprint> footprints = new List<Footprint>();
@@ -325,7 +325,6 @@ namespace FutureCommunity.EditorTools
 
             CreateGround(district.transform, materials, "Ground_100x100_District02");
             CreateRoadNetwork(district.transform, materials);
-            CreateSidewalks(district.transform, materials);
             CreateRoadMarkings(district.transform, materials);
             CreateDistrict02Buildings(district.transform, materials);
             CreateDistrict02Skybridges(district.transform, materials);
@@ -1203,6 +1202,15 @@ namespace FutureCommunity.EditorTools
                 new Vector3(0f, PodiumHeight + 1.2f, -spec.Depth * 0.5f - 0.15f),
                 new Vector3(2.6f, 2.4f, 0.1f),
                 materials.BuildingTrim);
+
+            // 每 3.2 m 一道楼层线脚，近看有尺度感。
+            for (float y = PodiumHeight + 3.2f; y < roofTop - 1f; y += 3.2f)
+            {
+                CreatePrimitive(PrimitiveType.Cube, "FloorBand", buildingRoot,
+                    new Vector3(0f, y, -spec.Depth * 0.5f - 0.06f),
+                    new Vector3(spec.Width, 0.14f, 0.1f),
+                    materials.BuildingTrim);
+            }
 
             // 每隔三栋加一根屋顶天线，打破天际线的重复感。
             if (index % 3 == 0)
