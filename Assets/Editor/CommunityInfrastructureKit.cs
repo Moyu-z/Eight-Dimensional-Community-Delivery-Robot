@@ -254,14 +254,18 @@ namespace FutureCommunity.EditorTools
             baseWall.transform.localScale = new Vector3(0.36f, 0.6f, length);
             baseWall.GetComponent<Renderer>().sharedMaterial = _fenceBase;
 
-            // 金属栏板（通长，避免逐根栏杆带来的大量对象）。
-            GameObject panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            panel.name = "FencePanel";
-            panel.transform.SetParent(parent, false);
-            panel.transform.localPosition = mid + Vector3.up * (0.6f + (height - 0.6f) * 0.5f);
-            panel.transform.localRotation = rotation;
-            panel.transform.localScale = new Vector3(0.10f, height - 0.6f, length);
-            panel.GetComponent<Renderer>().sharedMaterial = _fenceBar;
+            // 金属栏杆：三道横杆，0.9 m 以上保持通透（城市设计导则要求通透率 ≥80%）。
+            float[] railHeights = { 1.0f, 1.5f, 2.0f };
+            foreach (float railY in railHeights)
+            {
+                GameObject rail = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                rail.name = "FenceRail";
+                rail.transform.SetParent(parent, false);
+                rail.transform.localPosition = mid + Vector3.up * railY;
+                rail.transform.localRotation = rotation;
+                rail.transform.localScale = new Vector3(0.08f, 0.08f, length);
+                rail.GetComponent<Renderer>().sharedMaterial = _fenceBar;
+            }
 
             // 立柱，每 3 m 一根，形成节奏。
             int posts = Mathf.Max(2, Mathf.RoundToInt(length / 3f));

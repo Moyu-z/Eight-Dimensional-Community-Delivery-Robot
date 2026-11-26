@@ -161,8 +161,8 @@ namespace FutureCommunity.EditorTools
         }
 
         /// <summary>
-        /// 周边式街坊：沿三条街边布置连续街墙，内部留出庭院。
-        /// 这是现实居住区最常见的围合形态，能保证每条街都有界面。
+        /// 周边式街坊：沿街先做 10 m 高、6 m 深的连续裙房（保证贴线率与 D/H），
+        /// 塔楼退到裙房之后，内部留出庭院。对应城市设计导则"9 m 以上裙房连续界面"。
         /// </summary>
         private static void CreateCourtyardBlock(
             Transform parent,
@@ -178,52 +178,56 @@ namespace FutureCommunity.EditorTools
             root.transform.SetParent(parent, false);
             root.transform.localPosition = new Vector3(x, 0f, z);
 
-            // 南北两排板楼。
-            Box(root.transform, "Bar_South", 0f, height * 0.5f, -depth * 0.5f + 5f,
-                width, height, 10f, materials.White);
-            Box(root.transform, "Bar_South_Base", 0f, 0.55f, -depth * 0.5f + 5f,
-                width + 1f, 1.1f, 11f, materials.Podium);
-            Box(root.transform, "Bar_North", 0f, height * 0.45f, depth * 0.5f - 5f,
-                width, height * 0.9f, 10f, materials.White);
-            Box(root.transform, "Bar_North_Base", 0f, 0.55f, depth * 0.5f - 5f,
-                width + 1f, 1.1f, 11f, materials.Podium);
+            const float podiumHeight = 10f;
+            const float podiumDepth = 6f;
 
-            // 西侧转角楼，形成三面围合。
-            Box(root.transform, "Bar_West", -width * 0.5f + 5f, height * 0.48f, 0f,
-                10f, height * 0.96f, depth - 20f, materials.White);
-            Box(root.transform, "Bar_West_Base", -width * 0.5f + 5f, 0.55f, 0f,
-                11f, 1.1f, depth - 19f, materials.Podium);
+            // 沿街裙房：南、东、西三面，形成连续街墙。
+            Box(root.transform, "Podium_South", 0f, podiumHeight * 0.5f,
+                -depth * 0.5f + podiumDepth * 0.5f, width, podiumHeight, podiumDepth, materials.Podium);
+            Box(root.transform, "Podium_South_Band", 0f, 3.2f,
+                -depth * 0.5f - 0.06f, width, 2.4f, 0.12f, materials.Glass);
+            Box(root.transform, "Podium_West", -width * 0.5f + podiumDepth * 0.5f, podiumHeight * 0.5f,
+                0f, podiumDepth, podiumHeight, depth - podiumDepth, materials.Podium);
+            Box(root.transform, "Podium_East", width * 0.5f - podiumDepth * 0.5f, podiumHeight * 0.5f,
+                0f, podiumDepth, podiumHeight, depth - podiumDepth, materials.Podium);
+
+            // 裙房商铺雨棚，强化首层界面。
+            Box(root.transform, "Podium_Canopy", 0f, 4.6f,
+                -depth * 0.5f - 0.9f, width * 0.9f, 0.25f, 1.8f, materials.Metal);
+
+            // 塔楼：退到裙房之后。
+            float towerZ = depth * 0.5f - 5f;
+            Box(root.transform, "Bar_North", 0f, height * 0.45f, towerZ,
+                width - podiumDepth * 2f, height * 0.9f, 10f, materials.White);
+            Box(root.transform, "Bar_North_Base", 0f, 0.55f, towerZ,
+                width - podiumDepth * 2f + 1f, 1.1f, 11f, materials.White);
+
+            Box(root.transform, "Bar_South_Tower", 0f, height * 0.5f,
+                -depth * 0.5f + podiumDepth + 6f, width - podiumDepth * 2f, height, 12f, materials.White);
 
             // 内部庭院与沿街绿化。
-            Box(root.transform, "Courtyard", 2f, 0.12f, 0f,
-                width - 18f, 0.24f, depth - 20f, materials.Green);
-            Box(root.transform, "StreetEdge", 0f, 0.14f, -depth * 0.5f - 2.5f,
-                width, 0.28f, 2.5f, materials.Green);
+            Box(root.transform, "Courtyard", 0f, 0.12f, 2f,
+                width - podiumDepth * 2f - 2f, 0.24f, depth - 26f, materials.Green);
 
-            // 立面细节：玻璃梯、阳台线脚、分层腰线与窗台，提高白模可读性。
+            // 立面细节：玻璃梯、楼层腰线、山墙分缝。
             for (int i = 0; i < 2; i++)
             {
-                float offset = -width * 0.25f + i * width * 0.5f;
-                Box(root.transform, "WindowStrip", offset, height * 0.5f, -depth * 0.5f - 0.08f,
-                    2.2f, height * 0.72f, 0.16f, materials.Glass);
+                float offset = -width * 0.22f + i * width * 0.44f;
+                Box(root.transform, "WindowStrip", offset, height * 0.5f,
+                    -depth * 0.5f + podiumDepth + 0.02f, 2.2f, height * 0.7f, 0.16f, materials.Glass);
             }
 
-            Box(root.transform, "BalconyBand", 0f, height * 0.62f, -depth * 0.5f - 0.06f,
-                width, 0.3f, 0.12f, materials.Metal);
-
-            // 每 4 m 一道腰线，形成楼层节奏。
-            for (float y = 4f; y < height - 1f; y += 4f)
+            for (float y = podiumHeight + 4f; y < height - 1f; y += 4f)
             {
-                Box(root.transform, "FloorBand", 0f, y, -depth * 0.5f - 0.05f,
-                    width, 0.12f, 0.10f, materials.Metal);
+                Box(root.transform, "TowerFloorBand", 0f, y,
+                    -depth * 0.5f + podiumDepth + 0.02f, width - podiumDepth * 2f, 0.12f, 0.10f, materials.Metal);
             }
 
-            // 山墙竖向分缝。
             for (int i = 0; i < 2; i++)
             {
                 float side = i == 0 ? -width * 0.5f - 0.05f : width * 0.5f + 0.05f;
                 Box(root.transform, "SideSeam", side, height * 0.5f, 0f,
-                    0.10f, height * 0.9f, depth * 0.8f, materials.Metal);
+                    0.10f, height * 0.9f, depth * 0.7f, materials.Metal);
             }
         }
 

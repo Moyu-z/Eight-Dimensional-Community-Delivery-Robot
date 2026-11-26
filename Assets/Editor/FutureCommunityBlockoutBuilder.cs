@@ -516,9 +516,9 @@ namespace FutureCommunity.EditorTools
                 new Vector3(100f, 0.16f, 10f),
                 materials.Plaza);
 
-            // 院区围墙：南侧留 20 m 主入口。
+            // 院区围墙：南侧 20 m 人员主入口，北侧 14 m 后勤/污物专用出入口（规范要求 ≥2 处）。
             CommunityInfrastructureKit.FenceRect(
-                hospitalRoot, 0f, 99f, 92f, 172f, 0.16f, true, 20f);
+                hospitalRoot, 0f, 99f, 92f, 172f, 0.16f, true, 20f, true);
 
             // 门诊楼：朝向主入口，4 层，带入口雨棚。
             GameObject outpatient = CreateDepartment(hospitalRoot, "Dept_Outpatient",

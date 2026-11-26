@@ -80,15 +80,48 @@ namespace FutureCommunity.EditorTools
             Transform track = new GameObject("AthleticField").transform;
             track.SetParent(parent, false);
 
-            // 外圈跑道（深红） + 内场草坪 + 中央足球场。
-            Box(track, "Track_Ring", x, 0.06f, z, width, 0.12f, depth, materials.Track);
-            Box(track, "Track_Inner", x, 0.08f, z, width - 12f, 0.16f, depth - 12f, materials.Green);
-            Box(track, "FootballPitch", x, 0.1f, z, width - 34f, 0.2f, depth - 30f, materials.GreenDark);
-            Box(track, "FootballLine_N", x, 0.21f, z + 9f, width - 34f, 0.02f, 0.2f, materials.Line);
-            Box(track, "FootballLine_S", x, 0.21f, z - 9f, width - 34f, 0.02f, 0.2f, materials.Line);
+            // 标准 200 m 环形跑道：直道 42.5 m × 2，半圆半径约 18.3 m，6 条道、道宽 1.2 m。
+            const float straight = 42.5f;
+            const float radius = 18.3f;
+            const float laneWidth = 7.2f;
+
+            Box(track, "Track_Straight_North", x, 0.08f, z + radius,
+                straight, 0.16f, laneWidth, materials.Track);
+            Box(track, "Track_Straight_South", x, 0.08f, z - radius,
+                straight, 0.16f, laneWidth, materials.Track);
+
+            for (int side = 0; side < 2; side++)
+            {
+                float centerX = x + (side == 0 ? 1f : -1f) * straight * 0.5f;
+                const int segments = 6;
+                for (int i = 0; i < segments; i++)
+                {
+                    float a0 = Mathf.PI * i / segments - Mathf.PI * 0.5f;
+                    float a1 = Mathf.PI * (i + 1) / segments - Mathf.PI * 0.5f;
+                    Vector3 p0 = new Vector3(centerX + Mathf.Cos(a0) * radius, 0f, z + Mathf.Sin(a0) * radius);
+                    Vector3 p1 = new Vector3(centerX + Mathf.Cos(a1) * radius, 0f, z + Mathf.Sin(a1) * radius);
+
+                    Vector3 mid = (p0 + p1) * 0.5f;
+                    Vector3 dir = p1 - p0;
+                    GameObject arc = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    arc.name = "Track_Arc";
+                    arc.transform.SetParent(track, false);
+                    arc.transform.localPosition = new Vector3(mid.x, 0.08f, mid.z);
+                    arc.transform.localRotation = Quaternion.LookRotation(dir.normalized, Vector3.up);
+                    arc.transform.localScale = new Vector3(laneWidth, 0.16f, dir.magnitude + 0.3f);
+                    arc.GetComponent<Renderer>().sharedMaterial = materials.Track;
+                }
+            }
+
+            // 内场草坪与足球场。
+            Box(track, "Track_Infield", x, 0.1f, z, straight, 0.2f, radius * 2f - laneWidth, materials.Green);
+            Box(track, "FootballPitch", x, 0.14f, z, straight - 2f, 0.28f, 26f, materials.GreenDark);
+            Box(track, "FootballLine_N", x, 0.29f, z + 9f, straight - 5f, 0.02f, 0.2f, materials.Line);
+            Box(track, "FootballLine_S", x, 0.29f, z - 9f, straight - 5f, 0.02f, 0.2f, materials.Line);
 
             // 看台。
-            Box(track, "Grandstand", x, 1.2f, z - depth * 0.5f - 3f, width * 0.7f, 2.4f, 5f, materials.Concrete);
+            Box(track, "Grandstand", x, 1.2f, z - radius - laneWidth * 0.5f - 3f,
+                width * 0.6f, 2.4f, 5f, materials.Concrete);
         }
 
         // ------------------------------------------------------------------
