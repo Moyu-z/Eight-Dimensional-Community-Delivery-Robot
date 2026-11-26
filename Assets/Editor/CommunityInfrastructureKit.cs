@@ -33,6 +33,9 @@ namespace FutureCommunity.EditorTools
         private static Material _signalGreen;
         private static Material _pedestrianGlow;
         private static Material _wood;
+        private static Material _fenceBase;
+        private static Material _fenceBar;
+        private static Material _fencePost;
         private static bool _materialsReady;
 
         public static void EnsureMaterials()
@@ -58,6 +61,11 @@ namespace FutureCommunity.EditorTools
             _pedestrianGlow = GetMaterial("M_Infra_PedestrianGlow", new Color(0.9f, 0.9f, 0.85f), 0f, 0.5f,
                 new Color(1f, 0.95f, 0.8f), 1.6f);
             _wood = GetMaterial("M_Infra_Wood", new Color(0.52f, 0.38f, 0.24f), 0.02f, 0.2f);
+
+            // 围墙：石材基座 + 深色金属栏板，高度 2.4 m。
+            _fenceBase = GetMaterial("M_Infra_FenceBase", new Color(0.46f, 0.45f, 0.42f), 0.05f, 0.28f);
+            _fenceBar = GetMaterial("M_Infra_FenceBar", new Color(0.16f, 0.18f, 0.20f), 0.55f, 0.45f);
+            _fencePost = GetMaterial("M_Infra_FencePost", new Color(0.22f, 0.24f, 0.26f), 0.60f, 0.50f);
 
             _materialsReady = true;
         }
@@ -206,6 +214,166 @@ namespace FutureCommunity.EditorTools
             EnsureMaterials();
             Cyl(parent, "Bin", x, groundY + 0.45f, z, 0.48f, 0.90f, _pole);
             Cyl(parent, "BinLid", x, groundY + 0.93f, z, 0.52f, 0.08f, _metal);
+        }
+
+        // ------------------------------------------------------------------
+        // 围墙（设施边界）
+        // ------------------------------------------------------------------
+
+        /// <summary>
+        /// 沿两点连线生成一段围墙：0.6 m 石材基座 + 2.4 m 金属栏杆 + 3 m 间距立柱。
+        /// 用于医院、学校、体育中心等设施用地的边界围合。
+        /// </summary>
+        public static void FenceLine(
+            Transform parent,
+            float x1,
+            float z1,
+            float x2,
+            float z2,
+            float groundY = 0.16f,
+            float height = 2.4f)
+        {
+            EnsureMaterials();
+
+            Vector3 from = new Vector3(x1, groundY, z1);
+            Vector3 to = new Vector3(x2, groundY, z2);
+            float length = Vector3.Distance(from, to);
+            if (length < 0.5f)
+                return;
+
+            Vector3 direction = (to - from).normalized;
+            Vector3 mid = (from + to) * 0.5f;
+            Quaternion rotation = Quaternion.LookRotation(direction, Vector3.up);
+
+            // 石基座。
+            GameObject baseWall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            baseWall.name = "FenceBase";
+            baseWall.transform.SetParent(parent, false);
+            baseWall.transform.localPosition = mid + Vector3.up * 0.3f;
+            baseWall.transform.localRotation = rotation;
+            baseWall.transform.localScale = new Vector3(0.36f, 0.6f, length);
+            baseWall.GetComponent<Renderer>().sharedMaterial = _fenceBase;
+
+            // 金属栏板（通长，避免逐根栏杆带来的大量对象）。
+            GameObject panel = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            panel.name = "FencePanel";
+            panel.transform.SetParent(parent, false);
+            panel.transform.localPosition = mid + Vector3.up * (0.6f + (height - 0.6f) * 0.5f);
+            panel.transform.localRotation = rotation;
+            panel.transform.localScale = new Vector3(0.10f, height - 0.6f, length);
+            panel.GetComponent<Renderer>().sharedMaterial = _fenceBar;
+
+            // 立柱，每 3 m 一根，形成节奏。
+            int posts = Mathf.Max(2, Mathf.RoundToInt(length / 3f));
+            for (int i = 0; i <= posts; i++)
+            {
+                Vector3 p = Vector3.Lerp(from, to, i / (float)posts);
+                GameObject post = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                post.name = "FencePost";
+                post.transform.SetParent(parent, false);
+                post.transform.localPosition = p + Vector3.up * (height * 0.5f);
+                post.transform.localRotation = rotation;
+                post.transform.localScale = new Vector3(0.18f, height, 0.18f);
+                post.GetComponent<Renderer>().sharedMaterial = _fencePost;
+            }
+
+            // 顶部压顶。
+            GameObject cap = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cap.name = "FenceCap";
+            cap.transform.SetParent(parent, false);
+            cap.transform.localPosition = mid + Vector3.up * (height + 0.05f);
+            cap.transform.localRotation = rotation;
+            cap.transform.localScale = new Vector3(0.24f, 0.1f, length);
+            cap.GetComponent<Renderer>().sharedMaterial = _fencePost;
+        }
+
+        /// <summary>矩形围墙，可在指定边留出门洞。</summary>
+        public static void FenceRect(
+            Transform parent,
+            float centerX,
+            float centerZ,
+            float width,
+            float depth,
+            float groundY = 0.16f,
+            bool gateSouth = true,
+            float gateWidth = 18f,
+            bool gateNorth = false)
+        {
+            EnsureMaterials();
+
+            float halfW = width * 0.5f;
+            float halfD = depth * 0.5f;
+            float left = centerX - halfW;
+            float right = centerX + halfW;
+            float south = centerZ - halfD;
+            float north = centerZ + halfD;
+
+            // 南侧：留主入口。
+            if (gateSouth)
+            {
+                float g = Mathf.Min(gateWidth * 0.5f, halfW - 2f);
+                FenceLine(parent, left, south, centerX - g, south, groundY);
+                FenceLine(parent, centerX + g, south, right, south, groundY);
+                GatePosts(parent, centerX - g, south, centerX + g, south, groundY);
+            }
+            else
+            {
+                FenceLine(parent, left, south, right, south, groundY);
+            }
+
+            // 北侧：可留次入口。
+            if (gateNorth)
+            {
+                float g = Mathf.Min(gateWidth * 0.5f, halfW - 2f);
+                FenceLine(parent, left, north, centerX - g, north, groundY);
+                FenceLine(parent, centerX + g, north, right, north, groundY);
+                GatePosts(parent, centerX - g, north, centerX + g, north, groundY);
+            }
+            else
+            {
+                FenceLine(parent, left, north, right, north, groundY);
+            }
+
+            FenceLine(parent, left, south, left, north, groundY);
+            FenceLine(parent, right, south, right, north, groundY);
+        }
+
+        /// <summary>门柱 + 门楣，作为设施主入口。</summary>
+        public static void GatePosts(
+            Transform parent,
+            float x1,
+            float z1,
+            float x2,
+            float z2,
+            float groundY = 0.16f)
+        {
+            EnsureMaterials();
+
+            Vector3 a = new Vector3(x1, groundY, z1);
+            Vector3 b = new Vector3(x2, groundY, z2);
+            Vector3 mid = (a + b) * 0.5f;
+            Vector3 direction = (b - a).normalized;
+            Quaternion rotation = Quaternion.LookRotation(direction, Vector3.up);
+
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 p = i == 0 ? a : b;
+                GameObject post = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                post.name = "GatePost";
+                post.transform.SetParent(parent, false);
+                post.transform.localPosition = p + Vector3.up * 1.6f;
+                post.transform.localRotation = rotation;
+                post.transform.localScale = new Vector3(0.8f, 3.2f, 0.8f);
+                post.GetComponent<Renderer>().sharedMaterial = _fenceBase;
+            }
+
+            GameObject beam = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            beam.name = "GateBeam";
+            beam.transform.SetParent(parent, false);
+            beam.transform.localPosition = mid + Vector3.up * 3.0f;
+            beam.transform.localRotation = rotation;
+            beam.transform.localScale = new Vector3(0.6f, 0.5f, Vector3.Distance(a, b) + 0.8f);
+            beam.GetComponent<Renderer>().sharedMaterial = _fencePost;
         }
 
         // ------------------------------------------------------------------

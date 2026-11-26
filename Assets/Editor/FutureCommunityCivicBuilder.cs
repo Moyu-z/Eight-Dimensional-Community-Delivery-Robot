@@ -31,6 +31,9 @@ namespace FutureCommunity.EditorTools
             CreateGround(district.transform, shared.Ground, "Ground_140x170_District09", 140f, 170f);
             CreateAccessRoad(district.transform, shared, 0f, -75f, 140f, 8f, true);
 
+            // 校园围墙：南侧留 24 m 校门。
+            CommunityInfrastructureKit.FenceRect(district.transform, 0f, 0f, 138f, 168f, 0.16f, true, 24f);
+
             // 教学区：两栋教学楼呈 L 形围合入口广场。
             CreateBlock(district.transform, "TeachingBuilding_A", -14f, 26f, 62f, 16f, 16f, materials, shared);
             CreateBlock(district.transform, "TeachingBuilding_B", 30f, 40f, 18f, 42f, 14f, materials, shared);
@@ -104,6 +107,9 @@ namespace FutureCommunity.EditorTools
 
             CreateGround(district.transform, shared.Ground, "Ground_110x90_District10", 110f, 90f);
             CreateAccessRoad(district.transform, shared, 0f, 49f, 110f, 9f, false);
+
+            // 体育中心围墙：北侧留 24 m 主入口。
+            CommunityInfrastructureKit.FenceRect(district.transform, 0f, 0f, 108f, 88f, 0.16f, false, 0f, true);
 
             // 主体育馆：大跨度方盒 + 弧形（三段折面）屋面 + 入口雨棚。
             GameObject arena = CreateBlock(district.transform, "IndoorArena", -16f, 12f, 56f, 40f, 22f, materials, shared);

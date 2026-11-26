@@ -37,20 +37,11 @@ namespace FutureCommunity.EditorTools
             Box(district.transform, "Sidewalk_South", 0f, 0.1f, -4.2f, 200f, 0.2f, 1.4f, shared.Sidewalk);
 
             // 六栋住宅：三列 × 两排，避开 X=0 / X=100 两条主路。
-            // 五列 × 四排，共 20 栋：间距 12–14 m，形成连续街墙式住宅区。
-            float[] columns = { -77f, -39f, 0f, 39f, 77f };
-            float[] rows = { -34f, -16f, 16f, 34f };
-            float[] heights = { 30f, 26f, 34f, 24f };
-            int index = 0;
-            foreach (float z in rows)
-            {
-                foreach (float x in columns)
-                {
-                    CreateResidential(district.transform, "South_" + index, x, z, 11f, 11f,
-                        heights[index % heights.Length], materials);
-                    index++;
-                }
-            }
+            // 四个周边式街坊，替代原来的点式塔楼阵列。
+            CreateCourtyardBlock(district.transform, "SouthWest_S", -75f, -24f, 42f, 39f, 28f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest_N", -75f, 24f, 42f, 39f, 30f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast_S", 75f, -24f, 42f, 39f, 26f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast_N", 75f, 24f, 42f, 39f, 32f, materials);
 
             // 组团级绿地与配套。
             Box(district.transform, "LinearPark", 0f, 0.1f, 39f, 190f, 0.2f, 8f, materials.Green);

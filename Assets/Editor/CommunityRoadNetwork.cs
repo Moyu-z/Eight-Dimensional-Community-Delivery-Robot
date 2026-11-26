@@ -96,14 +96,14 @@ namespace FutureCommunity.EditorTools
             Transform roads = new GameObject("LongitudinalRoads").transform;
             roads.SetParent(parent, false);
 
-            // 滨河西路 / 滨河东路：运河两岸的滨河道路。
-            CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 300f, shared, 0.115f);
-            CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 300f, shared, 0.115f);
-            // 主路贯通南北；次路止于 T 字路口，避免切穿医院。
-            CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f);
-            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 100f, shared, 0.095f);
-            // 东环路：把东侧地块与新片区串起来。
-            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f);
+            // 滨河西路 / 滨河东路：运河两岸的滨河道路（9 m）。
+            CreateRoad(roads, "Road_WestBank", true, -84.5f, -150f, 300f, shared, 0.115f, 9f);
+            CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 300f, shared, 0.115f, 9f);
+            // 主路 18 m（含 3 m 中央绿化带）；次路 9 m，止于 T 字路口。
+            CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f, 18f);
+            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 100f, shared, 0.095f, 9f);
+            // 东环路：次干路 12 m。
+            CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f, 12f);
         }
 
         private static void CreateLatitudinalRoads(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
@@ -111,10 +111,10 @@ namespace FutureCommunity.EditorTools
             Transform roads = new GameObject("LatitudinalRoads").transform;
             roads.SetParent(parent, false);
 
-            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f);
-            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f);
-            CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f);
-            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f);
+            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f, 12f);
+            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f, 18f);
+            CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f, 9f);
+            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f, 12f);
         }
 
         private static void CreateRoad(
@@ -125,10 +125,13 @@ namespace FutureCommunity.EditorTools
             float from,
             float to,
             FutureCommunityBlockoutBuilder.MaterialSet shared,
-            float height)
+            float height,
+            float width = 9f)
         {
             float length = Mathf.Abs(to - from);
             float mid = (from + to) * 0.5f;
+            float halfWidth = width * 0.5f;
+            bool hasMedian = width >= 16f;
 
             Transform road = new GameObject(name).transform;
             road.SetParent(parent, false);
@@ -136,36 +139,66 @@ namespace FutureCommunity.EditorTools
             if (alongZ)
             {
                 Box(road, "Asphalt", center, height * 0.5f, mid,
-                    RoadWidth, height, length, shared.Asphalt);
+                    width, height, length, shared.Asphalt);
 
                 // 两侧人行道，抬高 0.06 m 避免与车行道共面。
-                Box(road, "Sidewalk_West", center - RoadWidth * 0.5f - 1.1f, height + 0.06f, mid,
+                Box(road, "Sidewalk_West", center - halfWidth - 1.1f, height + 0.06f, mid,
                     2.2f, 0.16f, length, shared.Sidewalk);
-                Box(road, "Sidewalk_East", center + RoadWidth * 0.5f + 1.1f, height + 0.06f, mid,
+                Box(road, "Sidewalk_East", center + halfWidth + 1.1f, height + 0.06f, mid,
                     2.2f, 0.16f, length, shared.Sidewalk);
+
+                if (hasMedian)
+                {
+                    Box(road, "Median", center, height + 0.14f, mid,
+                        3f, 0.3f, length, shared.Ground);
+                }
 
                 for (float z = Mathf.Min(from, to) + 3f; z <= Mathf.Max(from, to) - 3f; z += 6f)
                 {
                     if (NearCrossing(z))
                         continue;
-                    Box(road, "LaneDash", center, height + 0.01f, z, 0.18f, 0.012f, 3f, shared.Marking);
+
+                    if (hasMedian)
+                    {
+                        Box(road, "LaneDash_W", center - 5.4f, height + 0.01f, z, 0.18f, 0.012f, 3f, shared.Marking);
+                        Box(road, "LaneDash_E", center + 5.4f, height + 0.01f, z, 0.18f, 0.012f, 3f, shared.Marking);
+                    }
+                    else
+                    {
+                        Box(road, "LaneDash", center, height + 0.01f, z, 0.18f, 0.012f, 3f, shared.Marking);
+                    }
                 }
             }
             else
             {
                 Box(road, "Asphalt", mid, height * 0.5f, center,
-                    length, height, RoadWidth, shared.Asphalt);
+                    length, height, width, shared.Asphalt);
 
-                Box(road, "Sidewalk_North", mid, height + 0.06f, center + RoadWidth * 0.5f + 1.1f,
+                Box(road, "Sidewalk_North", mid, height + 0.06f, center + halfWidth + 1.1f,
                     length, 0.16f, 2.2f, shared.Sidewalk);
-                Box(road, "Sidewalk_South", mid, height + 0.06f, center - RoadWidth * 0.5f - 1.1f,
+                Box(road, "Sidewalk_South", mid, height + 0.06f, center - halfWidth - 1.1f,
                     length, 0.16f, 2.2f, shared.Sidewalk);
+
+                if (hasMedian)
+                {
+                    Box(road, "Median", mid, height + 0.14f, center,
+                        length, 0.3f, 3f, shared.Ground);
+                }
 
                 for (float x = Mathf.Min(from, to) + 3f; x <= Mathf.Max(from, to) - 3f; x += 6f)
                 {
                     if (NearCrossing(x))
                         continue;
-                    Box(road, "LaneDash", x, height + 0.01f, center, 3f, 0.012f, 0.18f, shared.Marking);
+
+                    if (hasMedian)
+                    {
+                        Box(road, "LaneDash_N", x, height + 0.01f, center - 5.4f, 3f, 0.012f, 0.18f, shared.Marking);
+                        Box(road, "LaneDash_S", x, height + 0.01f, center + 5.4f, 3f, 0.012f, 0.18f, shared.Marking);
+                    }
+                    else
+                    {
+                        Box(road, "LaneDash", x, height + 0.01f, center, 3f, 0.012f, 0.18f, shared.Marking);
+                    }
                 }
             }
         }
@@ -189,28 +222,29 @@ namespace FutureCommunity.EditorTools
             Transform bridges = new GameObject("CanalBridges").transform;
             bridges.SetParent(parent, false);
 
-            CreateBridge(bridges, "Bridge_Z0", 0f, shared);
-            CreateBridge(bridges, "Bridge_Z100", 100f, shared);
+            CreateBridge(bridges, "Bridge_Z0", 0f, 9f, shared);
+            CreateBridge(bridges, "Bridge_Z100", 100f, 18f, shared);
         }
 
         private static void CreateBridge(
             Transform parent,
             string name,
             float z,
+            float width,
             FutureCommunityBlockoutBuilder.MaterialSet shared)
         {
             Transform bridge = new GameObject(name).transform;
             bridge.SetParent(parent, false);
 
             // 桥面与两侧栏杆，桥台落在两岸驳岸上。
-            Box(bridge, "Deck", -65f, 0.32f, z, 30f, 0.32f, RoadWidth, shared.Asphalt);
-            Box(bridge, "Rail_North", -65f, 0.72f, z + 4.4f, 30f, 0.7f, 0.2f, shared.Sidewalk);
-            Box(bridge, "Rail_South", -65f, 0.72f, z - 4.4f, 30f, 0.7f, 0.2f, shared.Sidewalk);
+            Box(bridge, "Deck", -65f, 0.32f, z, 30f, 0.32f, width, shared.Asphalt);
+            Box(bridge, "Rail_North", -65f, 0.72f, z + width * 0.5f - 0.6f, 30f, 0.7f, 0.2f, shared.Sidewalk);
+            Box(bridge, "Rail_South", -65f, 0.72f, z - width * 0.5f + 0.6f, 30f, 0.7f, 0.2f, shared.Sidewalk);
 
             // 两端各 5 m 引道，从 0.10 m 路面抬到 0.48 m 桥面。
-            BoxRot(bridge, "Approach_East", -47.5f, 0.27f, z, 5f, 0.26f, RoadWidth,
+            BoxRot(bridge, "Approach_East", -47.5f, 0.27f, z, 5f, 0.26f, width,
                 Quaternion.Euler(0f, 0f, 4.4f), shared.Asphalt);
-            BoxRot(bridge, "Approach_West", -82.5f, 0.27f, z, 5f, 0.26f, RoadWidth,
+            BoxRot(bridge, "Approach_West", -82.5f, 0.27f, z, 5f, 0.26f, width,
                 Quaternion.Euler(0f, 0f, -4.4f), shared.Asphalt);
 
             Box(bridge, "Pier_East", -59f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
@@ -226,22 +260,21 @@ namespace FutureCommunity.EditorTools
             Transform signals = new GameObject("TrafficSignals").transform;
             signals.SetParent(parent, false);
 
-            // 八个主要路口：核心四角 + 运河两桥 + 东环两处。
-            Place(signals, 0f, 0f, true);
-            Place(signals, 100f, 0f, true);
-            Place(signals, 0f, 100f, true);
-            Place(signals, 100f, 100f, true);
-            Place(signals, -45.5f, 0f, false);
-            Place(signals, -45.5f, 100f, false);
-            Place(signals, 154.5f, 0f, true);
-            Place(signals, 154.5f, 100f, true);
+            // 八个主要路口：按相交道路宽度确定信号灯位置。
+            Place(signals, 0f, 0f, 9f, 4.5f, true);
+            Place(signals, 100f, 0f, 4.5f, 4.5f, true);
+            Place(signals, 0f, 100f, 9f, 9f, true);
+            Place(signals, 100f, 100f, 4.5f, 9f, true);
+            Place(signals, -45.5f, 0f, 4.5f, 4.5f, false);
+            Place(signals, -45.5f, 100f, 4.5f, 9f, false);
+            Place(signals, 154.5f, 0f, 6f, 4.5f, true);
+            Place(signals, 154.5f, 100f, 6f, 9f, true);
         }
 
-        private static void Place(Transform parent, float x, float z, bool fourWay)
+        private static void Place(Transform parent, float x, float z, float halfX, float halfZ, bool fourWay)
         {
-            float half = RoadWidth * 0.5f;
             CommunityInfrastructureKit.IntersectionSignals(
-                parent, x, z, half, half,
+                parent, x, z, halfX, halfZ,
                 true, true, true, fourWay);
         }
 
