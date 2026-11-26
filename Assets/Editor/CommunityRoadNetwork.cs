@@ -320,9 +320,9 @@ namespace FutureCommunity.EditorTools
                     float walkCenter = side * (hw + 0.26f + VergeWidth + WalkWidth * 0.5f);
                     float tactileCenter = side * (hw + 0.26f + VergeWidth + 0.45f);
 
-                    // 非机动车道：整段连续的深色铺装。
+                    // 非机动车道：与机动车道同色沥青，仅靠标线区分。
                     PlaceBand(root, band, "BikeLane", bikeCenter, 0.112f, 0.02f,
-                        BikeLaneWidth - 0.1f, band.From + 1f, band.To - 1f, GetBikeMaterial());
+                        BikeLaneWidth - 0.1f, band.From + 1f, band.To - 1f, shared.Asphalt);
 
                     // 机非分隔线。
                     PlaceBand(root, band, "BikeLine", lineCenter, 0.122f, 0.012f,
