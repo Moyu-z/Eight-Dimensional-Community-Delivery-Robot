@@ -113,3 +113,6 @@ $RECYCLE.BIN/
 
 # 本机 DSH 为修复文件权限生成的恢复记录，不属于项目源码
 /.dsh-acl-recovery/
+
+# local helper scripts
+tools/
