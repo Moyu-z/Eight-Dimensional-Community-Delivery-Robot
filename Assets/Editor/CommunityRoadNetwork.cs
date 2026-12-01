@@ -1101,8 +1101,8 @@ namespace FutureCommunity.EditorTools
                 }
             }
 
-            // D07 支路与主路/次路的路口不在 Bands 里，单独补标准位置的两条斑马线：
-            // 分别在支路两侧、横穿主路，正好落在中央护栏加宽后的断口里。
+            // D07 支路与主路/次路的路口不在 Bands 里，按标准十字路口补四条斑马线：
+            // 南北两条横穿主路（落在中央护栏加宽后的断口里），东西两条横穿支路本身。
             float[][] districtJunctions =
             {
                 new[] { 0f, -105f, 7f, 3.5f },
@@ -1119,6 +1119,13 @@ namespace FutureCommunity.EditorTools
                 {
                     Box(marks, "Zebra_N", x, zebraY, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
                     Box(marks, "Zebra_S", x, zebraY, cz - hz - offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                }
+
+                // 东西两侧：横穿支路本身，补齐十字路口的四条斑马线。
+                for (float z = cz - hz + 0.5f; z <= cz + hz - 0.5f; z += stripeWidth + stripeGap)
+                {
+                    Box(marks, "Zebra_E", cx + hx + offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
+                    Box(marks, "Zebra_W", cx - hx - offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                 }
             }
         }
