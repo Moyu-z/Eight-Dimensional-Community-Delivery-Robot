@@ -133,16 +133,17 @@ namespace FutureCommunity.EditorTools
             FutureCommunityBlockoutBuilder.MaterialSet shared)
         {
             // {中心X, 中心Z, 纵向半宽, 横向半宽, 是否为 T 字路口（纵向不向北延伸）}
+            // 注意：Z=0 那条是 14 m 主干路（半宽 7），Z=100 那条在医院门前只有 6 m（半宽 3）。
             float[][] intersections =
             {
-                new[] { 0f, 0f, 7f, 3f, 0f },
-                new[] { 100f, 0f, 3f, 3f, 0f },
-                new[] { 0f, 100f, 7f, 7f, 0f },
-                new[] { 100f, 100f, 3f, 7f, 1f },
-                new[] { -45.5f, 0f, 3f, 3f, 0f },
-                new[] { -45.5f, 100f, 3f, 7f, 0f },
-                new[] { 154.5f, 0f, 3.5f, 3f, 0f },
-                new[] { 154.5f, 100f, 3.5f, 7f, 0f }
+                new[] { 0f, 0f, 7f, 7f, 0f },
+                new[] { 100f, 0f, 3f, 7f, 0f },
+                new[] { 0f, 100f, 7f, 3f, 0f },
+                new[] { 100f, 100f, 3f, 3f, 1f },
+                new[] { -45.5f, 0f, 3f, 7f, 0f },
+                new[] { -45.5f, 100f, 3f, 3f, 0f },
+                new[] { 154.5f, 0f, 3.5f, 7f, 0f },
+                new[] { 154.5f, 100f, 3.5f, 3f, 0f }
             };
 
             foreach (float[] spec in intersections)
@@ -855,14 +856,14 @@ namespace FutureCommunity.EditorTools
 
             float[][] intersections =
             {
-                new[] { 0f, 0f, 7f, 3f, 0f },
-                new[] { 100f, 0f, 3f, 3f, 0f },
-                new[] { 0f, 100f, 7f, 7f, 0f },
-                new[] { 100f, 100f, 3f, 7f, 1f },
-                new[] { -45.5f, 0f, 3f, 3f, 0f },
-                new[] { -45.5f, 100f, 3f, 7f, 0f },
-                new[] { 154.5f, 0f, 3.5f, 3f, 0f },
-                new[] { 154.5f, 100f, 3.5f, 7f, 0f }
+                new[] { 0f, 0f, 7f, 7f, 0f },
+                new[] { 100f, 0f, 3f, 7f, 0f },
+                new[] { 0f, 100f, 7f, 3f, 0f },
+                new[] { 100f, 100f, 3f, 3f, 1f },
+                new[] { -45.5f, 0f, 3f, 7f, 0f },
+                new[] { -45.5f, 100f, 3f, 3f, 0f },
+                new[] { 154.5f, 0f, 3.5f, 7f, 0f },
+                new[] { 154.5f, 100f, 3.5f, 3f, 0f }
             };
 
             const float stripeWidth = 0.45f;
@@ -893,6 +894,20 @@ namespace FutureCommunity.EditorTools
                     Box(marks, "Zebra_E", cx + hx + offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                     Box(marks, "Zebra_W", cx - hx - offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                 }
+
+                // 斑马线范围内的地面必须是车行道材质（沥青），不能露出绿地。
+                // 在每条斑马线两端补一块与路面同色、同标高的铺装。
+                const float apron = 6f;
+                const float apronY = 0.14f;
+
+                Box(marks, "Apron_N", cx, apronY, cz + hz + offset,
+                    hx * 2f, 0.02f, stripeLength, shared.Asphalt);
+                Box(marks, "Apron_S", cx, apronY, cz - hz - offset,
+                    hx * 2f, 0.02f, stripeLength, shared.Asphalt);
+                Box(marks, "Apron_E", cx + hx + offset, apronY, cz,
+                    stripeLength, 0.02f, hz * 2f, shared.Asphalt);
+                Box(marks, "Apron_W", cx - hx - offset, apronY, cz,
+                    stripeLength, 0.02f, hz * 2f, shared.Asphalt);
             }
         }
 
