@@ -324,17 +324,18 @@ namespace FutureCommunity.EditorTools
                 for (int s = -1; s <= 1; s += 2)
                 {
                     float side = s;
-                    float bikeCenter = side * (hw + vergeWidth + bikeWidth * 0.5f);
+                    // 断面（由内向外）：机动车道 → 机非分界线 → 非机动车道 → 绿化带 → 人行道（含盲道）。
+                    float bikeCenter = side * (hw - bikeWidth * 0.5f);
+                    float lineCenter = side * (hw - bikeWidth);
                     float vergeCenter = side * (hw + vergeWidth * 0.5f);
-                    float walkCenter = side * (hw + vergeWidth + bikeWidth + walkWidth * 0.5f);
-                    float tactileCenter = side * (hw + vergeWidth + bikeWidth + 0.45f);
+                    float walkCenter = side * (hw + vergeWidth + walkWidth * 0.5f);
+                    float tactileCenter = side * (hw + vergeWidth + 0.45f);
 
                     if (bikeWidth > 0.1f)
                     {
                         PlaceBand(root, band, "BikeLane", bikeCenter, 0.112f, 0.02f,
                             bikeWidth, band.From + 1f, band.To - 1f, shared.Asphalt);
 
-                        float lineCenter = side * (hw + vergeWidth + 0.12f);
                         PlaceBand(root, band, "BikeLine", lineCenter, 0.122f, 0.012f,
                             0.12f, band.From + 1f, band.To - 1f, shared.Marking);
                     }
@@ -616,11 +617,11 @@ namespace FutureCommunity.EditorTools
             return list;
         }
 
-        /// <summary>道路廊道外缘（含绿化带、非机动车道、人行道与建筑退界）。</summary>
+        /// <summary>道路廊道外缘（含绿化带、人行道与建筑退界）。非机动车道已并入车行道。</summary>
         public static float CorridorLimit(float roadWidth, int grade)
         {
             GetSideSection(grade, out float verge, out float bike, out float walk);
-            return roadWidth * 0.5f + verge + bike + walk + BuildingSetback;
+            return roadWidth * 0.5f + verge + walk + BuildingSetback;
         }
 
         /// <summary>点在任一车行道（含非机动车道）内则返回 true，用于树、家具、建筑的净空检查。</summary>
