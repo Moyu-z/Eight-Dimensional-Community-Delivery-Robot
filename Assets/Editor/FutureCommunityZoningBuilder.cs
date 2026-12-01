@@ -60,10 +60,11 @@ namespace FutureCommunity.EditorTools
                     landmark || names[i] == "Outpatient");
             }
 
-            // 连廊：门诊—医技、医技—住院。
-            Box(t, "Corridor_A", 60f, 5.0f, 154f, 10f, 0.5f, 18f, shared.Glass);
-            Box(t, "Corridor_B", 60f, 7.0f, 193f, 10f, 0.5f, 20f, shared.Glass);
-            Box(t, "Corridor_C", 71f, 7.0f, 193f, 46f, 0.5f, 8f, shared.Glass);
+            // 连廊：门诊—医技、医技—住院、住院塔楼之间两段。
+            Box(t, "Corridor_A", 60f, 6.0f, 154.5f, 10f, 0.5f, 13.4f, shared.Glass);
+            Box(t, "Corridor_B", 60f, 8.0f, 192.5f, 10f, 0.5f, 19.4f, shared.Glass);
+            Box(t, "Corridor_AB", 52.5f, 12.0f, 214f, 11.4f, 0.5f, 6f, shared.Glass);
+            Box(t, "Corridor_BC", 89.5f, 12.0f, 214f, 11.4f, 0.5f, 6f, shared.Glass);
 
             // 广场与落客区。
             Box(t, "Plaza_Main", 60f, 0.14f, 152f, 70f, 0.2f, 10f, shared.Plaza);
