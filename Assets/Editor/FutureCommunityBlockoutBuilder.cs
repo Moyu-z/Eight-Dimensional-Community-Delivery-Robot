@@ -1035,25 +1035,9 @@ namespace FutureCommunity.EditorTools
 
         private static void CreateRoadNetwork(Transform parent, MaterialSet materials)
         {
-            Transform roadsRoot = new GameObject("Roads").transform;
-            roadsRoot.SetParent(parent, false);
-
-            // 东西向道路略低，南北向道路略高，使交叉口顶面不共面，避免 Z-fighting。
-            CreatePrimitive(
-                PrimitiveType.Cube,
-                "Road_EastWest",
-                roadsRoot,
-                new Vector3(0f, 0.05f, 0f),
-                new Vector3(GroundSize, 0.10f, RoadWidth),
-                materials.Asphalt);
-
-            CreatePrimitive(
-                PrimitiveType.Cube,
-                "Road_NorthSouth",
-                roadsRoot,
-                new Vector3(0f, 0.06f, 0f),
-                new Vector3(RoadWidth, 0.12f, GroundSize),
-                materials.Asphalt);
+            // 路面由 CommunityRoadNetwork 统一生成。
+            // 历史遗留的 9 m 旧路（顶面 0.10–0.12 m）会压在新路 0.095 m 之上，
+            // 把车道线埋掉并让路宽在新旧路之间跳变，故这里不再生成。
         }
 
         private static void CreateSidewalks(Transform parent, MaterialSet materials)

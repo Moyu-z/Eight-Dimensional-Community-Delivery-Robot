@@ -13,8 +13,11 @@ namespace FutureCommunity.EditorTools
     ///
     /// 现状（世界坐标）：
     ///   纵向道路：滨河西路 X=-84.5、滨河东路 X=-45.5、主路 X=0、次路 X=100、东环路 X=154.5
-    ///   横向道路：南环路 Z=-54.5、主路 Z=0、次路 Z=100、北环路 Z=154.5
-    ///   运河：X -74…-56，Z -150…200，跨河车行桥两座（Z=0、Z=100）
+    ///   横向道路：南环路 Z=-54.5（7 m）、支路 Z=0（6 m）、主路 Z=100（14 m）、北环路 Z=294.5（7 m）
+    ///   运河：X -74…-56，Z -59…300，跨河车行桥两座（Z=0、Z=100）
+    ///
+    /// 约定：道路宽度只有 <see cref="Bands"/> 一处定义，路面、断面、路口、斑马线、
+    /// 信号灯、桥梁宽度全部从它派生，避免再次出现"路面宽度与断面宽度不一致"的问题。
     /// </summary>
     public static class CommunityRoadNetwork
     {
@@ -43,7 +46,7 @@ namespace FutureCommunity.EditorTools
             CreateParkingBays(network.transform, shared);
             CreateStreetFurniture(network.transform);
 
-            Debug.Log("[RoadNetwork] 路网完成：5 纵 4 横、2 座跨河车行桥、8 个信号灯路口。");
+            Debug.Log("[RoadNetwork] 路网完成：5 纵 4 横（南环跨河断开为两段）、2 座跨河车行桥、8 个信号灯路口。");
             return network;
         }
 
@@ -117,54 +120,130 @@ namespace FutureCommunity.EditorTools
             Transform roads = new GameObject("LatitudinalRoads").transform;
             roads.SetParent(parent, false);
 
-            CreateRoad(roads, "Road_SouthRing", false, -54.5f, -170f, 159f, shared, 0.095f, 7f);
-            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f, 14f);
-            CreateRoad(roads, "Road_SecondaryCross", false, 100f, -49f, 159f, shared, 0.095f, 6f);
-            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -84.5f, 159f, shared, 0.095f, 7f);
+            // 南环路在东、西两岸断开：运河上只在 Z=0、Z=100 设车行桥，
+            // 环路不再以路面直接压过水面，南端水闸、北端跌水堰因此也不再被路压住。
+            CreateRoad(roads, "Road_SouthRing_West", false, -54.5f, -170f, -84.5f, shared, 0.095f, 7f);
+            CreateRoad(roads, "Road_SouthRing_East", false, -54.5f, -45.5f, 159f, shared, 0.095f, 7f);
+            // 东西向主路在 Z=100（14 m），Z=0 是 6 m 支路；两者宽度必须与 Bands 一致。
+            CreateRoad(roads, "Road_MainCross", false, 0f, -84.5f, 159f, shared, 0.095f, 6f);
+            CreateRoad(roads, "Road_SecondaryCross", false, 100f, -84.5f, 159f, shared, 0.095f, 14f);
+            CreateRoad(roads, "Road_NorthRing", false, 294.5f, -45.5f, 159f, shared, 0.095f, 7f);
 
             CreateCornerFillets(roads, shared);
         }
 
         /// <summary>
-        /// 路口四角各做 8 × 8 m、45° 的切角铺装，近似 R12 缘石半径。
+        /// 路口数据：由 <see cref="Bands"/> 自动推导；四条进口道是否存在，由道路实际延伸长度判定。
+        /// </summary>
+        private struct Intersection
+        {
+            public float X;
+            public float Z;
+            public float HalfX;
+            public float HalfZ;
+            public bool North;
+            public bool East;
+            public bool South;
+            public bool West;
+        }
+
+        private static System.Collections.Generic.List<Intersection> _intersections;
+
+        /// <summary>
+        /// 扫描全部纵/横道路生成路口。道路必须伸出路口 6 m（一个转角铺装的宽度）
+        /// 才算该方向有进口道，因此 T 字路口、断头路不会被当成十字路口。
+        /// </summary>
+        private static System.Collections.Generic.List<Intersection> GetIntersections()
+        {
+            if (_intersections != null)
+                return _intersections;
+
+            const float legReach = 6f;
+            _intersections = new System.Collections.Generic.List<Intersection>();
+
+            foreach (StreetBand vertical in Bands)
+            {
+                if (!vertical.AlongZ)
+                    continue;
+
+                foreach (StreetBand horizontal in Bands)
+                {
+                    if (horizontal.AlongZ)
+                        continue;
+
+                    if (horizontal.Center < vertical.From - 0.01f || horizontal.Center > vertical.To + 0.01f)
+                        continue;
+                    if (vertical.Center < horizontal.From - 0.01f || vertical.Center > horizontal.To + 0.01f)
+                        continue;
+
+                    float halfX = vertical.Width * 0.5f;
+                    float halfZ = horizontal.Width * 0.5f;
+
+                    _intersections.Add(new Intersection
+                    {
+                        X = vertical.Center,
+                        Z = horizontal.Center,
+                        HalfX = halfX,
+                        HalfZ = halfZ,
+                        North = vertical.To >= horizontal.Center + halfZ + legReach,
+                        South = vertical.From <= horizontal.Center - halfZ - legReach,
+                        East = horizontal.To >= vertical.Center + halfX + legReach,
+                        West = horizontal.From <= vertical.Center - halfX - legReach
+                    });
+                }
+            }
+
+            _intersections.Sort((a, b) =>
+            {
+                int byZ = a.Z.CompareTo(b.Z);
+                return byZ != 0 ? byZ : a.X.CompareTo(b.X);
+            });
+
+            return _intersections;
+        }
+
+        private static bool TryFindIntersection(float x, float z, out Intersection result)
+        {
+            foreach (Intersection it in GetIntersections())
+            {
+                if (Mathf.Abs(it.X - x) < 0.01f && Mathf.Abs(it.Z - z) < 0.01f)
+                {
+                    result = it;
+                    return true;
+                }
+            }
+
+            result = default;
+            return false;
+        }
+
+        /// <summary>
+        /// 每个真实存在的转角做 6 × 6 m 铺装（与断面断口半径一致），把人行道在路口接起来；
+        /// 没有路的角不铺，避免 T 字路口、断头处凭空多出一块方砖。
         /// </summary>
         private static void CreateCornerFillets(
             Transform parent,
             FutureCommunityBlockoutBuilder.MaterialSet shared)
         {
-            // {中心X, 中心Z, 纵向半宽, 横向半宽, 是否为 T 字路口（纵向不向北延伸）}
-            float[][] intersections =
-            {
-                new[] { 0f, 0f, 7f, 3f, 0f },
-                new[] { 100f, 0f, 3f, 3f, 0f },
-                new[] { 0f, 100f, 7f, 7f, 0f },
-                new[] { 100f, 100f, 3f, 7f, 1f },
-                new[] { -45.5f, 0f, 3f, 3f, 0f },
-                new[] { -45.5f, 100f, 3f, 7f, 0f },
-                new[] { 154.5f, 0f, 3.5f, 3f, 0f },
-                new[] { 154.5f, 100f, 3.5f, 7f, 0f }
-            };
+            const float pad = 6f;
 
-            foreach (float[] spec in intersections)
+            foreach (Intersection it in GetIntersections())
             {
-                bool tJunction = spec[4] > 0.5f;
-
                 for (int sx = -1; sx <= 1; sx += 2)
                 {
                     for (int sz = -1; sz <= 1; sz += 2)
                     {
-                        // T 字路口北侧没有路，不再画转角。
-                        if (tJunction && sz > 0)
+                        bool legX = sx > 0 ? it.East : it.West;
+                        bool legZ = sz > 0 ? it.North : it.South;
+                        if (!legX || !legZ)
                             continue;
 
-                        // 转角铺装：6×6 方块，尺寸与绿化带+人行道同量级，只补角落不侵占车行道。
-                        const float pad = 6f;
                         GameObject fillet = GameObject.CreatePrimitive(PrimitiveType.Cube);
                         fillet.name = "CornerPad";
                         fillet.transform.SetParent(parent, false);
                         fillet.transform.localPosition = new Vector3(
-                            spec[0] + sx * (spec[2] + pad * 0.5f), 0.12f,
-                            spec[1] + sz * (spec[3] + pad * 0.5f));
+                            it.X + sx * (it.HalfX + pad * 0.5f), 0.12f,
+                            it.Z + sz * (it.HalfZ + pad * 0.5f));
                         fillet.transform.localScale = new Vector3(pad, 0.16f, pad);
                         fillet.GetComponent<Renderer>().sharedMaterial = shared.Sidewalk;
 
@@ -196,7 +275,9 @@ namespace FutureCommunity.EditorTools
             float halfWidth = width * 0.5f;
             // 中央分隔带、绿化带、人行道等由 CreateStreetSections 统一绘制。
             bool hasMedian = false;
-            float laneOffset = width >= 12f ? width * 0.25f : 0f;
+            // 主干路两侧已有 3 m 非机动车道，机动车道由中央分隔带分隔，不再加车道虚线，
+            // 否则虚线会落在非机动车道边缘，出现 0.5 m 的碎车道。
+            float laneOffset = 0f;
 
             Transform road = new GameObject(name).transform;
             road.SetParent(parent, false);
@@ -305,7 +386,7 @@ namespace FutureCommunity.EditorTools
 
                 for (int s = -1; s <= 1; s += 2)
                 {
-                    float side = s;
+                    int side = s;
                     // 断面（由内向外）：机动车道 → 机非分界线 → 非机动车道 → 绿化带 → 人行道（含盲道）。
                     float bikeCenter = side * (hw - bikeWidth * 0.5f);
                     float lineCenter = side * (hw - bikeWidth);
@@ -313,7 +394,7 @@ namespace FutureCommunity.EditorTools
                     float walkCenter = side * (hw + vergeWidth + walkWidth * 0.5f);
                     float tactileCenter = side * (hw + vergeWidth + 0.45f);
 
-                    foreach (float[] span in RoadSpans(band))
+                    foreach (float[] span in RoadSpans(band, side))
                     {
                         float from = span[0];
                         float to = span[1];
@@ -353,7 +434,7 @@ namespace FutureCommunity.EditorTools
                 // 中央分隔带（仅主干路）：窄石带 + 护栏。
                 if (band.Grade == 0)
                 {
-                    foreach (float[] span in RoadSpans(band))
+                    foreach (float[] span in RoadSpans(band, 0))
                     {
                         for (float t = span[0] + 1f; t < span[1] - 1f; t += 4f)
                         {
@@ -374,14 +455,20 @@ namespace FutureCommunity.EditorTools
         }
 
         /// <summary>
-        /// 把一条街按路口切成若干段。断口半径 = 相交街道半宽 + 转角铺装 10 m，
+        /// 把一条街按路口切成若干段。断口半径 = 相交街道半宽 + 转角铺装 6 m，
         /// 这样人行道正好停在转角铺装边缘，不会留缝。
+        /// side = 0 用于中央分隔带与标线：路口一律断开；
+        /// side = ±1 用于人行道、绿化带、盲道：只有相交道路真的延伸到这一侧时才断开，
+        /// 否则 T 字路口没有路的一侧会被人为切出一个十几米的缺口。
         /// </summary>
-        private static System.Collections.Generic.List<float[]> RoadSpans(StreetBand band)
+        private static System.Collections.Generic.List<float[]> RoadSpans(StreetBand band, int side)
         {
             const float pad = 6f;
             var spans = new System.Collections.Generic.List<float[]>();
             float start = band.From;
+
+            GetSideSection(band.Grade, out float verge, out float bike, out float walk);
+            float walkCentre = band.Width * 0.5f + verge + walk * 0.5f;
 
             var cuts = new System.Collections.Generic.List<float[]>();
             foreach (StreetBand other in Bands)
@@ -393,6 +480,13 @@ namespace FutureCommunity.EditorTools
                 // 必须参与切割，否则绿化带、盲道会一路穿过对方车行道。
                 if (other.Center < band.From - 12f || other.Center > band.To + 12f)
                     continue;
+
+                if (side != 0)
+                {
+                    float across = band.Center + side * walkCentre;
+                    if (other.From > across || other.To < across)
+                        continue;
+                }
 
                 cuts.Add(new[] { other.Center, other.Width * 0.5f + pad });
             }
@@ -491,29 +585,59 @@ namespace FutureCommunity.EditorTools
             Transform bridges = new GameObject("CanalBridges").transform;
             bridges.SetParent(parent, false);
 
-            CreateBridge(bridges, "Bridge_Z0", 0f, 9f, shared);
-            CreateBridge(bridges, "Bridge_Z100", 100f, 18f, shared);
+            CreateBridge(bridges, "Bridge_Z0", 0f, shared);
+            CreateBridge(bridges, "Bridge_Z100", 100f, shared);
         }
 
+        /// <summary>
+        /// 桥宽跟随所在街道断面：车行道 + 两侧人行道，避免桥比路窄（路面悬空）
+        /// 或桥比路宽一倍（桥头多出一圈空板）。
+        /// </summary>
         private static void CreateBridge(
             Transform parent,
             string name,
             float z,
-            float width,
             FutureCommunityBlockoutBuilder.MaterialSet shared)
         {
+            StreetBand? band = null;
+            foreach (StreetBand candidate in Bands)
+            {
+                if (!candidate.AlongZ && Mathf.Abs(candidate.Center - z) < 0.1f)
+                {
+                    band = candidate;
+                    break;
+                }
+            }
+
+            if (band == null)
+                return;
+
+            StreetBand street = band.Value;
+            GetSideSection(street.Grade, out float verge, out float bike, out float walk);
+            float road = street.Width;
+            float halfRoad = road * 0.5f;
+
             Transform bridge = new GameObject(name).transform;
             bridge.SetParent(parent, false);
 
-            // 桥面与两侧栏杆，桥台落在两岸驳岸上。
-            Box(bridge, "Deck", -65f, 0.32f, z, 30f, 0.32f, width, shared.Asphalt);
-            Box(bridge, "Rail_North", -65f, 0.72f, z + width * 0.5f - 0.6f, 30f, 0.7f, 0.2f, shared.Sidewalk);
-            Box(bridge, "Rail_South", -65f, 0.72f, z - width * 0.5f + 0.6f, 30f, 0.7f, 0.2f, shared.Sidewalk);
+            // 车行道桥面。
+            Box(bridge, "Deck", -65f, 0.32f, z, 30f, 0.32f, road, shared.Asphalt);
 
-            // 两端各 5 m 引道，从 0.10 m 路面抬到 0.48 m 桥面。
-            BoxRot(bridge, "Approach_East", -47.5f, 0.27f, z, 5f, 0.26f, width,
+            // 两侧人行道桥面：从车行道边缘一直做到栏杆，含绿化带宽度，避免桥面中间露缝。
+            float walkWidth = verge + walk;
+            float walkCentre = halfRoad + walkWidth * 0.5f;
+            Box(bridge, "Walkway_North", -65f, 0.58f, z + walkCentre, 30f, 0.2f, walkWidth, shared.Sidewalk);
+            Box(bridge, "Walkway_South", -65f, 0.58f, z - walkCentre, 30f, 0.2f, walkWidth, shared.Sidewalk);
+
+            // 栏杆落在人行道外缘。
+            float railOffset = halfRoad + walkWidth + 0.1f;
+            Box(bridge, "Rail_North", -65f, 1.0f, z + railOffset, 30f, 0.9f, 0.2f, shared.BuildingTrim);
+            Box(bridge, "Rail_South", -65f, 1.0f, z - railOffset, 30f, 0.9f, 0.2f, shared.BuildingTrim);
+
+            // 两端各 5 m 车行道引道，从 0.10 m 路面抬到 0.48 m 桥面。
+            BoxRot(bridge, "Approach_East", -47.5f, 0.27f, z, 5f, 0.26f, road,
                 Quaternion.Euler(0f, 0f, 4.4f), shared.Asphalt);
-            BoxRot(bridge, "Approach_West", -82.5f, 0.27f, z, 5f, 0.26f, width,
+            BoxRot(bridge, "Approach_West", -82.5f, 0.27f, z, 5f, 0.26f, road,
                 Quaternion.Euler(0f, 0f, -4.4f), shared.Asphalt);
 
             Box(bridge, "Pier_East", -59f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
@@ -556,13 +680,18 @@ namespace FutureCommunity.EditorTools
             new StreetBand { AlongZ = true, Center = 0f, Width = 14f, From = -150f, To = 300f, Grade = 0 },
             new StreetBand { AlongZ = true, Center = 100f, Width = 6f, From = -150f, To = 100f, Grade = 2 },
             new StreetBand { AlongZ = true, Center = 154.5f, Width = 7f, From = -59.5f, To = 300f, Grade = 1 },
-            new StreetBand { AlongZ = false, Center = -54.5f, Width = 7f, From = -170f, To = 159f, Grade = 1 },
+            new StreetBand { AlongZ = false, Center = -54.5f, Width = 7f, From = -170f, To = -84.5f, Grade = 1 },
+            new StreetBand { AlongZ = false, Center = -54.5f, Width = 7f, From = -45.5f, To = 159f, Grade = 1 },
             new StreetBand { AlongZ = false, Center = 0f, Width = 6f, From = -84.5f, To = 159f, Grade = 2 },
             new StreetBand { AlongZ = false, Center = 100f, Width = 14f, From = -84.5f, To = 159f, Grade = 0 },
-            new StreetBand { AlongZ = false, Center = 294.5f, Width = 7f, From = -84.5f, To = 159f, Grade = 1 }
+            new StreetBand { AlongZ = false, Center = 294.5f, Width = 7f, From = -45.5f, To = 159f, Grade = 1 }
         };
 
-        /// <summary>道路断面：车行道外的绿化带 / 非机动车道 / 人行道宽度（按等级）。</summary>
+        /// <summary>
+        /// 道路断面：车行道外的绿化带 / 非机动车道 / 人行道宽度（按等级）。
+        /// 非机动车道只做在 14 m 主干路上（3 m 宽，画在车行道两侧）；
+        /// 7 m 次干路若也放 3 m 非机动车道，机动车道只剩 1 m，实际不可通行。
+        /// </summary>
         public static void GetSideSection(int grade, out float verge, out float bike, out float walk)
         {
             switch (grade)
@@ -571,7 +700,7 @@ namespace FutureCommunity.EditorTools
                     verge = 1.5f; bike = 3.0f; walk = 3.0f;
                     break;
                 case 1:
-                    verge = 1.5f; bike = 3.0f; walk = 3.0f;
+                    verge = 1.5f; bike = 0.0f; walk = 3.0f;
                     break;
                 default:
                     verge = 1.0f; bike = 0.0f; walk = 2.5f;
@@ -712,21 +841,21 @@ namespace FutureCommunity.EditorTools
             Transform furniture = new GameObject("StreetFurniture").transform;
             furniture.SetParent(parent, false);
 
-            // 主路两侧的长椅与垃圾桶，间距 50–60 m。
+            // 主路两侧的长椅与垃圾桶，间距 50–60 m；落在车行道上的直接跳过。
             float[] benchZ = { -44f, 10f, 70f, 128f };
             foreach (float z in benchZ)
             {
-                CommunityInfrastructureKit.Bench(furniture, 10.6f, z, 0.18f, 90f);
-                CommunityInfrastructureKit.Bin(furniture, 10.6f, z + 2.2f, 0.18f);
-                CommunityInfrastructureKit.Bench(furniture, -10.6f, z + 24f, 0.18f, 270f);
+                PlaceBench(furniture, 10.6f, z, 90f);
+                PlaceBin(furniture, 10.6f, z + 2.2f);
+                PlaceBench(furniture, -10.6f, z + 24f, 270f);
             }
 
             // 东西向主路南侧的长椅。
             float[] benchX = { -30f, 60f, 130f };
             foreach (float x in benchX)
             {
-                CommunityInfrastructureKit.Bench(furniture, x, 110.6f, 0.18f, 180f);
-                CommunityInfrastructureKit.Bin(furniture, x + 2.2f, 110.6f, 0.18f);
+                PlaceBench(furniture, x, 110.6f, 180f);
+                PlaceBin(furniture, x + 2.2f, 110.6f);
             }
 
             // 中心路口四角的人行护栏柱，界定转角空间。
@@ -742,6 +871,20 @@ namespace FutureCommunity.EditorTools
                     }
                 }
             }
+        }
+
+        private static void PlaceBench(Transform parent, float x, float z, float yaw)
+        {
+            if (IsOnCarriageway(new Vector3(x, 0f, z), 0.8f))
+                return;
+            CommunityInfrastructureKit.Bench(parent, x, z, 0.18f, yaw);
+        }
+
+        private static void PlaceBin(Transform parent, float x, float z)
+        {
+            if (IsOnCarriageway(new Vector3(x, 0f, z), 0.8f))
+                return;
+            CommunityInfrastructureKit.Bin(parent, x, z, 0.18f);
         }
 
         // ------------------------------------------------------------------
@@ -821,22 +964,30 @@ namespace FutureCommunity.EditorTools
             Transform signals = new GameObject("TrafficSignals").transform;
             signals.SetParent(parent, false);
 
-            // 八个主要路口：按相交道路宽度确定信号灯位置。
-            Place(signals, 0f, 0f, 9f, 4.5f, true);
-            Place(signals, 100f, 0f, 4.5f, 4.5f, true);
-            Place(signals, 0f, 100f, 9f, 9f, true);
-            Place(signals, 100f, 100f, 4.5f, 9f, true);
-            Place(signals, -45.5f, 0f, 4.5f, 4.5f, false);
-            Place(signals, -45.5f, 100f, 4.5f, 9f, false);
-            Place(signals, 154.5f, 0f, 6f, 4.5f, true);
-            Place(signals, 154.5f, 100f, 6f, 9f, true);
-        }
+            // 八个主要路口（需求 FR-10/FR-11），几何全部取自路口数据。
+            // 每条进口道一盏灯：灯杆设在来车方向右侧，没有进口道就不放灯。
+            float[][] major =
+            {
+                new[] { 0f, 0f },
+                new[] { 100f, 0f },
+                new[] { 0f, 100f },
+                new[] { 100f, 100f },
+                new[] { -45.5f, 0f },
+                new[] { -45.5f, 100f },
+                new[] { 154.5f, 0f },
+                new[] { 154.5f, 100f }
+            };
 
-        private static void Place(Transform parent, float x, float z, float halfX, float halfZ, bool fourWay)
-        {
-            CommunityInfrastructureKit.IntersectionSignals(
-                parent, x, z, halfX, halfZ,
-                true, true, true, fourWay);
+            foreach (float[] point in major)
+            {
+                if (!TryFindIntersection(point[0], point[1], out Intersection it))
+                    continue;
+
+                // NE 管北向（来自南）、NW 管西向（来自东）、SE 管东向（来自西）、SW 管南向（来自北）。
+                CommunityInfrastructureKit.IntersectionSignals(
+                    signals, it.X, it.Z, it.HalfX, it.HalfZ,
+                    it.South, it.East, it.West, it.North);
+            }
         }
 
         // ------------------------------------------------------------------
@@ -844,7 +995,8 @@ namespace FutureCommunity.EditorTools
         // ------------------------------------------------------------------
 
         /// <summary>
-        /// 斑马线：每个路口四个方向各一条，条纹方向与车流方向一致。
+        /// 斑马线：每条进口道一条，条纹方向与车流方向一致；
+        /// 没有进口道的一侧（T 字路口、断头）不画，避免斑马线落在绿地/广场上。
         /// </summary>
         private static void CreateCrosswalks(
             Transform parent,
@@ -853,45 +1005,45 @@ namespace FutureCommunity.EditorTools
             Transform marks = new GameObject("Crosswalks").transform;
             marks.SetParent(parent, false);
 
-            float[][] intersections =
-            {
-                new[] { 0f, 0f, 7f, 3f, 0f },
-                new[] { 100f, 0f, 3f, 3f, 0f },
-                new[] { 0f, 100f, 7f, 7f, 0f },
-                new[] { 100f, 100f, 3f, 7f, 1f },
-                new[] { -45.5f, 0f, 3f, 3f, 0f },
-                new[] { -45.5f, 100f, 3f, 7f, 0f },
-                new[] { 154.5f, 0f, 3.5f, 3f, 0f },
-                new[] { 154.5f, 100f, 3.5f, 7f, 0f }
-            };
-
             const float stripeWidth = 0.45f;
             const float stripeGap = 0.55f;
             const float stripeLength = 3.4f;
             const float offset = 2.2f;
 
-            foreach (float[] spec in intersections)
-            {
-                float cx = spec[0];
-                float cz = spec[1];
-                float hx = spec[2];
-                float hz = spec[3];
+            // 斑马线标高要高于路口铺装（顶面 0.155），否则会被盖住。
+            const float zebraY = 0.175f;
 
-                // 斑马线标高要高于路口右转车道铺装（顶面 0.155），否则会被盖住。
-                const float zebraY = 0.175f;
+            foreach (Intersection it in GetIntersections())
+            {
+                float cx = it.X;
+                float cz = it.Z;
+                float hx = it.HalfX;
+                float hz = it.HalfZ;
 
                 // 南北向车流的斑马线：条纹沿 Z 向，横向排布在 X 上。
-                for (float x = cx - hx + 0.5f; x <= cx + hx - 0.5f; x += stripeWidth + stripeGap)
+                if (it.North)
                 {
-                    Box(marks, "Zebra_N", x, zebraY, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
-                    Box(marks, "Zebra_S", x, zebraY, cz - hz - offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                    for (float x = cx - hx + 0.5f; x <= cx + hx - 0.5f; x += stripeWidth + stripeGap)
+                        Box(marks, "Zebra_N", x, zebraY, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                }
+
+                if (it.South)
+                {
+                    for (float x = cx - hx + 0.5f; x <= cx + hx - 0.5f; x += stripeWidth + stripeGap)
+                        Box(marks, "Zebra_S", x, zebraY, cz - hz - offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
                 }
 
                 // 东西向车流的斑马线：条纹沿 X 向，纵向排布在 Z 上。
-                for (float z = cz - hz + 0.5f; z <= cz + hz - 0.5f; z += stripeWidth + stripeGap)
+                if (it.East)
                 {
-                    Box(marks, "Zebra_E", cx + hx + offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
-                    Box(marks, "Zebra_W", cx - hx - offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
+                    for (float z = cz - hz + 0.5f; z <= cz + hz - 0.5f; z += stripeWidth + stripeGap)
+                        Box(marks, "Zebra_E", cx + hx + offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
+                }
+
+                if (it.West)
+                {
+                    for (float z = cz - hz + 0.5f; z <= cz + hz - 0.5f; z += stripeWidth + stripeGap)
+                        Box(marks, "Zebra_W", cx - hx - offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                 }
             }
         }

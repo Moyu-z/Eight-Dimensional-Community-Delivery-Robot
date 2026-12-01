@@ -33,11 +33,12 @@ namespace FutureCommunity.EditorTools
         private const float PromenadeWidth = 6f;
         private const float WestBankCenterX = -77f;
 
-        // 道路断面与 District_01 保持一致（主街 9m + 两侧 2.5m 人行道）。
-        private const float MainRoadWidth = 9f;
-        private const float SideRoadWidth = 8f;
+        // 道路断面与 CommunityRoadNetwork 保持一致：主街 14 m、横街 14 m、人行道 3 m。
+        // 这些常量决定灯杆、无人配送带、雨水花园到路缘的距离，必须跟随实际路宽。
+        private const float MainRoadWidth = 14f;
+        private const float SideRoadWidth = 14f;
         private const float RiversideRoadWidth = 6f;
-        private const float SidewalkWidth = 2.5f;
+        private const float SidewalkWidth = 3.0f;
         private const float MainHalf = MainRoadWidth * 0.5f;
         private const float SideHalf = SideRoadWidth * 0.5f;
         private const float SidewalkCenter = MainHalf + SidewalkWidth * 0.5f;
@@ -111,20 +112,9 @@ namespace FutureCommunity.EditorTools
             FutureCommunityBlockoutBuilder.MaterialSet shared,
             Materials materials)
         {
-            Transform roads = new GameObject("Roads").transform;
-            roads.SetParent(parent, false);
-
-            // 主街：与 District_01 南北向道路同轴，顶面 0.12m。
-            Box(roads, "Road_Main_NorthSouth", 0f, 0.06f, 0f, MainRoadWidth, 0.12f, DistrictSize, shared.Asphalt);
-
-            // 横街：东西贯通，顶面 0.10m，交叉口由主街压住避免共面。
-            Box(roads, "Road_Cross_EastWest", 0f, 0.05f, 0f, DistrictSize, 0.10f, SideRoadWidth, shared.Asphalt);
-
-            // 滨江慢行路：贴运河步道，供无人车与慢行分流，顶面 0.11m。
-            Box(roads, "Road_Riverside_Slow", RiversideRoadCenterX, 0.055f, 0f,
-                RiversideRoadWidth, 0.11f, DistrictSize, shared.Asphalt);
-
-            // 人行道与标线由 CommunityRoadNetwork 统一生成，这里不再重复铺设。
+            // 路面、人行道与标线全部由 CommunityRoadNetwork 统一生成。
+            // 原先这里的 9 m 主街 / 8 m 横街 / 6 m 滨江慢行路会压在新路网之上
+            // （顶面 0.10–0.12 m 高于新路 0.095 m），把车道线埋掉，故不再生成。
         }
 
         // ------------------------------------------------------------------
@@ -358,8 +348,8 @@ namespace FutureCommunity.EditorTools
             }
 
             // 雨水花园：横街北侧的下沉绿带。
-            Box(plaza, "RainGarden_West", -24f, 0.28f, 6.4f, 34f, 0.56f, 1.6f, materials.Green);
-            Box(plaza, "RainGarden_East", 34f, 0.28f, 6.4f, 26f, 0.56f, 1.6f, materials.Green);
+            Box(plaza, "RainGarden_West", -24f, 0.28f, 9.8f, 34f, 0.56f, 1.6f, materials.Green);
+            Box(plaza, "RainGarden_East", 34f, 0.28f, 9.8f, 26f, 0.56f, 1.6f, materials.Green);
         }
 
         private static void CreateBusStop(Transform parent, Materials materials)
@@ -395,39 +385,39 @@ namespace FutureCommunity.EditorTools
 
         private static void CreateDeliveryLane(Transform parent, Materials materials)
         {
-            // 无人配送带：沿横街南侧路缘，串联主街、广场与运河方向。
+            // 无人配送带：沿横街南侧人行道，串联主街、广场与运河方向。
             Transform lane = new GameObject("RobotDeliveryLane").transform;
             lane.SetParent(parent, false);
 
-            const float laneZ = -5.9f;
-            Box(lane, "DeliveryLane_Surface", 0.5f, 0.18f, laneZ, 88f, 0.03f, 1.8f, materials.LaneGlow);
+            const float laneZ = -9.7f;   // 横街南侧人行道中线（路缘 7 m + 绿化带 1.5 m）
+            Box(lane, "DeliveryLane_Surface", 0.5f, 0.215f, laneZ, 88f, 0.03f, 1.8f, materials.LaneGlow);
 
             for (float x = -40f; x <= 44f; x += 6f)
             {
-                Box(lane, "DeliveryLane_Tick", x, 0.196f, laneZ, 0.45f, 0.02f, 1.8f, materials.SteelDeck);
+                Box(lane, "DeliveryLane_Tick", x, 0.231f, laneZ, 0.45f, 0.02f, 1.8f, materials.SteelDeck);
             }
 
-            Box(lane, "DeliveryLane_Arrow_Start", 41f, 0.205f, laneZ, 1.6f, 0.02f, 0.3f, materials.Marking);
-            Box(lane, "DeliveryLane_Arrow_End", -39f, 0.205f, laneZ, 1.6f, 0.02f, 0.3f, materials.Marking);
+            Box(lane, "DeliveryLane_Arrow_Start", 41f, 0.24f, laneZ, 1.6f, 0.02f, 0.3f, materials.Marking);
+            Box(lane, "DeliveryLane_Arrow_End", -39f, 0.24f, laneZ, 1.6f, 0.02f, 0.3f, materials.Marking);
         }
 
         private static void CreateRobotDock(Transform parent, Materials materials)
         {
-            // 机器人驿站：无人配送车的停靠、换电与取件节点。
+            // 机器人驿站：无人配送车的停靠、换电与取件节点（放在人行道外侧，不压 14 m 车行道）。
             Transform dock = new GameObject("RobotDock").transform;
             dock.SetParent(parent, false);
 
-            Box(dock, "Dock_Platform", 10f, 0.2f, -7.5f, 5f, 0.4f, 3.6f, materials.Paving);
-            Box(dock, "Dock_Roof", 10f, 2.8f, -7.5f, 5.6f, 0.25f, 4.2f, materials.SteelDeck);
-            Box(dock, "Dock_SolarRoof", 10f, 2.98f, -7.5f, 5.2f, 0.06f, 3.8f, materials.Solar);
+            Box(dock, "Dock_Platform", 10f, 0.2f, -9.6f, 5f, 0.4f, 3.6f, materials.Paving);
+            Box(dock, "Dock_Roof", 10f, 2.8f, -9.6f, 5.6f, 0.25f, 4.2f, materials.SteelDeck);
+            Box(dock, "Dock_SolarRoof", 10f, 2.98f, -9.6f, 5.2f, 0.06f, 3.8f, materials.Solar);
 
             foreach (float dx in new[] { -2.2f, 2.2f })
             {
-                Box(dock, "Dock_Post_Front", 10f + dx, 1.4f, -8.8f, 0.18f, 2.8f, 0.18f, materials.SteelRed);
-                Box(dock, "Dock_Post_Back", 10f + dx, 1.4f, -6.2f, 0.18f, 2.8f, 0.18f, materials.SteelRed);
+                Box(dock, "Dock_Post_Front", 10f + dx, 1.4f, -10.9f, 0.18f, 2.8f, 0.18f, materials.SteelRed);
+                Box(dock, "Dock_Post_Back", 10f + dx, 1.4f, -8.3f, 0.18f, 2.8f, 0.18f, materials.SteelRed);
             }
 
-            Box(dock, "Dock_Sign", 10f, 2.2f, -9.4f, 3.2f, 0.9f, 0.18f, materials.Glow);
+            Box(dock, "Dock_Sign", 10f, 2.2f, -11.5f, 3.2f, 0.9f, 0.18f, materials.Glow);
             Box(dock, "Dock_ChargeBollard", 12.2f, 0.85f, -9.1f, 0.35f, 1.7f, 0.35f, materials.LightGray);
         }
 
@@ -472,9 +462,12 @@ namespace FutureCommunity.EditorTools
             Transform green = new GameObject("StreetGreen").transform;
             green.SetParent(parent, false);
 
-            // 滨水步道行道树。
+            // 滨水步道行道树（跳过横街主路范围，避免树长在车行道里）。
             for (float z = -44f; z <= 44f; z += 8f)
             {
+                if (Mathf.Abs(z) < 9f)
+                    continue;
+
                 Cyl(green, "Promenade_Tree", -52.4f, 1.6f, z, 2.6f, 3.2f, materials.GreenDark);
             }
 
