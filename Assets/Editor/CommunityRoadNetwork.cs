@@ -861,14 +861,10 @@ namespace FutureCommunity.EditorTools
                 float hz = spec[3];
 
                 // 南北向车流的斑马线：条纹沿 Z 向，横向排布在 X 上。
-                bool tJunction = spec[4] > 0.5f;
+                // T 字路口北侧没有进口道，但行人仍需过街，两侧斑马线都保留。
                 for (float x = cx - hx + 0.5f; x <= cx + hx - 0.5f; x += stripeWidth + stripeGap)
                 {
-                    // T 字路口北侧没有进口道，不画北侧斑马线。
-                    if (!tJunction)
-                    {
-                        Box(marks, "Zebra_N", x, 0.135f, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
-                    }
+                    Box(marks, "Zebra_N", x, 0.135f, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
                     Box(marks, "Zebra_S", x, 0.135f, cz - hz - offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
                 }
 
