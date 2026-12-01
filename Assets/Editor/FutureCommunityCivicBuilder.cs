@@ -176,7 +176,8 @@ namespace FutureCommunity.EditorTools
 
             // 体育中心围墙：北侧留 12 m 主入口，并在滨河西路穿过处再留 8 m 缺口（原围墙横跨车道）。
             float north = 44f;
-            CommunityInfrastructureKit.FenceLine(district.transform, -54f, -north, 54f, -north, 0.16f);
+            CommunityInfrastructureKit.FenceLine(district.transform, -54f, -north, 16.5f, -north, 0.16f);
+            CommunityInfrastructureKit.FenceLine(district.transform, 24.5f, -north, 54f, -north, 0.16f);
             CommunityInfrastructureKit.FenceLine(district.transform, -54f, north, -6f, north, 0.16f);
             CommunityInfrastructureKit.FenceLine(district.transform, 6f, north, 16.5f, north, 0.16f);
             CommunityInfrastructureKit.FenceLine(district.transform, 24.5f, north, 54f, north, 0.16f);
@@ -194,9 +195,9 @@ namespace FutureCommunity.EditorTools
 
             // 训练馆。
             CreateBlock(district.transform, "TrainingHall", 40f, 24f, 24f, 20f, 12f, materials, shared);
-            // 室外球场群。
-            Box(district.transform, "OutdoorCourt_A", 28f, 0.12f, -18f, 30f, 0.24f, 20f, materials.Court);
-            Box(district.transform, "OutdoorCourt_B", 28f, 0.12f, -42f, 30f, 0.24f, 18f, materials.Court);
+            // 室外球场群：整体放在滨河西路以东，避免压占车行道。
+            Box(district.transform, "OutdoorCourt_A", 40f, 0.12f, -12f, 20f, 0.24f, 18f, materials.Court);
+            Box(district.transform, "OutdoorCourt_B", 40f, 0.12f, -32f, 20f, 0.24f, 18f, materials.Court);
             // 健身广场与停车。
             Box(district.transform, "FitnessPlaza", -16f, 0.1f, -36f, 48f, 0.2f, 20f, shared.Plaza);
             Box(district.transform, "ParkingLot", -40f, 0.08f, 30f, 24f, 0.16f, 20f, materials.Concrete);

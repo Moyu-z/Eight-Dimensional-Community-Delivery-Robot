@@ -335,10 +335,10 @@ namespace FutureCommunity.EditorTools
             Transform plaza = new GameObject("CommunityPlaza").transform;
             plaza.SetParent(parent, false);
 
-            Box(plaza, "Plaza_Paving", 9.5f, 0.07f, -27f, 10f, 0.14f, 30f, shared.Plaza);
-            Cyl(plaza, "Plaza_Tree_01", 7f, 1.5f, -34f, 3f, 3f, materials.GreenDark);
+            Box(plaza, "Plaza_Paving", 14f, 0.07f, -27f, 10f, 0.14f, 30f, shared.Plaza);
+            Cyl(plaza, "Plaza_Tree_01", 14.5f, 1.5f, -34f, 3f, 3f, materials.GreenDark);
             Cyl(plaza, "Plaza_Tree_02", 12f, 1.5f, -21f, 3f, 3f, materials.GreenDark);
-            Box(plaza, "Plaza_Seat", 7.2f, 0.45f, -27f, 1.2f, 0.5f, 6f, materials.Wood);
+            Box(plaza, "Plaza_Seat", 12f, 0.45f, -27f, 1.2f, 0.5f, 6f, materials.Wood);
 
             // 运动场：社区运动中心，服务未来健康场景。
             Box(plaza, "SportsCourt_Surface", 32f, 0.08f, 42f, 22f, 0.16f, 12f, materials.Court);
@@ -390,10 +390,15 @@ namespace FutureCommunity.EditorTools
             lane.SetParent(parent, false);
 
             const float laneZ = -9.7f;   // 横街南侧人行道中线（路缘 7 m + 绿化带 1.5 m）
-            Box(lane, "DeliveryLane_Surface", 0.5f, 0.215f, laneZ, 88f, 0.03f, 1.8f, materials.LaneGlow);
+            // 无人配送带在 X=0 主路处断开，不再横穿 14 m 车行道。
+            Box(lane, "DeliveryLane_Surface", -27.5f, 0.215f, laneZ, 32f, 0.03f, 1.8f, materials.LaneGlow);
+            Box(lane, "DeliveryLane_Surface", 28f, 0.215f, laneZ, 33f, 0.03f, 1.8f, materials.LaneGlow);
 
             for (float x = -40f; x <= 44f; x += 6f)
             {
+                if (Mathf.Abs(x) < 12f)
+                    continue;
+
                 Box(lane, "DeliveryLane_Tick", x, 0.231f, laneZ, 0.45f, 0.02f, 1.8f, materials.SteelDeck);
             }
 

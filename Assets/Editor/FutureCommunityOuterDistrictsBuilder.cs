@@ -31,11 +31,10 @@ namespace FutureCommunity.EditorTools
 
             CreateGround(district.transform, shared.Ground, "Ground_200x90_District07", 200f, 90f);
 
-            // 东西向支路（世界 Z = -105），在主路/次路车行道边缘断开：
-            // 路口范围由干道本身承担，支路不再整条压在主干路上。
+            // 东西向支路（世界 Z = -105），东起滨河东路东缘，在主路/次路车行道边缘断开。
             float[][] roadSegments =
             {
-                new[] { -100f, -57f },
+                new[] { -92.5f, -57f },
                 new[] { -43f, 47f },
                 new[] { 53f, 100f }
             };
@@ -46,10 +45,11 @@ namespace FutureCommunity.EditorTools
                 Box(district.transform, "Road_EW", centre, 0.0475f, 0f, length, 0.095f, 7f, shared.Asphalt);
             }
 
-            // 人行道在主路/次路廊道处断开，避免 20 cm 高的人行道横穿车行道。
+            // 人行道在主路/次路廊道处断开，避免 20 cm 高的人行道横穿车行道；
+            // 西端从滨河东路东缘（世界 −39）起画，不再压滨河东路。
             float[][] walkSegments =
             {
-                new[] { -100f, -61.5f },
+                new[] { -89f, -61.5f },
                 new[] { -38.5f, 43.5f },
                 new[] { 56.5f, 100f }
             };
@@ -63,13 +63,13 @@ namespace FutureCommunity.EditorTools
 
             // 六栋住宅：三列 × 两排，避开 X=0 / X=100 两条主路。
             // 四个周边式街坊，替代原来的点式塔楼阵列。
-            CreateCourtyardBlock(district.transform, "SouthWest_S", -76.8f, -26f, 23f, 39f, 28f, materials);
-            CreateCourtyardBlock(district.transform, "SouthWest_N", -76.8f, 17f, 23f, 39f, 30f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast_S", 75f, -26f, 29f, 39f, 26f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast_N", 75f, 17f, 29f, 39f, 32f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest_S", -76.8f, -25.5f, 23f, 39f, 28f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest_N", -76.8f, 24f, 23f, 39f, 30f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast_S", 75f, -25.5f, 29f, 39f, 26f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast_N", 75f, 24f, 29f, 39f, 32f, materials);
 
             // 组团级配套。
-            Box(district.transform, "Playground", -60f, 0.12f, -38f, 30f, 0.24f, 8f, materials.Court);
+            Box(district.transform, "Playground", -78f, 0.12f, -38f, 30f, 0.24f, 8f, materials.Court);
 
             CreateStreetTrees(district.transform, materials);
             CreateSouthInfrastructure(district.transform);
@@ -143,7 +143,11 @@ namespace FutureCommunity.EditorTools
 
             for (int i = 0; i < 4; i++)
             {
-                CommunityInfrastructureKit.Bench(infra, -70f + i * 8f, 36f, 0.2f, 180f);
+                float x = -70f + i * 8f;
+                if (CommunityRoadNetwork.IsOnCarriageway(parent.TransformPoint(new Vector3(x, 0f, 36f)), 1.2f))
+                    continue;
+
+                CommunityInfrastructureKit.Bench(infra, x, 36f, 0.2f, 180f);
             }
         }
 

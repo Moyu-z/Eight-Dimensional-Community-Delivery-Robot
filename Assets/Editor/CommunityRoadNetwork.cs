@@ -1088,13 +1088,14 @@ namespace FutureCommunity.EditorTools
                 }
 
                 // 东西向车流的斑马线：条纹沿 X 向，纵向排布在 Z 上。
-                if (it.East)
+                // 桥头两侧的斑马线会落在桥面下，不可用，直接跳过。
+                if (it.East && !UnderBridgeDeck(cx + hx + offset, cz))
                 {
                     for (float z = cz - hz + 0.5f; z <= cz + hz - 0.5f; z += stripeWidth + stripeGap)
                         Box(marks, "Zebra_E", cx + hx + offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                 }
 
-                if (it.West)
+                if (it.West && !UnderBridgeDeck(cx - hx - offset, cz))
                 {
                     for (float z = cz - hz + 0.5f; z <= cz + hz - 0.5f; z += stripeWidth + stripeGap)
                         Box(marks, "Zebra_W", cx - hx - offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
@@ -1128,6 +1129,17 @@ namespace FutureCommunity.EditorTools
                     Box(marks, "Zebra_W", cx - hx - offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                 }
             }
+        }
+
+        /// <summary>
+        /// 判断某个横坐标/纵坐标是否落在跨河桥面投影内（桥面 0.66 m，会把下面的斑马线盖住）。
+        /// </summary>
+        private static bool UnderBridgeDeck(float x, float z)
+        {
+            if (x < -80f || x > -50f)
+                return false;
+
+            return Mathf.Abs(z) < 14f || Mathf.Abs(z - 100f) < 14f;
         }
 
         private static Material _water;

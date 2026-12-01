@@ -191,14 +191,14 @@ namespace FutureCommunity.EditorTools
                 Box(plaza, "Landing_Sign", 27f, 2.2f, z, 0.25f, 2.2f, 3.6f, materials.WarmGlow);
             }
 
-            // 码头：西岸亲水节点。
+            // 码头：西岸亲水节点，整体放在滨河西路以东的运河岸线上。
             Transform pier = new GameObject("CanalPier_WestBank").transform;
             pier.SetParent(parent, false);
-            Box(pier, "PierDeck", 41f, 0.3f, 72f, 8f, 0.6f, 10f, materials.Wood);
+            Box(pier, "PierDeck", 48f, 0.3f, 72f, 8f, 0.6f, 10f, materials.Wood);
             for (int i = 0; i < 3; i++)
             {
                 float y = 0.4f - i * 0.12f;
-                Box(pier, "PierStep_" + i, 45.4f + i * 0.6f, y * 0.5f, 72f, 0.6f, y, 7f, materials.Stone);
+                Box(pier, "PierStep_" + i, 52.4f + i * 0.6f, y * 0.5f, 72f, 0.6f, y, 7f, materials.Stone);
             }
         }
 
