@@ -66,7 +66,16 @@ namespace FutureCommunity.EditorTools
             Lab(q, m, "Lab_A", 80f, 32f, 16f, 24f, 24f, PlinthHeight + 10f);
 
             Bridge(q, m, "Bridge_AB", 43f, 51f, 26f, 36f, 40f);
-            TreeRow(q, m, 20f, 19f, 19f, 84f);
+
+            // 北侧补满：会议 / 孵化楼，与 D04 社区礼堂之间留 1 m 缝
+            Plinth(q, m, 71.5f, 72f, 43f, 20f);
+            Box(q, "Conference_Body", 71f, PlinthHeight + 8f, 72f, 38f, 16f, 16f, m.Podium);
+            Box(q, "Conference_Glass", 71f, PlinthHeight + 8f, 63.8f, 34f, 12f, 0.4f, m.Glass);
+            Box(q, "Conference_Roof", 71f, PlinthHeight + 16.4f, 72f, 40f, 0.9f, 18f, m.Mullion);
+            Box(q, "Conference_Glow", 71f, PlinthHeight + 17f, 72f, 30f, 0.35f, 0.6f, m.Glow);
+            Box(q, "Conference_RoofGarden", 71f, PlinthHeight + 17f, 76f, 34f, 0.6f, 5f, m.Green);
+
+            TreeRow(q, m, 18f, 90f, 59f, 59f);
         }
 
         private static void BuildNorthEast(Transform parent, Materials m)
@@ -81,6 +90,11 @@ namespace FutureCommunity.EditorTools
             Tower(q, m, "Tower_C", 126f, 30f, 24f, 24f, 92f, PlinthHeight + 10f);
             Tower(q, m, "Tower_D", 126f, 64f, 20f, 20f, 70f, PlinthHeight + 10f);
             Bridge(q, m, "Bridge_CD", 120f, 132f, 42f, 54f, 45f);
+
+            // 裙房北端补一栋低层研发附楼
+            Box(q, "Annex_NE", 126f, PlinthHeight + 15f, 77f, 22f, 10f, 6f, m.Podium);
+            Box(q, "Annex_NE_Glass", 126f, PlinthHeight + 15f, 74.2f, 18f, 7f, 0.4f, m.Glass);
+
             TreeRow(q, m, 110f, 141f, -40f, 40f);
         }
 
@@ -89,34 +103,44 @@ namespace FutureCommunity.EditorTools
             Transform q = Group(parent, "Quadrant_SW");
 
             Plinth(q, m, 54f, -27f, 78f, 38f);
-            Box(q, "Podium_S", 54f, PlinthHeight + 4f, -27f, 70f, 8f, 30f, m.Podium);
-            Box(q, "Podium_S_RoofGarden", 54f, PlinthHeight + 8.4f, -27f, 66f, 0.8f, 26f, m.Green);
 
-            // 配送中心：北侧 4 个装卸口，面向园区内部服务通道。
+            // 配送中心：独立落在基座西侧，不与裙房体量相交。
             Transform hub = Group(q, "DeliveryHub");
-            Box(hub, "Hub_Hall", 29f, PlinthHeight + 4.5f, -34f, 28f, 9f, 16f, m.White);
-            Box(hub, "Hub_Roof", 29f, PlinthHeight + 9.3f, -34f, 30f, 0.6f, 18f, m.Mullion);
-            Box(hub, "Hub_Canopy", 29f, PlinthHeight + 5.6f, -25.4f, 26f, 0.4f, 4.2f, m.Dark);
+            Box(hub, "Hub_Hall", 30f, PlinthHeight + 4.5f, -36f, 30f, 9f, 16f, m.White);
+            Box(hub, "Hub_Roof", 30f, PlinthHeight + 9.3f, -36f, 32f, 0.6f, 18f, m.Mullion);
+            Box(hub, "Hub_Canopy", 30f, PlinthHeight + 5.6f, -27.4f, 28f, 0.4f, 4.2f, m.Dark);
             for (int i = 0; i < 4; i++)
             {
-                Box(hub, "Dock_" + i, 19f + i * 6.6f, PlinthHeight + 2.2f, -25.8f, 4.4f, 4.4f, 0.4f, m.Dark);
+                Box(hub, "Dock_" + i, 19.4f + i * 6.8f, PlinthHeight + 2.2f, -27.8f, 4.6f, 4.4f, 0.4f, m.Dark);
             }
 
             for (int i = 0; i < 3; i++)
             {
-                Box(hub, "Van_" + i, 18.5f + i * 6.4f, PlinthHeight + 1.1f, -22f, 5.2f, 2.2f, 2.2f, m.White);
-                Box(hub, "Van_Wheel_" + i, 18.5f + i * 6.4f, PlinthHeight + 0.45f, -22f, 5.4f, 0.9f, 2.0f, m.Dark);
+                Box(hub, "Van_" + i, 19f + i * 6.6f, PlinthHeight + 1.1f, -23.6f, 5.2f, 2.2f, 2.2f, m.White);
+                Box(hub, "Van_Wheel_" + i, 19f + i * 6.6f, PlinthHeight + 0.45f, -23.6f, 5.4f, 0.9f, 2.0f, m.Dark);
             }
 
-            // 数据中心
-            Box(q, "DataHall", 64f, PlinthHeight + 16f, -27f, 22f, 32f, 22f, m.Dark);
+            // 东侧裙房 + 数据中心
+            Box(q, "Podium_S", 68f, PlinthHeight + 4f, -27f, 42f, 8f, 30f, m.Podium);
+            Box(q, "Podium_S_RoofGarden", 68f, PlinthHeight + 8.4f, -27f, 38f, 0.8f, 26f, m.Green);
+
+            Box(q, "DataHall", 66f, PlinthHeight + 16f, -28f, 20f, 32f, 20f, m.Dark);
             for (int i = 0; i < 4; i++)
             {
-                Box(q, "DataHall_Band_" + i, 64f, PlinthHeight + 8f + i * 7f, -27f, 22.4f, 0.5f, 22.4f, m.Mullion);
+                Box(q, "DataHall_Band_" + i, 66f, PlinthHeight + 8f + i * 7f, -28f, 20.4f, 0.5f, 20.4f, m.Mullion);
             }
-            Box(q, "DataHall_Crown", 64f, PlinthHeight + 32.6f, -27f, 10f, 1.0f, 10f, m.Glow);
+            Box(q, "DataHall_Crown", 66f, PlinthHeight + 32.6f, -28f, 9f, 1.0f, 9f, m.Glow);
 
-            Box(q, "ServiceYard", 84f, PlinthHeight + 0.1f, -30f, 12f, 0.2f, 20f, m.Asphalt);
+            // 裙房顶的研发附楼
+            Box(q, "Annex_SW", 82f, PlinthHeight + 14f, -16f, 12f, 12f, 8f, m.Podium);
+            Box(q, "Annex_SW_Glass", 82f, PlinthHeight + 14f, -20.2f, 9f, 8f, 0.4f, m.Glass);
+
+            TreeRow(q, m, 20f, 88f, -46.5f, -46.5f);
+
+            // 东南角补一栋小体量研发楼
+            Box(q, "Annex_SW", 84f, PlinthHeight + 6f, -14f, 14f, 12f, 8f, m.Podium);
+            Box(q, "Annex_SW_Glass", 84f, PlinthHeight + 6f, -17.8f, 10f, 8f, 0.4f, m.Glass);
+
             TreeRow(q, m, 20f, 88f, -46.5f, -46.5f);
         }
 
@@ -130,17 +154,18 @@ namespace FutureCommunity.EditorTools
             Box(q, "Podium_E_RoofGarden", 126.5f, PlinthHeight + 10.4f, -27f, 27f, 0.8f, 26f, m.Green);
 
             Tower(q, m, "Tower_E", 126f, -26f, 24f, 24f, 76f, PlinthHeight + 10f);
+
+            // 基座南端补一栋低层孵化附楼（放在裙房外的基座条带上）
+            Box(q, "Annex_SE", 126f, PlinthHeight + 5f, -44f, 24f, 10f, 3.6f, m.Podium);
+            Box(q, "Annex_SE_Glass", 126f, PlinthHeight + 5f, -45.9f, 20f, 7f, 0.3f, m.Glass);
+
             TreeRow(q, m, 110f, 141f, -44f, -44f);
         }
 
-        /// <summary>路口四角的小广场，强调 (100,0) 十字路口的园区门户。</summary>
+        /// <summary>路口两侧的园区门户标识（不铺广场，避免与抬高基座重叠）。</summary>
         private static void BuildCrossroadsPlaza(Transform parent, Materials m)
         {
-            Transform q = Group(parent, "CrossroadsPlaza");
-            Box(q, "Plaza_SW", 88f, 0.12f, 10f, 10f, 0.2f, 8f, m.Plaza);
-            Box(q, "Plaza_SE", 110f, 0.12f, 10f, 10f, 0.2f, 8f, m.Plaza);
-            Box(q, "Plaza_NW", 88f, 0.12f, -10f, 10f, 0.2f, 8f, m.Plaza);
-            Box(q, "Plaza_NE", 110f, 0.12f, -10f, 10f, 0.2f, 8f, m.Plaza);
+            Transform q = Group(parent, "ParkGateway");
             Box(q, "ParkSign_A", 24f, 3.4f, 8.5f, 12f, 5f, 0.6f, m.Glow);
             Box(q, "ParkSign_B", 132f, 3.4f, -8.5f, 12f, 5f, 0.6f, m.Glow);
         }
@@ -189,10 +214,14 @@ namespace FutureCommunity.EditorTools
             // 不透明核心筒：即使玻璃有反射也看不到空腔
             Box(t, "Core", x, baseY + h * 0.5f, z, w * 0.42f, h + 0.4f, d * 0.42f, m.Dark);
 
-            // 横向幕墙分格，形成"层线"而非整块黑玻璃
+            // 横向幕墙分格：四面各一段、端头留 0.9 m，避开四角竖翼（不再整圈穿插）
+            const float inset = 0.9f;
             for (float y = baseY + 3.6f; y < baseY + h - 1f; y += 3.6f)
             {
-                Box(t, "Mullion", x, y, z, w + 0.25f, 0.22f, d + 0.25f, m.Mullion);
+                Box(t, "Mullion_F", x, y, z + d * 0.5f, w - inset * 2f, 0.22f, 0.26f, m.Mullion);
+                Box(t, "Mullion_B", x, y, z - d * 0.5f, w - inset * 2f, 0.22f, 0.26f, m.Mullion);
+                Box(t, "Mullion_L", x - w * 0.5f, y, z, 0.26f, 0.22f, d - inset * 2f, m.Mullion);
+                Box(t, "Mullion_R", x + w * 0.5f, y, z, 0.26f, 0.22f, d - inset * 2f, m.Mullion);
             }
 
             // 四角竖向装饰翼，强化"科技感"的竖向线条

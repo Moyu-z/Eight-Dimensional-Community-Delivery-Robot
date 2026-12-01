@@ -134,8 +134,26 @@ namespace FutureCommunity.EditorTools
             Box(root, "Arm", side * 3.00f, 6.35f, 0f, 6.00f, 0.16f, 0.16f, _pole);
             Box(root, "ArmBrace", side * 0.75f, 5.95f, 0f, 1.50f, 0.10f, 0.10f, _pole);
 
-            // 国标横排三灯：灯壳横向布置，红、黄、绿自左向右，灯面朝 -Z。
-            float headX = side * 5.90f;
+            // 两块方向指示灯头：外侧直行（↑）、内侧左转（←），灯面均朝 -Z。
+            SignalHead(root, side * 5.90f, side, true);
+            SignalHead(root, side * 3.55f, side, false);
+
+            // 人行横道信号灯：竖向两灯 + 倒计时屏，装在立柱 2.7 m 处。
+            Box(root, "PedHousing", 0f, 2.70f, -0.28f, 0.38f, 1.00f, 0.24f, _signalHousing);
+            Disc(root, "PedRed", 0f, 3.04f, -0.41f, 0.26f, 0.04f, _signalRed);
+            Disc(root, "PedGreen", 0f, 2.46f, -0.41f, 0.26f, 0.04f, _signalGreen);
+            Box(root, "PedCountdown", 0f, 2.74f, -0.43f, 0.26f, 0.24f, 0.03f, _screenGlow);
+
+            return root.gameObject;
+        }
+
+        /// <summary>
+        /// 方向指示灯头：横排三灯（红/黄/绿），灯面上叠加深色箭头——
+        /// 直行头为"↑"（竖条 + 顶部横条），左转头为"←"（横条 + 左端竖条），
+        /// 让驾驶人在远处也能区分"直行"与"转向"。
+        /// </summary>
+        private static void SignalHead(Transform root, float headX, float side, bool through)
+        {
             Box(root, "Housing", headX, 5.45f, 0f, 1.32f, 0.44f, 0.34f, _signalHousing);
             // 吊架：从悬臂下缘一直连到灯壳顶部，避免灯头看起来悬空。
             Box(root, "Hanger", headX, 5.95f, 0f, 0.16f, 0.75f, 0.16f, _metal);
@@ -148,15 +166,34 @@ namespace FutureCommunity.EditorTools
                 Disc(root, "Lens_" + i, lensX, 5.45f, -0.19f, 0.28f, 0.05f, lensMat[i]);
                 // 每个灯位的遮光罩（向灯面上方挑出）。
                 Box(root, "Visor_" + i, lensX, 5.66f, -0.29f, 0.34f, 0.05f, 0.20f, _signalHousing);
+
+                if (through)
+                {
+                    // 直行 ↑
+                    Box(root, "Arrow_Shaft", lensX, 5.43f, -0.228f, 0.05f, 0.20f, 0.02f, _signalHousing);
+                    Box(root, "Arrow_Head", lensX, 5.525f, -0.228f, 0.16f, 0.05f, 0.02f, _signalHousing);
+                }
+                else
+                {
+                    // 左转 ←
+                    Box(root, "Arrow_Shaft", lensX + 0.02f, 5.44f, -0.228f, 0.18f, 0.05f, 0.02f, _signalHousing);
+                    Box(root, "Arrow_Head", lensX - 0.07f, 5.48f, -0.228f, 0.05f, 0.13f, 0.02f, _signalHousing);
+                }
             }
 
-            // 人行横道信号灯：竖向两灯 + 倒计时屏，装在立柱 2.7 m 处。
-            Box(root, "PedHousing", 0f, 2.70f, -0.28f, 0.38f, 1.00f, 0.24f, _signalHousing);
-            Disc(root, "PedRed", 0f, 3.04f, -0.41f, 0.26f, 0.04f, _signalRed);
-            Disc(root, "PedGreen", 0f, 2.46f, -0.41f, 0.26f, 0.04f, _signalGreen);
-            Box(root, "PedCountdown", 0f, 2.74f, -0.43f, 0.26f, 0.24f, 0.03f, _screenGlow);
-
-            return root.gameObject;
+            // 灯头上方的发光方向牌：白底 + 深色箭头，远看就能分辨直行/左转。
+            Box(root, "DirectionPlate", headX, 6.04f, -0.02f, 1.00f, 0.34f, 0.08f, _signalHousing);
+            Box(root, "DirectionFace", headX, 6.04f, -0.07f, 0.90f, 0.26f, 0.02f, _lampGlow);
+            if (through)
+            {
+                Box(root, "PlateArrow_Shaft", headX, 6.00f, -0.09f, 0.06f, 0.16f, 0.02f, _signalHousing);
+                Box(root, "PlateArrow_Head", headX, 6.09f, -0.09f, 0.18f, 0.05f, 0.02f, _signalHousing);
+            }
+            else
+            {
+                Box(root, "PlateArrow_Shaft", headX + 0.02f, 6.04f, -0.09f, 0.18f, 0.06f, 0.02f, _signalHousing);
+                Box(root, "PlateArrow_Head", headX - 0.08f, 6.08f, -0.09f, 0.06f, 0.14f, 0.02f, _signalHousing);
+            }
         }
 
         /// <summary>朝向 -Z 的圆形灯面。</summary>
