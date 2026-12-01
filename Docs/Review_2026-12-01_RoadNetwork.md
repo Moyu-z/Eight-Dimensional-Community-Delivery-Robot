@@ -84,10 +84,11 @@
 | # | 修改 | 位置 |
 |---|---|---|
 | 1 | 桥头广场缩到 10.2 m 宽并西移到滨河西路以西（X −98.7…−88.5），铺装与花池不再压车行道/斑马线 | `FutureCommunityDistrict06Builder.CreateLandingPlazas` |
-| 2 | D07 与主路 (0,−105)、次路 (100,−105) 两个路口补横穿主路的斑马线，放在路口正中、落在中央护栏断口内 | `CommunityRoadNetwork.CreateCrosswalks` |
-| 3 | 体育中心北围墙在滨河西路处留 8 m 缺口（世界 −88.5…−80.5），不再横跨车道 | `FutureCommunityCivicBuilder.BuildSportsCenter` |
+| 2 | D07 支路在主路/次路车行道边缘断开（X −7 / 97 / 103），路口交给干道本身 | `FutureCommunityOuterDistrictsBuilder.BuildSouthResidential` |
+| 3 | D07 两个路口各补 2 条标准位置斑马线；中央护栏断口加宽到覆盖斑马线，护栏不再穿过斑马线；支路中心虚线在路口断开 | `CommunityRoadNetwork.CreateCrosswalks` / `RoadSpans` / `NearCrossing` |
+| 4 | 体育中心北围墙在滨河西路处留 8 m 缺口（世界 −88.5…−80.5），不再横跨车道 | `FutureCommunityCivicBuilder.BuildSportsCenter` |
 
-**结果**：斑马线被花池/护栏切断 2 处 → 0；D07 路口无斑马线 → 2 条；围墙横跨车道 1 处 → 0。
+**结果**：斑马线被花池/护栏切断 2 处 → 0；D07 路口无斑马线 → 每口 2 条；支路整条压主干路 → 只在路口断开。
 
 ---
 

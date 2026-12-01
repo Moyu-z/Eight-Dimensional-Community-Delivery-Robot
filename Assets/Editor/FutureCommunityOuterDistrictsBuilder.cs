@@ -31,8 +31,21 @@ namespace FutureCommunity.EditorTools
 
             CreateGround(district.transform, shared.Ground, "Ground_200x90_District07", 200f, 90f);
 
-            // 东西向支路（世界 Z = -105），把组团切成南北两排。
-            Box(district.transform, "Road_EW", 0f, 0.06f, 0f, 200f, 0.12f, 7f, shared.Asphalt);
+            // 东西向支路（世界 Z = -105），在主路/次路车行道边缘断开：
+            // 路口范围由干道本身承担，支路不再整条压在主干路上。
+            float[][] roadSegments =
+            {
+                new[] { -100f, -57f },
+                new[] { -43f, 47f },
+                new[] { 53f, 100f }
+            };
+            foreach (float[] segment in roadSegments)
+            {
+                float length = segment[1] - segment[0];
+                float centre = (segment[0] + segment[1]) * 0.5f;
+                Box(district.transform, "Road_EW", centre, 0.0475f, 0f, length, 0.095f, 7f, shared.Asphalt);
+            }
+
             // 人行道在主路/次路廊道处断开，避免 20 cm 高的人行道横穿车行道。
             float[][] walkSegments =
             {

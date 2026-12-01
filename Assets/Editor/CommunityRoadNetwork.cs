@@ -507,7 +507,10 @@ namespace FutureCommunity.EditorTools
                         continue;
                 }
 
-                cuts.Add(new[] { opening.Center, opening.HalfWidth + 0.5f });
+                // 中央分隔带的断口要覆盖两侧斑马线（半宽 + 斑马线偏移 + 斑马线深度），
+                // 否则护栏会从斑马线中间穿过去。
+                float cutHalf = side == 0 ? opening.HalfWidth + 4.1f : opening.HalfWidth + 0.5f;
+                cuts.Add(new[] { opening.Center, cutHalf });
             }
 
             cuts.Sort((a, b) => a[0].CompareTo(b[0]));
@@ -589,6 +592,16 @@ namespace FutureCommunity.EditorTools
 
                 float half = band.Width * 0.5f + 4.6f; // 车行道半宽 + 人行道
                 if (Mathf.Abs(value - band.Center) < half)
+                    return true;
+            }
+
+            // 分区自建道路也要切断中心虚线，否则虚线会穿过 D07 支路路口。
+            foreach (SidewalkOpening opening in Openings)
+            {
+                if (opening.AlongZ == alongZ)
+                    continue;
+
+                if (Mathf.Abs(value - opening.Center) < opening.HalfWidth + 4.6f)
                     return true;
             }
 
@@ -1088,23 +1101,24 @@ namespace FutureCommunity.EditorTools
                 }
             }
 
-            // D07 支路与主路/次路的路口不在 Bands 里，单独补横穿主路的斑马线。
-            // 斑马线放在路口正中（支路路缘范围内），这样中央护栏的断口正好覆盖它，
-            // 不会出现"斑马线被护栏劈成两半"的情况。
+            // D07 支路与主路/次路的路口不在 Bands 里，单独补标准位置的两条斑马线：
+            // 分别在支路两侧、横穿主路，正好落在中央护栏加宽后的断口里。
             float[][] districtJunctions =
             {
-                new[] { 0f, -105f, 7f },
-                new[] { 100f, -105f, 3f }
+                new[] { 0f, -105f, 7f, 3.5f },
+                new[] { 100f, -105f, 3f, 3.5f }
             };
             foreach (float[] junction in districtJunctions)
             {
                 float cx = junction[0];
                 float cz = junction[1];
                 float hx = junction[2];
+                float hz = junction[3];
 
                 for (float x = cx - hx + 0.5f; x <= cx + hx - 0.5f; x += stripeWidth + stripeGap)
                 {
-                    Box(marks, "Zebra_District", x, zebraY, cz, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                    Box(marks, "Zebra_N", x, zebraY, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                    Box(marks, "Zebra_S", x, zebraY, cz - hz - offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
                 }
             }
         }
