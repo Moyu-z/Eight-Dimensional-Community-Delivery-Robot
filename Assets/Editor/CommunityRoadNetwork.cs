@@ -666,6 +666,24 @@ namespace FutureCommunity.EditorTools
         /// </summary>
         public static bool CanPlantTree(Vector3 point)
         {
+            // 路口及斑马线范围内不种树。
+            foreach (StreetBand vertical in Bands)
+            {
+                if (!vertical.AlongZ)
+                    continue;
+
+                foreach (StreetBand horizontal in Bands)
+                {
+                    if (horizontal.AlongZ)
+                        continue;
+
+                    bool inX = Mathf.Abs(point.x - vertical.Center) < vertical.Width * 0.5f + 7f;
+                    bool inZ = Mathf.Abs(point.z - horizontal.Center) < horizontal.Width * 0.5f + 7f;
+                    if (inX && inZ)
+                        return false;
+                }
+            }
+
             foreach (StreetBand band in Bands)
             {
                 float hw = band.Width * 0.5f;
@@ -860,19 +878,22 @@ namespace FutureCommunity.EditorTools
                 float hx = spec[2];
                 float hz = spec[3];
 
+                // 斑马线标高要高于路口右转车道铺装（顶面 0.155），否则会被盖住。
+                const float zebraY = 0.175f;
+
                 // 南北向车流的斑马线：条纹沿 Z 向，横向排布在 X 上。
                 // T 字路口北侧没有进口道，但行人仍需过街，两侧斑马线都保留。
                 for (float x = cx - hx + 0.5f; x <= cx + hx - 0.5f; x += stripeWidth + stripeGap)
                 {
-                    Box(marks, "Zebra_N", x, 0.135f, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
-                    Box(marks, "Zebra_S", x, 0.135f, cz - hz - offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                    Box(marks, "Zebra_N", x, zebraY, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                    Box(marks, "Zebra_S", x, zebraY, cz - hz - offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
                 }
 
                 // 东西向车流的斑马线：条纹沿 X 向，纵向排布在 Z 上。
                 for (float z = cz - hz + 0.5f; z <= cz + hz - 0.5f; z += stripeWidth + stripeGap)
                 {
-                    Box(marks, "Zebra_E", cx + hx + offset, 0.135f, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
-                    Box(marks, "Zebra_W", cx - hx - offset, 0.135f, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
+                    Box(marks, "Zebra_E", cx + hx + offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
+                    Box(marks, "Zebra_W", cx - hx - offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                 }
             }
         }
