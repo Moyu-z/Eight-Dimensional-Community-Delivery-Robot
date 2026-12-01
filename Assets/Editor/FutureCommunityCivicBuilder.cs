@@ -29,10 +29,21 @@ namespace FutureCommunity.EditorTools
             Materials materials = CreateMaterials();
 
             CreateGround(district.transform, shared.Ground, "Ground_140x170_District09", 140f, 170f);
-            CreateAccessRoad(district.transform, shared, 0f, -75f, 140f, 8f, true);
+            // 校门路向西接到东环路（X=158），从西侧围墙的车行门进入校园。
+            CreateAccessRoad(district.transform, shared, -1f, -75f, 142f, 8f, true);
 
-            // 校园围墙：南侧留 24 m 校门。
-            CommunityInfrastructureKit.FenceRect(district.transform, 0f, 0f, 138f, 168f, 0.16f, true, 24f);
+            // 校园围墙：南侧 24 m 人行校门，西侧 8 m 车行门（对应校门路）。
+            // 西侧退到 X = 163（本地 −67），给东环路东侧人行道让出净宽。
+            float gateHalf = 12f;
+            CommunityInfrastructureKit.FenceLine(district.transform, -67f, -84f, -gateHalf, -84f, 0.16f);
+            CommunityInfrastructureKit.FenceLine(district.transform, gateHalf, -84f, 69f, -84f, 0.16f);
+            CommunityInfrastructureKit.GatePosts(district.transform, -gateHalf, -84f, gateHalf, -84f, 0.16f);
+            CommunityInfrastructureKit.FenceLine(district.transform, -67f, 84f, 69f, 84f, 0.16f);
+            CommunityInfrastructureKit.FenceLine(district.transform, 69f, -84f, 69f, 84f, 0.16f);
+            // 西侧：在 z = -79…-71（校门路范围内）留 8 m 车行门。
+            CommunityInfrastructureKit.FenceLine(district.transform, -67f, -84f, -67f, -79f, 0.16f);
+            CommunityInfrastructureKit.FenceLine(district.transform, -67f, -71f, -67f, 84f, 0.16f);
+            CommunityInfrastructureKit.GatePosts(district.transform, -67f, -79f, -67f, -71f, 0.16f);
 
             // 教学区：两栋教学楼呈 L 形围合入口广场。
             CreateBlock(district.transform, "TeachingBuilding_A", -14f, 26f, 62f, 16f, 16f, materials, shared);
@@ -160,10 +171,11 @@ namespace FutureCommunity.EditorTools
             Materials materials = CreateMaterials();
 
             CreateGround(district.transform, shared.Ground, "Ground_110x90_District10", 110f, 90f);
-            CreateAccessRoad(district.transform, shared, 0f, 49f, 110f, 9f, false);
+            // 接入路只做到北门外的南环路，不再向北穿过 D06 街区与体育馆。
+            CreateAccessRoad(district.transform, shared, 0f, 43.5f, 7f, 9f, false);
 
-            // 体育中心围墙：北侧留 24 m 主入口。
-            CommunityInfrastructureKit.FenceRect(district.transform, 0f, 0f, 108f, 88f, 0.16f, false, 0f, true);
+            // 体育中心围墙：北侧留 12 m 主入口（原来 0 m，等于没有开门）。
+            CommunityInfrastructureKit.FenceRect(district.transform, 0f, 0f, 108f, 88f, 0.16f, false, 12f, true);
 
             // 主体育馆：大跨度方盒 + 弧形（三段折面）屋面 + 入口雨棚。
             GameObject arena = CreateBlock(district.transform, "IndoorArena", -16f, 12f, 56f, 40f, 22f, materials, shared);

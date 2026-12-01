@@ -51,14 +51,31 @@
 | 7 | 7 m 次干路取消 3 m 非机动车道（原来只剩 1 m 机动车道）；14 m 主路取消多余车道虚线 | `GetSideSection` / `CreateRoad` |
 | 8 | D04 无人配送带、机器人驿站、雨水花园、滨水行道树、长椅移出 14 m 车行道 | `FutureCommunityDistrict04Builder`、`CreateStreetFurniture` |
 
-**仍待处理（下一轮）**
+**仍然待处理（需设计决策）**
 
-1. D03 医院内环穿门诊/急诊/后勤 6 处；D08 校园街穿 2 栋研发楼；D10 接入路穿体育馆（北门 `gateWidth=0` 等于没开门）。
-2. D07 支路两侧人行道仍横穿 X=0 / X=100 主路。
-3. D06 / D08 / D09 三条外围道路仍差 2–2.5 m 未接上主路网。
-4. 医院院区 131×170 m 压占 D04（35×33 m）与 D11（35×97 m），D11 少一个街坊。
-5. D06 滨河绿带、D09 围墙仍压在人行道上。
-6. 桥面标高 0.48 m 低于运河驳岸 0.6 m，桥头两侧各有 12 cm 驳岸露出。
+1. 医院院区 131×170 m 压占 D04（35×33 m）与 D11（35×97 m），D04 康养/托育中心压在院区南边界上，D11 少一个街坊——需要重新划界或移动建筑。
+2. 医院院区内部暂无车行环路（原环路穿楼已删除），如需要应重新排布各栋退线。
+
+---
+
+## 1.6 修复记录（2026-12-01 第三轮：分区道路接驳与压占）
+
+**已修复**
+
+| # | 修改 | 位置 |
+|---|---|---|
+| 1 | 新增 `Openings` 接入点表，分区道路处切断路网人行道/盲道/路缘石/中央分隔带 | `CommunityRoadNetwork.Openings` + `RoadSpans` |
+| 2 | D06 西岸街东端 −90 → −87.5，接上滨河西路 | `FutureCommunityDistrict06Builder.CreateStreets` |
+| 3 | D08 校园街西端 160 → 158，接上东环路；删除穿两栋楼的 `CampusStreet_NS` | `FutureCommunityOuterDistrictsBuilder.BuildEastCampus` |
+| 4 | D09 校门路西端 160 → 158，西侧围墙开 8 m 车行门（原四面封闭） | `FutureCommunityCivicBuilder.BuildSchool` |
+| 5 | 删除 D03 医院 4 条内环路（穿门诊/急诊/住院 A/科研/感染/后勤） | `FutureCommunityZoningBuilder.BuildHospital` |
+| 6 | D10 接入路改为北门到南环路 7 m 引道，不再穿 D06 与体育馆；北门 0 m → 12 m | `FutureCommunityCivicBuilder.BuildSportsCenter` |
+| 7 | D07 支路人行道按主路/次路廊道切成三段，不再横穿车行道 | `FutureCommunityOuterDistrictsBuilder.BuildSouthResidential` |
+| 8 | 删除 D06 压在滨河西路上的 10 m 绿带与 13 棵行道树 | `FutureCommunityDistrict06Builder.CreateRiversideGreen` |
+| 9 | D09 西侧围墙 161 → 163，退出东环路东侧人行道 | `FutureCommunityCivicBuilder.BuildSchool` |
+| 10 | 桥面 0.48 → 0.66 m（高于驳岸 0.60 m），引道坡度 6.4° | `CommunityRoadNetwork.CreateBridge` |
+
+**结果**：建筑压道路从 20 处降到 **0 处**；三条断头路全部接通；学校、体育馆都有真实出入口。
 
 ---
 

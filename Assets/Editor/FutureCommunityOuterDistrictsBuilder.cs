@@ -33,8 +33,20 @@ namespace FutureCommunity.EditorTools
 
             // 东西向支路（世界 Z = -105），把组团切成南北两排。
             Box(district.transform, "Road_EW", 0f, 0.06f, 0f, 200f, 0.12f, 7f, shared.Asphalt);
-            Box(district.transform, "Sidewalk_North", 0f, 0.1f, 4.2f, 200f, 0.2f, 1.4f, shared.Sidewalk);
-            Box(district.transform, "Sidewalk_South", 0f, 0.1f, -4.2f, 200f, 0.2f, 1.4f, shared.Sidewalk);
+            // 人行道在主路/次路廊道处断开，避免 20 cm 高的人行道横穿车行道。
+            float[][] walkSegments =
+            {
+                new[] { -100f, -61.5f },
+                new[] { -38.5f, 43.5f },
+                new[] { 56.5f, 100f }
+            };
+            foreach (float[] segment in walkSegments)
+            {
+                float length = segment[1] - segment[0];
+                float centre = (segment[0] + segment[1]) * 0.5f;
+                Box(district.transform, "Sidewalk_North", centre, 0.1f, 4.2f, length, 0.2f, 1.4f, shared.Sidewalk);
+                Box(district.transform, "Sidewalk_South", centre, 0.1f, -4.2f, length, 0.2f, 1.4f, shared.Sidewalk);
+            }
 
             // 六栋住宅：三列 × 两排，避开 X=0 / X=100 两条主路。
             // 四个周边式街坊，替代原来的点式塔楼阵列。
@@ -256,9 +268,9 @@ namespace FutureCommunity.EditorTools
 
             CreateGround(district.transform, shared.Ground, "Ground_110x210_District08", 110f, 210f);
 
-            // 十字街：南北向接东环路，东西向接 Z=0 / Z=100 主路。
-            Box(district.transform, "CampusStreet_NS", 0f, 0.06f, 0f, 7f, 0.12f, 210f, shared.Asphalt);
-            Box(district.transform, "CampusStreet_EW", 0f, 0.06f, 0f, 110f, 0.12f, 7f, shared.Asphalt);
+            // 东西向校园街接东环路；南北向只保留中央绿轴（原 CampusStreet_NS 会从两栋
+            // 边缘研发楼正中穿过，已删除，车行由东西向校园街承担）。
+            Box(district.transform, "CampusStreet_EW", -1f, 0.06f, 0f, 112f, 0.12f, 7f, shared.Asphalt);
 
             CreateCampusBlock(district.transform, "RAndD_NorthWest", -29f, 55f, 30f, 22f, 22f, materials);
             CreateCampusBlock(district.transform, "RAndD_NorthEast", 29f, 55f, 26f, 20f, 18f, materials);

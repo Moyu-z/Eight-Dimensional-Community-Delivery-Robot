@@ -34,11 +34,9 @@ namespace FutureCommunity.EditorTools
             Box(t, "MedicalGround", cx, 0.06f, cz, halfW * 2f, 0.12f, halfD * 2f, shared.Sidewalk);
             CommunityInfrastructureKit.FenceRect(t, cx, cz, halfW * 2f, halfD * 2f, 0.14f, true, 20f, true);
 
-            // 院区内部环路（7 m），把人流车流与各栋分开。
-            Box(t, "Ring_South", cx, 0.1f, cz - 74f, 118f, 0.14f, 7f, shared.Asphalt);
-            Box(t, "Ring_North", cx, 0.1f, cz + 70f, 118f, 0.14f, 7f, shared.Asphalt);
-            Box(t, "Ring_West", cx - 58f, 0.1f, cz, 7f, 0.14f, 148f, shared.Asphalt);
-            Box(t, "Ring_East", cx + 58f, 0.1f, cz, 7f, 0.14f, 148f, shared.Asphalt);
+            // 院区内部环路原本在这里，但四条边（Z 125/276、X 19/142）会从门诊、急诊、
+            // 住院 A、科研、感染、后勤六栋楼中穿过，已删除；车辆由南门经落客区进入院区。
+            // 若后续需要院区环路，应先把各栋退到环路外（见总平面 refactor）。
 
             // 多栋分栋：门诊 / 急诊 / 医技 / 住院三塔 / 科研教学 / 感染 / 后勤能源。
             string[] names =

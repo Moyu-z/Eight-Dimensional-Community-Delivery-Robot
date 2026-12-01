@@ -71,10 +71,10 @@ namespace FutureCommunity.EditorTools
             Box(streets, "Street_NS_WestWalk", 1.2f, 0.1f, 0f, 1.6f, 0.2f, Depth, shared.Sidewalk);
             Box(streets, "Street_NS_EastWalk", 8.8f, 0.1f, 0f, 1.6f, 0.2f, Depth, shared.Sidewalk);
 
-            // 东西向街区路（世界 Z = 50）。
-            Box(streets, "Street_EW", -7f, 0.06f, 0f, 84f, 0.12f, 6f, shared.Asphalt);
-            Box(streets, "Street_EW_NorthWalk", -7f, 0.1f, 3.8f, 84f, 0.2f, 1.6f, shared.Sidewalk);
-            Box(streets, "Street_EW_SouthWalk", -7f, 0.1f, -3.8f, 84f, 0.2f, 1.6f, shared.Sidewalk);
+            // 东西向街区路（世界 Z = 50），东端接到滨河西路车行道边缘（X = -87.5）。
+            Box(streets, "Street_EW", -5.75f, 0.06f, 0f, 86.5f, 0.12f, 6f, shared.Asphalt);
+            Box(streets, "Street_EW_NorthWalk", -6.25f, 0.1f, 3.8f, 85.5f, 0.2f, 1.6f, shared.Sidewalk);
+            Box(streets, "Street_EW_SouthWalk", -6.25f, 0.1f, -3.8f, 85.5f, 0.2f, 1.6f, shared.Sidewalk);
 
             // 路口斑马线。
             for (int i = 0; i < 4; i++)
@@ -89,17 +89,11 @@ namespace FutureCommunity.EditorTools
 
         private static void CreateRiversideGreen(Transform parent, Materials materials)
         {
-            // 临河绿带：宽 10 m，作为街区与运河之间的缓冲。
+            // 原 10 m 临河绿带（本地 X=40，世界 X≈−85）正好压在滨河西路车行道与人行道上，
+            // 现由 CommunityRoadNetwork 的运河绿带 + 滨水步道承担，这里不再重复生成。
+            // 保留空组，方便后续按新的路缘位置重排绿化。
             Transform green = new GameObject("RiversideGreen").transform;
             green.SetParent(parent, false);
-
-            Box(green, "GreenBelt", 40f, 0.09f, 0f, 10f, 0.18f, Depth - 4f, materials.Green);
-            Box(green, "GreenBelt_Edge", 34.6f, 0.12f, 0f, 0.8f, 0.24f, Depth - 4f, materials.Stone);
-
-            for (float z = -88f; z <= 88f; z += 14f)
-            {
-                Cyl(green, "RiversideTree", 41f, 1.5f, z, 2.6f, 3.0f, materials.Leaf);
-            }
         }
 
         // ------------------------------------------------------------------

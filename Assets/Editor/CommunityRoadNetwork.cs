@@ -491,6 +491,25 @@ namespace FutureCommunity.EditorTools
                 cuts.Add(new[] { other.Center, other.Width * 0.5f + pad });
             }
 
+            // 分区自建道路的接入点：只切断面，不生成路面。
+            foreach (SidewalkOpening opening in Openings)
+            {
+                if (opening.AlongZ == band.AlongZ)
+                    continue;
+
+                if (opening.Center < band.From - 12f || opening.Center > band.To + 12f)
+                    continue;
+
+                if (side != 0)
+                {
+                    float across = band.Center + side * walkCentre;
+                    if (opening.From > across || opening.To < across)
+                        continue;
+                }
+
+                cuts.Add(new[] { opening.Center, opening.HalfWidth + 0.5f });
+            }
+
             cuts.Sort((a, b) => a[0].CompareTo(b[0]));
 
             foreach (float[] cut in cuts)
@@ -620,25 +639,25 @@ namespace FutureCommunity.EditorTools
             Transform bridge = new GameObject(name).transform;
             bridge.SetParent(parent, false);
 
-            // 车行道桥面。
-            Box(bridge, "Deck", -65f, 0.32f, z, 30f, 0.32f, road, shared.Asphalt);
+            // 车行道桥面：顶面 0.66 m，高于运河驳岸 0.60 m，驳岸不再从桥面穿出。
+            Box(bridge, "Deck", -65f, 0.5f, z, 30f, 0.32f, road, shared.Asphalt);
 
             // 两侧人行道桥面：从车行道边缘一直做到栏杆，含绿化带宽度，避免桥面中间露缝。
             float walkWidth = verge + walk;
             float walkCentre = halfRoad + walkWidth * 0.5f;
-            Box(bridge, "Walkway_North", -65f, 0.58f, z + walkCentre, 30f, 0.2f, walkWidth, shared.Sidewalk);
-            Box(bridge, "Walkway_South", -65f, 0.58f, z - walkCentre, 30f, 0.2f, walkWidth, shared.Sidewalk);
+            Box(bridge, "Walkway_North", -65f, 0.76f, z + walkCentre, 30f, 0.2f, walkWidth, shared.Sidewalk);
+            Box(bridge, "Walkway_South", -65f, 0.76f, z - walkCentre, 30f, 0.2f, walkWidth, shared.Sidewalk);
 
             // 栏杆落在人行道外缘。
             float railOffset = halfRoad + walkWidth + 0.1f;
-            Box(bridge, "Rail_North", -65f, 1.0f, z + railOffset, 30f, 0.9f, 0.2f, shared.BuildingTrim);
-            Box(bridge, "Rail_South", -65f, 1.0f, z - railOffset, 30f, 0.9f, 0.2f, shared.BuildingTrim);
+            Box(bridge, "Rail_North", -65f, 1.18f, z + railOffset, 30f, 0.9f, 0.2f, shared.BuildingTrim);
+            Box(bridge, "Rail_South", -65f, 1.18f, z - railOffset, 30f, 0.9f, 0.2f, shared.BuildingTrim);
 
-            // 两端各 5 m 车行道引道，从 0.10 m 路面抬到 0.48 m 桥面。
-            BoxRot(bridge, "Approach_East", -47.5f, 0.27f, z, 5f, 0.26f, road,
-                Quaternion.Euler(0f, 0f, 4.4f), shared.Asphalt);
-            BoxRot(bridge, "Approach_West", -82.5f, 0.27f, z, 5f, 0.26f, road,
-                Quaternion.Euler(0f, 0f, -4.4f), shared.Asphalt);
+            // 两端各 5 m 车行道引道：0.10 m 抬到 0.66 m 桥面（约 6.4°）。
+            BoxRot(bridge, "Approach_East", -47.5f, 0.251f, z, 5f, 0.26f, road,
+                Quaternion.Euler(0f, 0f, -6.4f), shared.Asphalt);
+            BoxRot(bridge, "Approach_West", -82.5f, 0.251f, z, 5f, 0.26f, road,
+                Quaternion.Euler(0f, 0f, 6.4f), shared.Asphalt);
 
             Box(bridge, "Pier_East", -59f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
             Box(bridge, "Pier_West", -71f, 0.2f, z, 1.6f, 0.4f, 1.2f, shared.BuildingPodium);
@@ -685,6 +704,28 @@ namespace FutureCommunity.EditorTools
             new StreetBand { AlongZ = false, Center = 0f, Width = 6f, From = -84.5f, To = 159f, Grade = 2 },
             new StreetBand { AlongZ = false, Center = 100f, Width = 14f, From = -84.5f, To = 159f, Grade = 0 },
             new StreetBand { AlongZ = false, Center = 294.5f, Width = 7f, From = -45.5f, To = 159f, Grade = 1 }
+        };
+
+        /// <summary>
+        /// 地块级道路接入点：这些街道由各分区自己生成路面，这里只登记范围，
+        /// 用于切断路网的人行道/盲道/路缘石与中央分隔带，避免路口被 20 cm 高的铺装挡住。
+        /// </summary>
+        private struct SidewalkOpening
+        {
+            public bool AlongZ;
+            public float Center;
+            public float HalfWidth;
+            public float From;
+            public float To;
+        }
+
+        private static readonly SidewalkOpening[] Openings =
+        {
+            new SidewalkOpening { AlongZ = false, Center = 50f, HalfWidth = 3f, From = -174f, To = -87f },     // D06 西岸街 → 滨河西路
+            new SidewalkOpening { AlongZ = false, Center = 45f, HalfWidth = 3.5f, From = 158f, To = 271f },     // D08 校园街 → 东环路
+            new SidewalkOpening { AlongZ = false, Center = 165f, HalfWidth = 4f, From = 158f, To = 301f },      // D09 校门路 → 东环路
+            new SidewalkOpening { AlongZ = false, Center = -105f, HalfWidth = 3.5f, From = -50f, To = 150f },   // D07 支路 → 主路/次路
+            new SidewalkOpening { AlongZ = true, Center = -105f, HalfWidth = 6f, From = -63f, To = -58f }       // D10 北门 → 南环路
         };
 
         /// <summary>
