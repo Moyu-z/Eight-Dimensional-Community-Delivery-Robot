@@ -111,7 +111,7 @@ namespace FutureCommunity.EditorTools
             CreateRoad(roads, "Road_EastBank", true, -45.5f, -150f, 300f, shared, 0.115f, 6f);
             // 主路 14 m 车行道：1 m 中央护栏带 + 双向各 2 条 3.25 m 车道。
             CreateRoad(roads, "Road_Main", true, 0f, -150f, 300f, shared, 0.095f, 14f);
-            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 117f, shared, 0.095f, 6f);
+            CreateRoad(roads, "Road_Secondary", true, 100f, -150f, 100f, shared, 0.095f, 6f);
             // 东环路：次干路 7 m。
             CreateRoad(roads, "Road_EastRing", true, 154.5f, -59.5f, 300f, shared, 0.095f, 7f);
         }
@@ -711,7 +711,7 @@ namespace FutureCommunity.EditorTools
             new StreetBand { AlongZ = true, Center = -84.5f, Width = 6f, From = -150f, To = 300f, Grade = 2 },
             new StreetBand { AlongZ = true, Center = -45.5f, Width = 6f, From = -150f, To = 300f, Grade = 2 },
             new StreetBand { AlongZ = true, Center = 0f, Width = 14f, From = -150f, To = 300f, Grade = 0 },
-            new StreetBand { AlongZ = true, Center = 100f, Width = 6f, From = -150f, To = 117f, Grade = 2 },
+            new StreetBand { AlongZ = true, Center = 100f, Width = 6f, From = -150f, To = 100f, Grade = 2 },
             new StreetBand { AlongZ = true, Center = 154.5f, Width = 7f, From = -59.5f, To = 300f, Grade = 1 },
             new StreetBand { AlongZ = false, Center = -54.5f, Width = 7f, From = -170f, To = -84.5f, Grade = 1 },
             new StreetBand { AlongZ = false, Center = -54.5f, Width = 7f, From = -45.5f, To = 159f, Grade = 1 },
@@ -740,9 +740,10 @@ namespace FutureCommunity.EditorTools
             new SidewalkOpening { AlongZ = false, Center = 165f, HalfWidth = 4f, From = 158f, To = 301f },      // D09 校门路 → 东环路
             new SidewalkOpening { AlongZ = false, Center = -105f, HalfWidth = 3.5f, From = -50f, To = 150f },   // D07 支路 → 主路/次路
             new SidewalkOpening { AlongZ = true, Center = -105f, HalfWidth = 6f, From = -63f, To = -58f },     // D10 北门 → 南环路
-            new SidewalkOpening { AlongZ = true, Center = 78f, HalfWidth = 6f, From = 107f, To = 118f },       // 医院急诊入口 → Z=100 主路
+            new SidewalkOpening { AlongZ = true, Center = 78f, HalfWidth = 6f, From = 107f, To = 122f },       // 医院急诊入口 → Z=100 主路
+            new SidewalkOpening { AlongZ = true, Center = 130f, HalfWidth = 8f, From = 107f, To = 122f },       // 医院门诊入口 → Z=100 主路
             new SidewalkOpening { AlongZ = false, Center = 244f, HalfWidth = 6f, From = 146f, To = 152f },      // 医院感染门 → 东环路
-            new SidewalkOpening { AlongZ = true, Center = 46f, HalfWidth = 6f, From = 282f, To = 292f }         // 医疗健康组团 → 北环路
+            new SidewalkOpening { AlongZ = true, Center = 46f, HalfWidth = 6f, From = 282f, To = 292f }         // 医学产业园 → 北环路
         };
 
         /// <summary>

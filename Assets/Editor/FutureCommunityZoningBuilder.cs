@@ -38,12 +38,12 @@ namespace FutureCommunity.EditorTools
             // 院区以绿地为主（绿色基底），道路、广场与引道单独铺装。
             Box(t, "MedicalGround", cx, 0.06f, cz, halfW * 2f, 0.12f, halfD * 2f, shared.Ground);
 
-            // 围墙与出入口：南侧 12 m 急诊门 + 12 m 门诊门（门诊门即 X=100 道路的北延段），东侧 12 m 感染门。
+            // 围墙与出入口：南侧 12 m 急诊门（X 72…84）+ 16 m 门诊门（X 122…138，避开 T 字路口），东侧 12 m 感染门。
             CommunityInfrastructureKit.FenceLine(t, 55f, 117f, 72f, 117f, 0.14f);
-            CommunityInfrastructureKit.FenceLine(t, 84f, 117f, 94f, 117f, 0.14f);
-            CommunityInfrastructureKit.FenceLine(t, 106f, 117f, 146f, 117f, 0.14f);
+            CommunityInfrastructureKit.FenceLine(t, 84f, 117f, 122f, 117f, 0.14f);
+            CommunityInfrastructureKit.FenceLine(t, 138f, 117f, 146f, 117f, 0.14f);
             CommunityInfrastructureKit.GatePosts(t, 72f, 117f, 84f, 117f, 0.14f);
-            CommunityInfrastructureKit.GatePosts(t, 94f, 117f, 106f, 117f, 0.14f);
+            CommunityInfrastructureKit.GatePosts(t, 122f, 117f, 138f, 117f, 0.14f);
             CommunityInfrastructureKit.FenceLine(t, 55f, 286f, 146f, 286f, 0.14f);
             CommunityInfrastructureKit.FenceLine(t, 55f, 117f, 55f, 286f, 0.14f);
             CommunityInfrastructureKit.FenceLine(t, 146f, 117f, 146f, 238f, 0.14f);
@@ -56,8 +56,9 @@ namespace FutureCommunity.EditorTools
             Box(t, "Ring_West", 64f, 0.1f, 203f, 6f, 0.14f, 164f, shared.Asphalt);
             Box(t, "Ring_East", 137f, 0.1f, 203f, 6f, 0.14f, 164f, shared.Asphalt);
 
-            // 出入口引道（门诊门由 X=100 道路北延段直接进入，急诊门接 Z=100 主路）。
-            Box(t, "Drive_Emergency", 78f, 0.1f, 112f, 12f, 0.14f, 10f, shared.Asphalt);
+            // 出入口引道：急诊门与门诊门各自从 Z=100 主路引进，门内接院区环路。
+            Box(t, "Drive_Emergency", 78f, 0.1f, 114f, 12f, 0.14f, 14f, shared.Asphalt);
+            Box(t, "Drive_Main", 130f, 0.1f, 114f, 16f, 0.14f, 14f, shared.Asphalt);
             Box(t, "Drive_Infectious", 148.5f, 0.1f, 244f, 5f, 0.14f, 12f, shared.Asphalt);
 
             // 医疗功能分区：门诊—医技—住院一条轴，急诊在西、感染在东、后勤在北。
@@ -102,35 +103,36 @@ namespace FutureCommunity.EditorTools
         }
 
         /// <summary>
-        /// 医疗健康组团（医院西侧 X 12…52、Z 160…286）：
-        /// 社区卫生服务中心 + 康复护理院 + 医学检验中心 + 停车楼，
-        /// 与东侧综合医院形成"综合医院—康复护理—社区医疗"的完整链条。
+        /// 医学产业园 / 科研孵化（医院西侧 X 12…52、Z 160…286）：
+        /// 两栋研发孵化楼 + 检验检测中心 + 展示服务中心，
+        /// 与东侧综合医院形成"临床—研发—转化"的产业链，不再布置住宅。
         /// </summary>
-        public static GameObject BuildHealthCluster(
+        public static GameObject BuildMedicalPark(
             Transform parent,
             FutureCommunityBlockoutBuilder.MaterialSet shared)
         {
-            GameObject root = new GameObject("District_12_HealthCampus");
+            GameObject root = new GameObject("District_12_MedicalIndustryPark");
             root.transform.SetParent(parent, false);
             Transform t = root.transform;
 
-            Box(t, "HealthGround", 32f, 0.06f, 223f, 40f, 0.12f, 126f, shared.Ground);
+            Box(t, "ParkGround", 32f, 0.06f, 223f, 40f, 0.12f, 126f, shared.Ground);
 
-            CreateDepartment(t, shared, "CommunityHealthCenter", 29f, 172f, 30f, 20f, 15f, false);
-            CreateDepartment(t, shared, "Rehabilitation", 29f, 208f, 30f, 36f, 24f, true);
-            CreateDepartment(t, shared, "DiagnosticsCenter", 27f, 245f, 26f, 22f, 18f, false);
-            CreateDepartment(t, shared, "ParkingGarage", 29f, 272f, 30f, 20f, 12f, false);
+            CreateDepartment(t, shared, "Incubator_A", 29f, 177f, 30f, 30f, 24f, true);
+            CreateDepartment(t, shared, "Incubator_B", 29f, 213f, 30f, 26f, 30f, true);
+            CreateDepartment(t, shared, "TestingCenter", 27f, 245f, 26f, 22f, 18f, false);
+            CreateDepartment(t, shared, "ExhibitionCenter", 29f, 272f, 30f, 20f, 15f, false);
 
             // 内部通道 + 北侧接入北环路的车行道。
             Box(t, "ServiceLane", 46f, 0.08f, 223f, 4f, 0.16f, 126f, shared.Asphalt);
             Box(t, "NorthDrive", 46f, 0.08f, 286.5f, 12f, 0.16f, 9f, shared.Asphalt);
 
-            // 建筑之间的小广场与西侧绿带。
-            Box(t, "HealthPlaza", 29f, 0.12f, 187f, 30f, 0.2f, 6f, shared.Plaza);
-            Box(t, "HealthPlaza", 29f, 0.12f, 232f, 30f, 0.2f, 4f, shared.Plaza);
+            // 建筑之间的小广场、西侧绿带与园区入口标识。
+            Box(t, "ParkPlaza", 29f, 0.12f, 196f, 30f, 0.2f, 10f, shared.Plaza);
+            Box(t, "ParkPlaza", 29f, 0.12f, 260f, 30f, 0.2f, 4f, shared.Plaza);
             Box(t, "Green_West", 13f, 0.1f, 223f, 2f, 0.2f, 120f, shared.Ground);
+            Box(t, "ParkSign", 40f, 2.6f, 160f, 10f, 1.2f, 0.4f, shared.TechGlow);
 
-            Debug.Log("[Zoning] 医疗健康组团完成：社区健康中心 + 康复护理院 + 医学检验中心 + 停车楼。");
+            Debug.Log("[Zoning] 医学产业园完成：2 栋研发孵化楼 + 检验检测中心 + 展示服务中心。");
             return root;
         }
 
