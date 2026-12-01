@@ -153,35 +153,27 @@ namespace FutureCommunity.EditorTools
                 {
                     for (int sz = -1; sz <= 1; sz += 2)
                     {
-                        // T 字路口北侧没有路，不再画切角与导流岛。
+                        // T 字路口北侧没有路，不再画转角。
                         if (tJunction && sz > 0)
                             continue;
 
+                        // 转角铺装：与坐标轴对齐的 10×10 方块，正好填满两侧人行道之间的缺口。
+                        const float pad = 10f;
                         GameObject fillet = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                        fillet.name = "RightTurnLane";
+                        fillet.name = "CornerPad";
                         fillet.transform.SetParent(parent, false);
                         fillet.transform.localPosition = new Vector3(
-                            spec[0] + sx * (spec[2] + 2.2f), 0.078f, spec[1] + sz * (spec[3] + 2.2f));
-                        fillet.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-                        fillet.transform.localScale = new Vector3(9.0f, 0.155f, 9.0f);
-                        fillet.GetComponent<Renderer>().sharedMaterial = shared.Asphalt;
+                            spec[0] + sx * (spec[2] + pad * 0.5f), 0.12f,
+                            spec[1] + sz * (spec[3] + pad * 0.5f));
+                        fillet.transform.localScale = new Vector3(pad, 0.16f, pad);
+                        fillet.GetComponent<Renderer>().sharedMaterial = shared.Sidewalk;
 
-                        // 导流岛：右转车道与路口之间的抬高三角岛。
-                        GameObject island = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                        island.name = "ChannelizationIsland";
-                        island.transform.SetParent(parent, false);
-                        island.transform.localPosition = new Vector3(
-                            spec[0] + sx * (spec[2] + 4.6f), 0.32f, spec[1] + sz * (spec[3] + 4.6f));
-                        island.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-                        island.transform.localScale = new Vector3(5.2f, 0.4f, 5.2f);
-                        island.GetComponent<Renderer>().sharedMaterial = shared.Sidewalk;
-
+                        // 铺装上留一小块绿化，避免整片硬质。
                         GameObject islandGreen = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                        islandGreen.name = "IslandGreen";
+                        islandGreen.name = "CornerGreen";
                         islandGreen.transform.SetParent(parent, false);
-                        islandGreen.transform.localPosition = island.transform.localPosition + Vector3.up * 0.22f;
-                        islandGreen.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
-                        islandGreen.transform.localScale = new Vector3(3.6f, 0.08f, 3.6f);
+                        islandGreen.transform.localPosition = fillet.transform.localPosition + Vector3.up * 0.06f;
+                        islandGreen.transform.localScale = new Vector3(3.2f, 0.08f, 3.2f);
                         islandGreen.GetComponent<Renderer>().sharedMaterial = shared.Ground;
                     }
                 }
@@ -386,27 +378,36 @@ namespace FutureCommunity.EditorTools
             }
         }
 
-        /// <summary>把一条街按路口切成若干段，返回各段的 [起, 止]。</summary>
+        /// <summary>
+        /// 把一条街按路口切成若干段。断口半径 = 相交街道半宽 + 转角铺装 10 m，
+        /// 这样人行道正好停在转角铺装边缘，不会留缝。
+        /// </summary>
         private static System.Collections.Generic.List<float[]> RoadSpans(StreetBand band)
         {
+            const float pad = 10f;
             var spans = new System.Collections.Generic.List<float[]>();
             float start = band.From;
-            float[] crossings = band.AlongZ ? ZCrossings : XCrossings;
 
-            var inner = new System.Collections.Generic.List<float>();
-            foreach (float c in crossings)
+            var cuts = new System.Collections.Generic.List<float[]>();
+            foreach (StreetBand other in Bands)
             {
-                if (c > band.From + 8f && c < band.To - 8f)
-                    inner.Add(c);
+                if (other.AlongZ == band.AlongZ)
+                    continue;
+
+                if (other.Center < band.From + 12f || other.Center > band.To - 12f)
+                    continue;
+
+                cuts.Add(new[] { other.Center, other.Width * 0.5f + pad });
             }
-            inner.Sort();
 
-            foreach (float c in inner)
+            cuts.Sort((a, b) => a[0].CompareTo(b[0]));
+
+            foreach (float[] cut in cuts)
             {
-                float end = c - 10f;
+                float end = cut[0] - cut[1];
                 if (end > start)
                     spans.Add(new[] { start, end });
-                start = Mathf.Max(start, c + 10f);
+                start = Mathf.Max(start, cut[0] + cut[1]);
             }
 
             if (band.To > start)
