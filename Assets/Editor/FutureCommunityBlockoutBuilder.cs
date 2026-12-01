@@ -34,13 +34,9 @@ namespace FutureCommunity.EditorTools
         private const float PodiumExtra = 2f;
 
         // 建筑围绕十字路口四象限布置，全部避开道路与人行道。
+        // 东侧（主路以东）的 NE / SE 两象限已整体改为 District_13 科技园，此处不再布置住宅。
         private static readonly BuildingSpec[] BuildingSpecs =
         {
-            // 东北象限
-            new BuildingSpec("Residential_NE_01", 18f, 18f, 12f, 12f, 26f, 0),
-            new BuildingSpec("Residential_NE_02", 36f, 17f, 12f, 14f, 38f, 2),
-            new BuildingSpec("Residential_NE_03", 17f, 37f, 13f, 12f, 20f, 1),
-
             // 西北象限
             new BuildingSpec("Residential_NW_01", -18f, 18f, 12f, 12f, 32f, 1),
             new BuildingSpec("Residential_NW_02", -36f, 18f, 12f, 12f, 22f, 0),
@@ -50,46 +46,20 @@ namespace FutureCommunity.EditorTools
             new BuildingSpec("Residential_SW_01", -18f, -18f, 12f, 12f, 36f, 2),
             new BuildingSpec("Residential_SW_02", -37f, -18f, 12f, 12f, 24f, 0),
             new BuildingSpec("Residential_SW_03", -18f, -37f, 12f, 12f, 30f, 1),
-
-            // 东南象限（配送站位于该象限靠近路口处）
-            new BuildingSpec("Residential_SE_01", 37f, -18f, 12f, 12f, 34f, 1),
-            new BuildingSpec("Residential_SE_02", 18f, -37f, 13f, 12f, 28f, 0),
-            new BuildingSpec("Residential_SE_03", 37f, -37f, 12f, 12f, 42f, 2),
         };
 
         // 低矮宽体商业配套：南侧超市、南侧社区医院、北侧社区商业。
         private static readonly CommercialSpec[] CommercialSpecs =
         {
             new CommercialSpec("Commercial_Supermarket", -36f, -44.5f, 13f, 7f, 5.5f, 0),
-            new CommercialSpec("Commercial_Hospital", 36f, -46.5f, 13f, 4f, 7.5f, 1),
-            new CommercialSpec("Commercial_Store", 36f, 45f, 13f, 6.5f, 6f, 2),
         };
 
-        // District_02 为现代商业与科技园混合区，采用完全不同的蓝玻璃 + 银色金属风格。
-        // 坐标是 District_02_Expansion 根节点下的局部坐标。
-        // 宽大板楼布局：X 向 26m，Z 向 14-16m，避免继续呈现细高柱状。
-        private static readonly TowerSpec[] District02Towers =
-        {
-            new TowerSpec("Tower_BlueGlass_NE_01", 34f, 35f, 26f, 14f, 56f),
-            new TowerSpec("Tower_BlueGlass_NE_02", 34f, 17f, 26f, 14f, 60f),
-            new TowerSpec("Tower_BlueGlass_NW_01", -30f, 18f, 26f, 16f, 48f),
-            new TowerSpec("Tower_BlueGlass_SW_01", -30f, -25f, 26f, 16f, 52f),
-            new TowerSpec("Tower_BlueGlass_SE_01", 34f, -24f, 26f, 16f, 44f),
-        };
+        // District_02 原蓝玻璃板楼 / 银色商业 / 天桥已由 District_13 科技园取代（见 FutureCommunityTechParkBuilder）。
+        private static readonly TowerSpec[] District02Towers = new TowerSpec[0];
 
-        private static readonly MallSpec[] District02Malls =
-        {
-            new MallSpec("Mall_Silver_NW_01", -35f, 42f, 24f, 10f, 10f),
-            new MallSpec("Mall_Silver_SE_01", 35f, -42f, 24f, 10f, 12f),
-        };
+        private static readonly MallSpec[] District02Malls = new MallSpec[0];
 
-        // 三条天桥：东北双塔之间、东西两处跨越横向道路的高空连廊。
-        private static readonly SkybridgeSpec[] District02Skybridges =
-        {
-            new SkybridgeSpec("Skybridge_NE_Towers", 34f, 26f, 8f, 4f, 2.4f),
-            new SkybridgeSpec("Skybridge_East_OverRoad", 34f, -3f, 30f, 4f, 2.4f),
-            new SkybridgeSpec("Skybridge_West_OverRoad", -30f, -3.5f, 31f, 4f, 2.4f),
-        };
+        private static readonly SkybridgeSpec[] District02Skybridges = new SkybridgeSpec[0];
 
         [MenuItem("Tools/Future Community/Build Blockout Scene")]
         public static void BuildFromMenu()
@@ -147,7 +117,6 @@ namespace FutureCommunity.EditorTools
             List<Footprint> footprints = new List<Footprint>();
             CreateBuildings(rootTransform, materials, footprints);
             CreateCommercialBuildings(rootTransform, materials, footprints);
-            GameObject station = CreateDeliveryStation(rootTransform, materials, footprints);
             CreateStreetFurniture(rootTransform, materials);
 
             // 第二阶段扩展地块：先完成地面、十字道路、人行道和标线，
@@ -202,6 +171,9 @@ namespace FutureCommunity.EditorTools
 
             RegisterSceneInBuildSettings();
             AssetDatabase.SaveAssets();
+            // District_13 科技园：主路东侧四个街区，配送中心在西南象限。
+            FutureCommunityTechParkBuilder.Build(rootTransform, materials);
+
             AssetDatabase.Refresh();
             FrameSceneView();
 
@@ -209,11 +181,7 @@ namespace FutureCommunity.EditorTools
             Debug.Log(
                 "[BlockoutBuilder] 白模生成完成。District_01 住宅 " + BuildingSpecs.Length +
                 " 栋、商业配套 " + CommercialSpecs.Length +
-                " 栋，配送站位置 " + station.transform.position +
-                "；District_02 蓝玻璃板楼 " + District02Towers.Length +
-                " 栋、银色商业体 " + District02Malls.Length +
-                " 个、天桥 " + District02Skybridges.Length +
-                " 条、未来路灯 16 盏；District_03 T 字路口与医院已完成；District_04 运河未来社区已完成，场景已保存至 " + ScenePath);
+                " 栋；District_13 科技园（4 个抬高基座组团、5 栋玻璃塔、配送中心）；District_03 医院；District_04 运河未来社区已完成，场景已保存至 " + ScenePath);
         }
 
         private static void ConfigureEnvironment()
@@ -345,7 +313,7 @@ namespace FutureCommunity.EditorTools
             // 路网标线统一由 CommunityRoadNetwork 生成。
             CreateDistrict02Buildings(district.transform, materials);
             CreateDistrict02Skybridges(district.transform, materials);
-            CreateDistrict02StreetLights(district.transform, materials);
+            // 园区内的灯具由路网与 District_13 统一布置，旧的 D02 散点路灯不再生成。
 
             Debug.Log(
                 "[BlockoutBuilder] District_02_Expansion 完成：地面中心 (100,0,0)，" +
