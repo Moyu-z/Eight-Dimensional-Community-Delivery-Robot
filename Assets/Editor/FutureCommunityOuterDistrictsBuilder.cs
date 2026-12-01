@@ -167,11 +167,9 @@ namespace FutureCommunity.EditorTools
             Materials materials = CreateMaterials();
             CreateGround(district.transform, shared.Ground, "Ground_100x100_District11", 100f, 100f);
 
-            // 内部道路取消，由全社区路网统一承担。
+            // 东侧两格（X 12…50）改为医疗健康组团，住宅只保留西侧两格。
             CreateCourtyardBlock(district.transform, "NorthWest", -26.8f, -20f, 24f, 44f, 30f, materials);
-            CreateCourtyardBlock(district.transform, "NorthEast", 26.8f, -20f, 24f, 44f, 26f, materials);
             CreateCourtyardBlock(district.transform, "SouthWest", -26.8f, 30f, 24f, 30f, 28f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast", 26.8f, 30f, 24f, 30f, 32f, materials);
 
             CreateStreetTrees(district.transform, materials);
 
@@ -183,7 +181,7 @@ namespace FutureCommunity.EditorTools
                 CommunityInfrastructureKit.StreetLight(infra, 4f, z, 0.16f, 180f);
             }
 
-            Debug.Log("[OuterDistricts] District_11 北侧居住组团完成：4 个围合街坊。");
+            Debug.Log("[OuterDistricts] District_11 北侧居住组团完成：西侧 2 个围合街坊，东侧改为医疗健康组团。");
             return district;
         }
 

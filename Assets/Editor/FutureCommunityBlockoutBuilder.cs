@@ -157,6 +157,9 @@ namespace FutureCommunity.EditorTools
             // 第三阶段：医院整体落位到中央红色区块（x 0–100 / z 0–100 的可建带内）。
             GameObject medicalDistrict = FutureCommunityZoningBuilder.BuildHospital(rootTransform, materials);
 
+            // 医疗健康组团：医院西侧的社区健康中心、康复护理院、检验中心与停车楼。
+            FutureCommunityZoningBuilder.BuildHealthCluster(rootTransform, materials);
+
             // 餐饮小吃街：运河东岸三段连续低层商铺。
             FutureCommunityZoningBuilder.BuildFoodStreet(rootTransform, materials);
 

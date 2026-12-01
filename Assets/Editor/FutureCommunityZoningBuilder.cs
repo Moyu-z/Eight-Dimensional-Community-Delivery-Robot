@@ -38,12 +38,12 @@ namespace FutureCommunity.EditorTools
             // 院区以绿地为主（绿色基底），道路、广场与引道单独铺装。
             Box(t, "MedicalGround", cx, 0.06f, cz, halfW * 2f, 0.12f, halfD * 2f, shared.Ground);
 
-            // 围墙与出入口：南侧 20 m 门诊门 + 12 m 急诊门，东侧 12 m 感染门。
+            // 围墙与出入口：南侧 12 m 急诊门 + 12 m 门诊门（门诊门即 X=100 道路的北延段），东侧 12 m 感染门。
             CommunityInfrastructureKit.FenceLine(t, 55f, 117f, 72f, 117f, 0.14f);
-            CommunityInfrastructureKit.FenceLine(t, 84f, 117f, 98f, 117f, 0.14f);
-            CommunityInfrastructureKit.FenceLine(t, 118f, 117f, 146f, 117f, 0.14f);
+            CommunityInfrastructureKit.FenceLine(t, 84f, 117f, 94f, 117f, 0.14f);
+            CommunityInfrastructureKit.FenceLine(t, 106f, 117f, 146f, 117f, 0.14f);
             CommunityInfrastructureKit.GatePosts(t, 72f, 117f, 84f, 117f, 0.14f);
-            CommunityInfrastructureKit.GatePosts(t, 98f, 117f, 118f, 117f, 0.14f);
+            CommunityInfrastructureKit.GatePosts(t, 94f, 117f, 106f, 117f, 0.14f);
             CommunityInfrastructureKit.FenceLine(t, 55f, 286f, 146f, 286f, 0.14f);
             CommunityInfrastructureKit.FenceLine(t, 55f, 117f, 55f, 286f, 0.14f);
             CommunityInfrastructureKit.FenceLine(t, 146f, 117f, 146f, 238f, 0.14f);
@@ -56,8 +56,7 @@ namespace FutureCommunity.EditorTools
             Box(t, "Ring_West", 64f, 0.1f, 203f, 6f, 0.14f, 164f, shared.Asphalt);
             Box(t, "Ring_East", 137f, 0.1f, 203f, 6f, 0.14f, 164f, shared.Asphalt);
 
-            // 出入口引道（直接接到 Z=100 主路与东环路）。
-            Box(t, "Drive_Main", 108f, 0.1f, 112f, 20f, 0.14f, 10f, shared.Asphalt);
+            // 出入口引道（门诊门由 X=100 道路北延段直接进入，急诊门接 Z=100 主路）。
             Box(t, "Drive_Emergency", 78f, 0.1f, 112f, 12f, 0.14f, 10f, shared.Asphalt);
             Box(t, "Drive_Infectious", 148.5f, 0.1f, 244f, 5f, 0.14f, 12f, shared.Asphalt);
 
@@ -99,6 +98,39 @@ namespace FutureCommunity.EditorTools
             }
 
             Debug.Log("[Zoning] 医院院区完成：91 × 170 m，门诊—医技—住院轴 + 急诊/感染/后勤独立出入口 + 6 m 环路 + 屋顶直升机坪。");
+            return root;
+        }
+
+        /// <summary>
+        /// 医疗健康组团（医院西侧 X 12…52、Z 160…286）：
+        /// 社区卫生服务中心 + 康复护理院 + 医学检验中心 + 停车楼，
+        /// 与东侧综合医院形成"综合医院—康复护理—社区医疗"的完整链条。
+        /// </summary>
+        public static GameObject BuildHealthCluster(
+            Transform parent,
+            FutureCommunityBlockoutBuilder.MaterialSet shared)
+        {
+            GameObject root = new GameObject("District_12_HealthCampus");
+            root.transform.SetParent(parent, false);
+            Transform t = root.transform;
+
+            Box(t, "HealthGround", 32f, 0.06f, 223f, 40f, 0.12f, 126f, shared.Ground);
+
+            CreateDepartment(t, shared, "CommunityHealthCenter", 29f, 172f, 30f, 20f, 15f, false);
+            CreateDepartment(t, shared, "Rehabilitation", 29f, 208f, 30f, 36f, 24f, true);
+            CreateDepartment(t, shared, "DiagnosticsCenter", 27f, 245f, 26f, 22f, 18f, false);
+            CreateDepartment(t, shared, "ParkingGarage", 29f, 272f, 30f, 20f, 12f, false);
+
+            // 内部通道 + 北侧接入北环路的车行道。
+            Box(t, "ServiceLane", 46f, 0.08f, 223f, 4f, 0.16f, 126f, shared.Asphalt);
+            Box(t, "NorthDrive", 46f, 0.08f, 286.5f, 12f, 0.16f, 9f, shared.Asphalt);
+
+            // 建筑之间的小广场与西侧绿带。
+            Box(t, "HealthPlaza", 29f, 0.12f, 187f, 30f, 0.2f, 6f, shared.Plaza);
+            Box(t, "HealthPlaza", 29f, 0.12f, 232f, 30f, 0.2f, 4f, shared.Plaza);
+            Box(t, "Green_West", 13f, 0.1f, 223f, 2f, 0.2f, 120f, shared.Ground);
+
+            Debug.Log("[Zoning] 医疗健康组团完成：社区健康中心 + 康复护理院 + 医学检验中心 + 停车楼。");
             return root;
         }
 
