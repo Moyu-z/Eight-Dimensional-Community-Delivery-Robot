@@ -157,8 +157,8 @@ namespace FutureCommunity.EditorTools
                         if (tJunction && sz > 0)
                             continue;
 
-                        // 转角铺装：与坐标轴对齐的 10×10 方块，正好填满两侧人行道之间的缺口。
-                        const float pad = 10f;
+                        // 转角铺装：6×6 方块，尺寸与绿化带+人行道同量级，只补角落不侵占车行道。
+                        const float pad = 6f;
                         GameObject fillet = GameObject.CreatePrimitive(PrimitiveType.Cube);
                         fillet.name = "CornerPad";
                         fillet.transform.SetParent(parent, false);
@@ -173,7 +173,7 @@ namespace FutureCommunity.EditorTools
                         islandGreen.name = "CornerGreen";
                         islandGreen.transform.SetParent(parent, false);
                         islandGreen.transform.localPosition = fillet.transform.localPosition + Vector3.up * 0.06f;
-                        islandGreen.transform.localScale = new Vector3(3.2f, 0.08f, 3.2f);
+                        islandGreen.transform.localScale = new Vector3(2.2f, 0.08f, 2.2f);
                         islandGreen.GetComponent<Renderer>().sharedMaterial = shared.Ground;
                     }
                 }
@@ -384,7 +384,7 @@ namespace FutureCommunity.EditorTools
         /// </summary>
         private static System.Collections.Generic.List<float[]> RoadSpans(StreetBand band)
         {
-            const float pad = 10f;
+            const float pad = 6f;
             var spans = new System.Collections.Generic.List<float[]>();
             float start = band.From;
 
