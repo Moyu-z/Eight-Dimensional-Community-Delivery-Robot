@@ -174,8 +174,15 @@ namespace FutureCommunity.EditorTools
             // 接入路只做到北门外的南环路，不再向北穿过 D06 街区与体育馆。
             CreateAccessRoad(district.transform, shared, 0f, 43.5f, 7f, 9f, false);
 
-            // 体育中心围墙：北侧留 12 m 主入口（原来 0 m，等于没有开门）。
-            CommunityInfrastructureKit.FenceRect(district.transform, 0f, 0f, 108f, 88f, 0.16f, false, 12f, true);
+            // 体育中心围墙：北侧留 12 m 主入口，并在滨河西路穿过处再留 8 m 缺口（原围墙横跨车道）。
+            float north = 44f;
+            CommunityInfrastructureKit.FenceLine(district.transform, -54f, -north, 54f, -north, 0.16f);
+            CommunityInfrastructureKit.FenceLine(district.transform, -54f, north, -6f, north, 0.16f);
+            CommunityInfrastructureKit.FenceLine(district.transform, 6f, north, 16.5f, north, 0.16f);
+            CommunityInfrastructureKit.FenceLine(district.transform, 24.5f, north, 54f, north, 0.16f);
+            CommunityInfrastructureKit.GatePosts(district.transform, -6f, north, 6f, north, 0.16f);
+            CommunityInfrastructureKit.FenceLine(district.transform, -54f, -north, -54f, north, 0.16f);
+            CommunityInfrastructureKit.FenceLine(district.transform, 54f, -north, 54f, north, 0.16f);
 
             // 主体育馆：大跨度方盒 + 弧形（三段折面）屋面 + 入口雨棚。
             GameObject arena = CreateBlock(district.transform, "IndoorArena", -16f, 12f, 56f, 40f, 22f, materials, shared);

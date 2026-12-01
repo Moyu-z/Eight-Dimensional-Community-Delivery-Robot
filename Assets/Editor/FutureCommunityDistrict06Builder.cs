@@ -179,15 +179,16 @@ namespace FutureCommunity.EditorTools
             Materials materials)
         {
             // 两座跨河桥（Z=0 / Z=100）落在西岸后的桥头广场。
+            // 广场必须留在滨河西路以西（X < −88.5），否则铺装与花池会压在车行道和斑马线上。
             foreach (float z in new[] { -50f, 50f })
             {
                 Transform plaza = new GameObject("BridgeLandingPlaza").transform;
                 plaza.SetParent(parent, false);
 
-                Box(plaza, "LandingPaving", 34f, 0.08f, z, 18f, 0.16f, 14f, shared.Plaza);
-                Box(plaza, "Landing_Planter_N", 34f, 0.3f, z + 6.2f, 18f, 0.44f, 1.4f, materials.Green);
-                Box(plaza, "Landing_Planter_S", 34f, 0.3f, z - 6.2f, 18f, 0.44f, 1.4f, materials.Green);
-                Box(plaza, "Landing_Sign", 43.6f, 2.2f, z, 0.25f, 2.2f, 3.6f, materials.WarmGlow);
+                Box(plaza, "LandingPaving", 31.4f, 0.08f, z, 10.2f, 0.16f, 14f, shared.Plaza);
+                Box(plaza, "Landing_Planter_N", 31.4f, 0.3f, z + 6.2f, 10.2f, 0.44f, 1.4f, materials.Green);
+                Box(plaza, "Landing_Planter_S", 31.4f, 0.3f, z - 6.2f, 10.2f, 0.44f, 1.4f, materials.Green);
+                Box(plaza, "Landing_Sign", 27f, 2.2f, z, 0.25f, 2.2f, 3.6f, materials.WarmGlow);
             }
 
             // 码头：西岸亲水节点。

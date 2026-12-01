@@ -1087,6 +1087,26 @@ namespace FutureCommunity.EditorTools
                         Box(marks, "Zebra_W", cx - hx - offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                 }
             }
+
+            // D07 支路与主路/次路的路口不在 Bands 里，单独补横穿主路的斑马线。
+            // 斑马线放在路口正中（支路路缘范围内），这样中央护栏的断口正好覆盖它，
+            // 不会出现"斑马线被护栏劈成两半"的情况。
+            float[][] districtJunctions =
+            {
+                new[] { 0f, -105f, 7f },
+                new[] { 100f, -105f, 3f }
+            };
+            foreach (float[] junction in districtJunctions)
+            {
+                float cx = junction[0];
+                float cz = junction[1];
+                float hx = junction[2];
+
+                for (float x = cx - hx + 0.5f; x <= cx + hx - 0.5f; x += stripeWidth + stripeGap)
+                {
+                    Box(marks, "Zebra_District", x, zebraY, cz, stripeWidth, 0.012f, stripeLength, shared.Marking);
+                }
+            }
         }
 
         private static Material _water;
