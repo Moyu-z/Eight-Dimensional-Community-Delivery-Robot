@@ -191,26 +191,6 @@ namespace FutureCommunity.EditorTools
             float height,
             float width = 9f)
         {
-            // 端点如果落在相交道路的车行道内，就收到相交路的边缘，
-            // 避免一条路"穿"进另一条路的路面里。
-            float clippedFrom = Mathf.Min(from, to);
-            float clippedTo = Mathf.Max(from, to);
-
-            foreach (StreetBand crossing in Bands)
-            {
-                if (crossing.AlongZ == alongZ)
-                    continue;
-
-                float half = crossing.Width * 0.5f;
-                if (clippedTo > crossing.Center - half && clippedTo < crossing.Center + half)
-                    clippedTo = crossing.Center - half;
-                if (clippedFrom > crossing.Center - half && clippedFrom < crossing.Center + half)
-                    clippedFrom = crossing.Center + half;
-            }
-
-            from = clippedFrom;
-            to = clippedTo;
-
             float length = Mathf.Abs(to - from);
             float mid = (from + to) * 0.5f;
             float halfWidth = width * 0.5f;
@@ -904,25 +884,16 @@ namespace FutureCommunity.EditorTools
                 const float zebraY = 0.175f;
 
                 // 南北向车流的斑马线：条纹沿 Z 向，横向排布在 X 上。
-                // T 字路口北侧没有可横穿的道路，只画南侧一条。
-                bool tJunction = spec[4] > 0.5f;
                 for (float x = cx - hx + 0.5f; x <= cx + hx - 0.5f; x += stripeWidth + stripeGap)
                 {
-                    if (!tJunction)
-                    {
-                        Box(marks, "Zebra_N", x, zebraY, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
-                    }
+                    Box(marks, "Zebra_N", x, zebraY, cz + hz + offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
                     Box(marks, "Zebra_S", x, zebraY, cz - hz - offset, stripeWidth, 0.012f, stripeLength, shared.Marking);
                 }
 
                 // 东西向车流的斑马线：条纹沿 X 向，纵向排布在 Z 上。
-                // T 字路口东侧那一条没有对应的进口道，去掉。
                 for (float z = cz - hz + 0.5f; z <= cz + hz - 0.5f; z += stripeWidth + stripeGap)
                 {
-                    if (!tJunction)
-                    {
-                        Box(marks, "Zebra_E", cx + hx + offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
-                    }
+                    Box(marks, "Zebra_E", cx + hx + offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                     Box(marks, "Zebra_W", cx - hx - offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                 }
             }
