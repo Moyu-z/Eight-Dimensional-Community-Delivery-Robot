@@ -893,6 +893,32 @@ namespace FutureCommunity.EditorTools
                     Box(marks, "Zebra_E", cx + hx + offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                     Box(marks, "Zebra_W", cx - hx - offset, zebraY, z, stripeLength, 0.012f, stripeWidth, shared.Marking);
                 }
+
+                // 斑马线两端的落脚铺装：铺在斑马线延长方向的两端，
+                // 把过街者落地处的绿地补成硬质铺装（不侵占车行道）。
+                const float landing = 6f;
+                const float landingY = 0.12f;
+                float halfStripe = stripeLength * 0.5f;
+
+                // 南北向斑马线（跨越南北向道路）：两端在东、西两侧。
+                Box(marks, "Landing_NE", cx + hx + landing * 0.5f, landingY, cz + hz + offset,
+                    landing, 0.16f, stripeLength, shared.Sidewalk);
+                Box(marks, "Landing_NW", cx - hx - landing * 0.5f, landingY, cz + hz + offset,
+                    landing, 0.16f, stripeLength, shared.Sidewalk);
+                Box(marks, "Landing_SE", cx + hx + landing * 0.5f, landingY, cz - hz - offset,
+                    landing, 0.16f, stripeLength, shared.Sidewalk);
+                Box(marks, "Landing_SW", cx - hx - landing * 0.5f, landingY, cz - hz - offset,
+                    landing, 0.16f, stripeLength, shared.Sidewalk);
+
+                // 东西向斑马线（跨越东西向道路）：两端在南、北两侧。
+                Box(marks, "Landing_EN", cx + hx + offset, landingY, cz + hz + landing * 0.5f,
+                    stripeLength, 0.16f, landing, shared.Sidewalk);
+                Box(marks, "Landing_ES", cx + hx + offset, landingY, cz - hz - landing * 0.5f,
+                    stripeLength, 0.16f, landing, shared.Sidewalk);
+                Box(marks, "Landing_WN", cx - hx - offset, landingY, cz + hz + landing * 0.5f,
+                    stripeLength, 0.16f, landing, shared.Sidewalk);
+                Box(marks, "Landing_WS", cx - hx - offset, landingY, cz - hz - landing * 0.5f,
+                    stripeLength, 0.16f, landing, shared.Sidewalk);
             }
         }
 
