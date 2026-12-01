@@ -30,7 +30,7 @@ namespace FutureCommunity.EditorTools
 
             CreateGround(district.transform, shared.Ground, "Ground_140x170_District09", 140f, 170f);
             // 校门路向西接到东环路（X=158），从西侧围墙的车行门进入校园。
-            CreateAccessRoad(district.transform, shared, -1f, -75f, 142f, 8f, true);
+            CreateAccessRoad(district.transform, shared, -1.5f, -75f, 140f, 8f, true);
 
             // 校园围墙：南侧 24 m 人行校门，西侧 8 m 车行门（对应校门路）。
             // 西侧退到 X = 163（本地 −67），给东环路东侧人行道让出净宽。
@@ -65,7 +65,7 @@ namespace FutureCommunity.EditorTools
             CreateTrack(district.transform, -18f, -38f, 88f, 52f, materials);
 
             // 入口广场与校门（贴近南侧围墙）。
-            Box(district.transform, "EntryPlaza", 0f, 0.1f, -72f, 44f, 0.2f, 12f, shared.Plaza);
+            Box(district.transform, "EntryPlaza", 0f, 0.1f, -81.25f, 44f, 0.2f, 4.5f, shared.Plaza);
             Box(district.transform, "GatePillar_W", -8f, 2.2f, -83f, 1.2f, 4.4f, 1.2f, materials.Brick);
             Box(district.transform, "GatePillar_E", 8f, 2.2f, -83f, 1.2f, 4.4f, 1.2f, materials.Brick);
             Box(district.transform, "GateBeam", 0f, 4.6f, -83f, 18f, 0.6f, 0.8f, materials.Metal);

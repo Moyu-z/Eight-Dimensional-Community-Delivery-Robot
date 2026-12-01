@@ -298,7 +298,9 @@ namespace FutureCommunity.EditorTools
             Box(district.transform, "CampusParking", 34f, 0.06f, 0f, 24f, 0.12f, 40f, materials.Paving);
 
             // 中央绿轴与广场。
-            Box(district.transform, "GreenAxis", 0f, 0.1f, 0f, 12f, 0.2f, 190f, materials.Green);
+            // 中央绿轴在校园街处断开，避免草地横穿车行道。
+            Box(district.transform, "GreenAxis", 0f, 0.1f, -49.5f, 12f, 0.2f, 91f, materials.Green);
+            Box(district.transform, "GreenAxis", 0f, 0.1f, 49.5f, 12f, 0.2f, 91f, materials.Green);
             Box(district.transform, "CampusPlaza", 0f, 0.12f, 72f, 40f, 0.24f, 16f, materials.Paving);
             Box(district.transform, "CampusSign", 0f, 2.6f, 80f, 12f, 1.2f, 0.4f, materials.Glow);
 

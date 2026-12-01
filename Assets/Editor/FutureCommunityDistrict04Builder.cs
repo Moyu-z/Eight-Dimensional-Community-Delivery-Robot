@@ -29,8 +29,8 @@ namespace FutureCommunity.EditorTools
         // 运河带向地块西侧外扩 30m：水面 18m、步道 6m、西岸绿带 6m。
         private const float CanalCenterX = -65f;
         private const float CanalWaterWidth = 18f;
-        private const float PromenadeCenterX = -53f;
-        private const float PromenadeWidth = 6f;
+        private const float PromenadeCenterX = -54f;
+        private const float PromenadeWidth = 4f;
         private const float WestBankCenterX = -77f;
 
         // 道路断面与 CommunityRoadNetwork 保持一致：主街 14 m、横街 14 m、人行道 3 m。
@@ -391,7 +391,7 @@ namespace FutureCommunity.EditorTools
 
             const float laneZ = -9.7f;   // 横街南侧人行道中线（路缘 7 m + 绿化带 1.5 m）
             // 无人配送带在 X=0 主路处断开，不再横穿 14 m 车行道。
-            Box(lane, "DeliveryLane_Surface", -27.5f, 0.215f, laneZ, 32f, 0.03f, 1.8f, materials.LaneGlow);
+            Box(lane, "DeliveryLane_Surface", -27f, 0.215f, laneZ, 31f, 0.03f, 1.8f, materials.LaneGlow);
             Box(lane, "DeliveryLane_Surface", 28f, 0.215f, laneZ, 33f, 0.03f, 1.8f, materials.LaneGlow);
 
             for (float x = -40f; x <= 44f; x += 6f)
@@ -431,9 +431,9 @@ namespace FutureCommunity.EditorTools
             Transform locker = new GameObject("SmartParcelLocker").transform;
             locker.SetParent(parent, false);
 
-            Box(locker, "Locker_Body", 8f, 1.0f, -9.5f, 2.6f, 2.0f, 1.2f, materials.LightGray);
-            Box(locker, "Locker_Screen", 8f, 1.5f, -10.12f, 0.9f, 0.7f, 0.08f, materials.Glow);
-            Box(locker, "Locker_Canopy", 8f, 2.2f, -9.5f, 3.0f, 0.15f, 1.5f, materials.SteelDeck);
+            Box(locker, "Locker_Body", 10f, 1.0f, -9.5f, 2.6f, 2.0f, 1.2f, materials.LightGray);
+            Box(locker, "Locker_Screen", 10f, 1.5f, -10.12f, 0.9f, 0.7f, 0.08f, materials.Glow);
+            Box(locker, "Locker_Canopy", 10f, 2.2f, -9.5f, 3.0f, 0.15f, 1.5f, materials.SteelDeck);
         }
 
         private static void CreateSmartPoles(Transform parent, Materials materials)

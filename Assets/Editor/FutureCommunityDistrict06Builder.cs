@@ -68,13 +68,20 @@ namespace FutureCommunity.EditorTools
 
             // 南北向街区路（世界 X = -125），接社区主路网。
             Box(streets, "Street_NS", 5f, 0.06f, 0f, 6f, 0.12f, Depth, shared.Asphalt);
-            Box(streets, "Street_NS_WestWalk", 1.2f, 0.1f, 0f, 1.6f, 0.2f, Depth, shared.Sidewalk);
-            Box(streets, "Street_NS_EastWalk", 8.8f, 0.1f, 0f, 1.6f, 0.2f, Depth, shared.Sidewalk);
 
-            // 东西向街区路（世界 Z = 50），东端接到滨河西路车行道边缘（X = -87.5）。
+            // 东西向街区路（世界 Z = 50），东端接到滨河西路车行道边缘（X = −87.5）。
             Box(streets, "Street_EW", -5.75f, 0.06f, 0f, 86.5f, 0.12f, 6f, shared.Asphalt);
-            Box(streets, "Street_EW_NorthWalk", -6.25f, 0.1f, 3.8f, 85.5f, 0.2f, 1.6f, shared.Sidewalk);
-            Box(streets, "Street_EW_SouthWalk", -6.25f, 0.1f, -3.8f, 85.5f, 0.2f, 1.6f, shared.Sidewalk);
+
+            // 十字路口四角的人行道在路口断开，避免 20 cm 高的铺装横穿车行道。
+            Box(streets, "Street_NS_WestWalk", 1.2f, 0.1f, -51.9f, 1.6f, 0.2f, 96.2f, shared.Sidewalk);
+            Box(streets, "Street_NS_WestWalk", 1.2f, 0.1f, 51.9f, 1.6f, 0.2f, 96.2f, shared.Sidewalk);
+            Box(streets, "Street_NS_EastWalk", 8.8f, 0.1f, -51.9f, 1.6f, 0.2f, 96.2f, shared.Sidewalk);
+            Box(streets, "Street_NS_EastWalk", 8.8f, 0.1f, 51.9f, 1.6f, 0.2f, 96.2f, shared.Sidewalk);
+
+            Box(streets, "Street_EW_NorthWalk", -23.9f, 0.1f, 3.8f, 50.2f, 0.2f, 1.6f, shared.Sidewalk);
+            Box(streets, "Street_EW_NorthWalk", 22.65f, 0.1f, 3.8f, 27.7f, 0.2f, 1.6f, shared.Sidewalk);
+            Box(streets, "Street_EW_SouthWalk", -23.9f, 0.1f, -3.8f, 50.2f, 0.2f, 1.6f, shared.Sidewalk);
+            Box(streets, "Street_EW_SouthWalk", 22.65f, 0.1f, -3.8f, 27.7f, 0.2f, 1.6f, shared.Sidewalk);
 
             // 路口斑马线。
             for (int i = 0; i < 4; i++)

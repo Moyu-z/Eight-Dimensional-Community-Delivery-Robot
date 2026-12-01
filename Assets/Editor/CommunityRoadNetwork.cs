@@ -66,8 +66,9 @@ namespace FutureCommunity.EditorTools
             Box(canal, "CanalGround", -65f, 0.02f, centerZ, 30f, 0.04f, length, shared.Sidewalk);
             Box(canal, "Embankment_West", -74.6f, 0.3f, centerZ, 1.2f, 0.6f, length, shared.BuildingPodium);
             Box(canal, "Embankment_East", -55.4f, 0.3f, centerZ, 1.2f, 0.6f, length, shared.BuildingPodium);
-            Box(canal, "Promenade_East", -53f, 0.14f, centerZ, 6f, 0.28f, length, shared.Plaza);
-            Box(canal, "Promenade_West", -77f, 0.14f, centerZ, 6f, 0.28f, length, shared.Ground);
+            // 滨水步道收窄到 4 m（原 6 m），给两岸滨河路的人行道让出净宽。
+            Box(canal, "Promenade_East", -54f, 0.14f, centerZ, 4f, 0.28f, length, shared.Plaza);
+            Box(canal, "Promenade_West", -76f, 0.14f, centerZ, 4f, 0.28f, length, shared.Ground);
 
             GameObject water = GameObject.CreatePrimitive(PrimitiveType.Plane);
             water.name = "CanalWater";
@@ -738,7 +739,10 @@ namespace FutureCommunity.EditorTools
             new SidewalkOpening { AlongZ = false, Center = 45f, HalfWidth = 3.5f, From = 158f, To = 271f },     // D08 校园街 → 东环路
             new SidewalkOpening { AlongZ = false, Center = 165f, HalfWidth = 4f, From = 158f, To = 301f },      // D09 校门路 → 东环路
             new SidewalkOpening { AlongZ = false, Center = -105f, HalfWidth = 3.5f, From = -50f, To = 150f },   // D07 支路 → 主路/次路
-            new SidewalkOpening { AlongZ = true, Center = -105f, HalfWidth = 6f, From = -63f, To = -58f }       // D10 北门 → 南环路
+            new SidewalkOpening { AlongZ = true, Center = -105f, HalfWidth = 6f, From = -63f, To = -58f },     // D10 北门 → 南环路
+            new SidewalkOpening { AlongZ = true, Center = 108f, HalfWidth = 10f, From = 107f, To = 118f },      // 医院门诊入口 → Z=100 主路
+            new SidewalkOpening { AlongZ = true, Center = 78f, HalfWidth = 6f, From = 107f, To = 118f },        // 医院急诊入口 → Z=100 主路
+            new SidewalkOpening { AlongZ = false, Center = 244f, HalfWidth = 6f, From = 146f, To = 152f }       // 医院感染门 → 东环路
         };
 
         /// <summary>
