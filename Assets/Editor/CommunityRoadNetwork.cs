@@ -206,13 +206,7 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Asphalt", center, height * 0.5f, mid,
                     width, height, length, shared.Asphalt);
 
-            // 人行道、绿化带、非机动车道与盲道统一由 CreateStreetSections 按断面生成。
-
-                // 路缘石：贴着车行道边缘，近看时提供明确的高差与阴影线。
-                Box(road, "Curb_West", center - halfWidth - 0.13f, height + 0.1f, mid,
-                    0.26f, 0.2f, length, shared.BuildingPodium);
-                Box(road, "Curb_East", center + halfWidth + 0.13f, height + 0.1f, mid,
-                    0.26f, 0.2f, length, shared.BuildingPodium);
+            // 人行道、绿化带、非机动车道、路缘石与盲道统一由 CreateStreetSections 按断面生成。
 
                 // 盲道由 CreateStreetSections 统一生成。
 
@@ -254,12 +248,8 @@ namespace FutureCommunity.EditorTools
                 Box(road, "Asphalt", mid, height * 0.5f, center,
                     length, height, width, shared.Asphalt);
 
-                // 人行道、绿化带、非机动车道与盲道由 CreateStreetSections 统一生成。
+                // 人行道、绿化带、非机动车道、路缘石与盲道由 CreateStreetSections 统一生成。
 
-                Box(road, "Curb_North", mid, height + 0.1f, center + halfWidth + 0.13f,
-                    length, 0.2f, 0.26f, shared.BuildingPodium);
-                Box(road, "Curb_South", mid, height + 0.1f, center - halfWidth - 0.13f,
-                    length, 0.2f, 0.26f, shared.BuildingPodium);
 
                 // 盲道由 CreateStreetSections 统一生成。
 
@@ -323,21 +313,26 @@ namespace FutureCommunity.EditorTools
                     float walkCenter = side * (hw + vergeWidth + walkWidth * 0.5f);
                     float tactileCenter = side * (hw + vergeWidth + 0.45f);
 
-                    if (bikeWidth > 0.1f)
-                    {
-                        PlaceBand(root, band, "BikeLane", bikeCenter, 0.112f, 0.02f,
-                            bikeWidth, band.From + 1f, band.To - 1f, shared.Asphalt);
-
-                        PlaceBand(root, band, "BikeLine", lineCenter, 0.122f, 0.012f,
-                            0.12f, band.From + 1f, band.To - 1f, shared.Marking);
-                    }
-
                     foreach (float[] span in RoadSpans(band))
                     {
                         float from = span[0];
                         float to = span[1];
                         if (to - from < 2f)
                             continue;
+
+                        // 非机动车道与机非分界线也只画在路段内，不穿过路口。
+                        if (bikeWidth > 0.1f)
+                        {
+                            PlaceBand(root, band, "BikeLane", bikeCenter, 0.112f, 0.02f,
+                                bikeWidth, from, to, shared.Asphalt);
+
+                            PlaceBand(root, band, "BikeLine", lineCenter, 0.122f, 0.012f,
+                                0.12f, from, to, shared.Marking);
+                        }
+
+                        // 路缘石：贴着车行道边缘，同样在路口断开。
+                        PlaceBand(root, band, "Curb", side * (hw + 0.13f), 0.2f, 0.2f,
+                            0.26f, from, to, shared.BuildingPodium);
 
                         PlaceBand(root, band, "Verge", vergeCenter, 0.12f, 0.16f,
                             vergeWidth, from, to, shared.Ground);
@@ -394,7 +389,9 @@ namespace FutureCommunity.EditorTools
                 if (other.AlongZ == band.AlongZ)
                     continue;
 
-                if (other.Center < band.From + 12f || other.Center > band.To - 12f)
+                // 只排除离这条街很远的相交路；端点正好落在相交路中心的情况（T 字路口）
+                // 必须参与切割，否则绿化带、盲道会一路穿过对方车行道。
+                if (other.Center < band.From - 12f || other.Center > band.To + 12f)
                     continue;
 
                 cuts.Add(new[] { other.Center, other.Width * 0.5f + pad });
