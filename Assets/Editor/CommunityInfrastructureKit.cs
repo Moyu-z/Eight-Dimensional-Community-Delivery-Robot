@@ -135,18 +135,18 @@ namespace FutureCommunity.EditorTools
             Box(root, "Arm", side * 3.00f, 6.35f, 0f, 6.00f, 0.16f, 0.16f, _pole);
             Box(root, "ArmBrace", side * 0.75f, 5.95f, 0f, 1.50f, 0.10f, 0.10f, _pole);
 
-            // 竖向三灯方向头：上左转、中直行、下右转，灯面为箭头形状。
+            // 竖向三灯方向头：上左转、中直行、下右转，灯面为方块拼成的箭头。
             float headX = side * 5.55f;
-            Box(root, "Housing", headX, 5.42f, 0f, 0.80f, 1.66f, 0.36f, _signalHousing);
-            Box(root, "Hanger", headX, 6.38f, 0f, 0.16f, 0.36f, 0.16f, _metal);
-            Box(root, "HangerClamp", headX, 6.56f, 0f, 0.30f, 0.12f, 0.24f, _metal);
+            Box(root, "Housing", headX, 5.25f, 0f, 0.92f, 2.04f, 0.36f, _signalHousing);
+            Box(root, "Hanger", headX, 6.30f, 0f, 0.16f, 0.14f, 0.16f, _metal);
+            Box(root, "HangerClamp", headX, 6.38f, 0f, 0.30f, 0.12f, 0.24f, _metal);
 
             // 静态初始状态对齐相位 0：东西向直行/右转绿、左转红，南北向全红。
             bool eastWestGreen = axis == "EW";
-            SignalArrow(root, "SignalLens_" + axis + "_Left", headX, 5.92f, "Left", _signalRed);
-            SignalArrow(root, "SignalLens_" + axis + "_Straight", headX, 5.42f, "Straight",
+            SignalArrow(root, "SignalLens_" + axis + "_Left", headX, 5.87f, "Left", _signalRed);
+            SignalArrow(root, "SignalLens_" + axis + "_Straight", headX, 5.25f, "Straight",
                 eastWestGreen ? _signalGreen : _signalRed);
-            SignalArrow(root, "SignalLens_" + axis + "_Right", headX, 4.92f, "Right",
+            SignalArrow(root, "SignalLens_" + axis + "_Right", headX, 4.63f, "Right",
                 eastWestGreen ? _signalGreen : _signalRed);
 
             // 人行横道信号灯：竖向两灯 + 倒计时屏，装在立柱 2.7 m 处。
@@ -162,6 +162,38 @@ namespace FutureCommunity.EditorTools
         /// 一枚方向箭头灯面：深色底板 + 箭头（杆 + 两笔 45° 箭头翼），
         /// 所有条块统一以 lensName 命名，运行时由 CommunityTrafficSignalController 找到并改色。
         /// </summary>
+        // 5 × 5 像素箭头：每个点亮格是一个小方块，拼成左转 / 直行 / 右转的图形。
+        private static readonly string[] ArrowMaskStraight =
+        {
+            "..X..",
+            ".XXX.",
+            "XXXXX",
+            "..X..",
+            "..X..",
+        };
+
+        private static readonly string[] ArrowMaskLeft =
+        {
+            "...X.",
+            "..XXX",
+            "XXXXX",
+            "..XXX",
+            "...X.",
+        };
+
+        private static readonly string[] ArrowMaskRight =
+        {
+            ".X...",
+            "XXX..",
+            "XXXXX",
+            "XXX..",
+            ".X...",
+        };
+
+        /// <summary>
+        /// 一枚方向箭头灯：圆形灯罩 + 5 × 5 小方块拼成的箭头，
+        /// 所有方块统一以 lensName 命名，运行时由控制器找到并整体改色。
+        /// </summary>
         private static void SignalArrow(
             Transform root,
             string lensName,
@@ -170,46 +202,28 @@ namespace FutureCommunity.EditorTools
             string move,
             Material material)
         {
-            Box(root, "LensBack", x, y, -0.17f, 0.72f, 0.72f, 0.04f, _signalHousing);
+            // 圆形灯罩（与示意图一致的圆底）
+            Disc(root, "LensBack", x, y, -0.17f, 0.58f, 0.07f, _signalHousing);
 
-            switch (move)
+            string[] mask = move == "Straight" ? ArrowMaskStraight
+                : move == "Left" ? ArrowMaskLeft
+                : ArrowMaskRight;
+
+            const float pitch = 0.112f;
+            const float cell = 0.092f;
+
+            for (int row = 0; row < 5; row++)
             {
-                case "Straight": // ↑
-                    Bar(root, lensName, x, y - 0.05f, 0.40f, 0.11f, 90f, material);
-                    Bar(root, lensName, x - 0.11f, y + 0.19f, 0.22f, 0.09f, 45f, material);
-                    Bar(root, lensName, x + 0.11f, y + 0.19f, 0.22f, 0.09f, -45f, material);
-                    break;
-                case "Left": // ←
-                    Bar(root, lensName, x + 0.04f, y, 0.42f, 0.11f, 0f, material);
-                    Bar(root, lensName, x - 0.13f, y + 0.13f, 0.22f, 0.09f, 45f, material);
-                    Bar(root, lensName, x - 0.13f, y - 0.13f, 0.22f, 0.09f, -45f, material);
-                    break;
-                default: // →
-                    Bar(root, lensName, x - 0.04f, y, 0.42f, 0.11f, 0f, material);
-                    Bar(root, lensName, x + 0.13f, y + 0.13f, 0.22f, 0.09f, -45f, material);
-                    Bar(root, lensName, x + 0.13f, y - 0.13f, 0.22f, 0.09f, 45f, material);
-                    break;
-            }
-        }
+                for (int col = 0; col < 5; col++)
+                {
+                    if (mask[row][col] != 'X')
+                        continue;
 
-        /// <summary>灯面上的细长发光条（可绕 Z 轴旋转，用来拼箭头翼）。</summary>
-        private static void Bar(
-            Transform parent,
-            string name,
-            float x,
-            float y,
-            float length,
-            float thickness,
-            float angle,
-            Material material)
-        {
-            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            go.name = name;
-            go.transform.SetParent(parent, false);
-            go.transform.localPosition = new Vector3(x, y, -0.205f);
-            go.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
-            go.transform.localScale = new Vector3(length, thickness, 0.03f);
-            go.GetComponent<Renderer>().sharedMaterial = material;
+                    float cx = x + (col - 2) * pitch;
+                    float cy = y + (2 - row) * pitch;
+                    Box(root, lensName, cx, cy, -0.215f, cell, cell, 0.03f, material);
+                }
+            }
         }
 
         /// <summary>朝向 -Z 的圆形灯面。</summary>
