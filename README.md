@@ -32,6 +32,8 @@
 
 ![路口基础设施](Assets/Screenshots/Infrastructure_Closeup.png)
 
+![配送机器人](Assets/Screenshots/Robot/01_Robot_Front.png)
+
 ## 核心内容
 
 - 三地块 L 形社区沙盘，地块尺寸统一为 100 × 100 m。
@@ -188,6 +190,21 @@ TrafficSignals（4 个路口、16 组三色信号灯）
 Directional Light / Fill Light / Main Camera
 ```
 
+## 配送机器人（小车 + 无人机）
+
+`Assets/Prefabs/DeliveryRobot.prefab` 是独立于主场景的程序化机器人，为后续 NavMesh 寻路和任务演示准备：
+
+- **生成入口**：`Tools → Future Community → Build Delivery Robot`（重新生成会覆盖 prefab 与工作场景）
+- **工作场景**：`Assets/Scenes/RobotWorkbench.unity`，含展示相机与三灯布光；进入 Play 后按"打开货柜 → 行车 → 派出无人机 → 召回 → 倒车"自动演示
+- **车体**：1.06 × 1.32 m 底面、货柜高 0.64 m，五面留后开口；后部双开门、车顶 0.86 × 0.82 m 停机平台与夹爪
+- **无人机**：0.32 m 机身、四臂四桨、桨盘 0.68 m、起落架，停机时贴合车顶平台
+- **动画**：车轮滚动 / 前轮转向、柜门 0° → 105°、包裹显隐、夹爪开合、四桨反转、垂直起降 1.30 m 与悬停浮动、状态灯变色
+- **接口**：`DeliveryRobotController`（车速、转向、开柜、派机、状态）与 `DeliveryDroneController`（起飞、返航）；prefab 内置一个**禁用**的 `NavMeshAgent`，寻路接入后启用
+
+![机器人开柜](Assets/Screenshots/Robot/02_Robot_CargoOpen.png)
+
+![机器人放飞无人机](Assets/Screenshots/Robot/03_Robot_DroneHover.png)
+
 ## 关键坐标
 
 | 对象 | 位置 / 参数 |
@@ -247,7 +264,7 @@ Tools → Future Community → Build Blockout Scene
 - [x] District_05 半山生态公园（高度场地形、登山步道、观景亭）
 - [x] District_06 运河西岸文创街区（四级台地、文创建筑、码头）
 - [x] 基础设施标准件：统一路灯、交通信号灯、街道家具
-- [ ] 配送机器人模型、材质与动画
+- [x] 配送机器人模型与动画（Cube 拼装，DeliveryRobot prefab）
 - [ ] NavMesh 烘焙与机器人寻路
 - [ ] 配送任务状态机与多点配送
 - [ ] 运行 HUD、任务面板与路径可视化
