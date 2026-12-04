@@ -135,18 +135,18 @@ namespace FutureCommunity.EditorTools
             Box(root, "Arm", side * 3.00f, 6.35f, 0f, 6.00f, 0.16f, 0.16f, _pole);
             Box(root, "ArmBrace", side * 0.75f, 5.95f, 0f, 1.50f, 0.10f, 0.10f, _pole);
 
-            // 竖向三灯方向头：上左转、中直行、下右转，灯面为方块拼成的箭头。
-            float headX = side * 5.55f;
-            Box(root, "Housing", headX, 5.25f, 0f, 0.92f, 2.04f, 0.36f, _signalHousing);
-            Box(root, "Hanger", headX, 6.30f, 0f, 0.16f, 0.14f, 0.16f, _metal);
-            Box(root, "HangerClamp", headX, 6.38f, 0f, 0.30f, 0.12f, 0.24f, _metal);
+            // 横向三灯方向头：左转 / 直行 / 右转 水平排列，灯面为方块拼成的箭头。
+            float headX = side * 4.90f;
+            Box(root, "Housing", headX, 5.25f, 0f, 2.08f, 0.96f, 0.36f, _signalHousing);
+            Box(root, "Hanger", headX, 6.03f, 0f, 0.16f, 0.64f, 0.16f, _metal);
+            Box(root, "HangerClamp", headX, 6.36f, 0f, 0.30f, 0.12f, 0.24f, _metal);
 
             // 静态初始状态对齐相位 0：东西向直行/右转绿、左转红，南北向全红。
             bool eastWestGreen = axis == "EW";
-            SignalArrow(root, "SignalLens_" + axis + "_Left", headX, 5.87f, "Left", _signalRed);
+            SignalArrow(root, "SignalLens_" + axis + "_Left", headX - 0.66f, 5.25f, "Left", _signalRed);
             SignalArrow(root, "SignalLens_" + axis + "_Straight", headX, 5.25f, "Straight",
                 eastWestGreen ? _signalGreen : _signalRed);
-            SignalArrow(root, "SignalLens_" + axis + "_Right", headX, 4.63f, "Right",
+            SignalArrow(root, "SignalLens_" + axis + "_Right", headX + 0.66f, 5.25f, "Right",
                 eastWestGreen ? _signalGreen : _signalRed);
 
             // 人行横道信号灯：竖向两灯 + 倒计时屏，装在立柱 2.7 m 处。
