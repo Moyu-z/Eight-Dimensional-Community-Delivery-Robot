@@ -204,6 +204,10 @@ namespace FutureCommunity.EditorTools
             sun.intensity = 1.25f;
             sun.shadows = LightShadows.Soft;
             sun.shadowStrength = 0.85f;
+            // 大平面白模容易产生自阴影锯齿（acne），加大法线偏移与深度偏移来消除闪烁。
+            sun.shadowBias = 0.08f;
+            sun.shadowNormalBias = 0.6f;
+            sun.shadowNearPlane = 0.3f;
             sunObject.transform.position = new Vector3(0f, 40f, 0f);
             sunObject.transform.rotation = Quaternion.Euler(48f, -36f, 0f);
             RenderSettings.sun = sun;

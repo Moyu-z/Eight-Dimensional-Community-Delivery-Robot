@@ -58,7 +58,7 @@ namespace FutureCommunity.EditorTools
 
             Plinth(q, m, 54f, 33f, 78f, 48f);
             Box(q, "Podium_A", 54f, PlinthHeight + 5f, 33f, 70f, 10f, 40f, m.Podium);
-            Box(q, "Podium_A_Glass", 54f, PlinthHeight + 5f, 13.2f, 64f, 7f, 0.4f, m.Glass);
+            Box(q, "Podium_A_Glass", 54f, PlinthHeight + 5f, 12.92f, 64f, 7f, 0.14f, m.Glass);
             Box(q, "Podium_A_RoofGarden", 54f, PlinthHeight + 10.4f, 33f, 66f, 0.8f, 36f, m.Green);
 
             Tower(q, m, "Tower_A", 32f, 31f, 22f, 22f, 82f, PlinthHeight + 10f);
@@ -70,7 +70,7 @@ namespace FutureCommunity.EditorTools
             // 北侧补满：会议 / 孵化楼，与 D04 社区礼堂之间留 1 m 缝
             Plinth(q, m, 71.5f, 72f, 43f, 20f);
             Box(q, "Conference_Body", 71f, PlinthHeight + 8f, 72f, 38f, 16f, 16f, m.Podium);
-            Box(q, "Conference_Glass", 71f, PlinthHeight + 8f, 63.8f, 34f, 12f, 0.4f, m.Glass);
+            Box(q, "Conference_Glass", 71f, PlinthHeight + 8f, 63.92f, 34f, 12f, 0.14f, m.Glass);
             Box(q, "Conference_Roof", 71f, PlinthHeight + 16.4f, 72f, 40f, 0.9f, 18f, m.Mullion);
             Box(q, "Conference_Glow", 71f, PlinthHeight + 17f, 72f, 30f, 0.35f, 0.6f, m.Glow);
             Box(q, "Conference_RoofGarden", 71f, PlinthHeight + 17f, 76f, 34f, 0.6f, 5f, m.Green);
@@ -84,7 +84,7 @@ namespace FutureCommunity.EditorTools
 
             Plinth(q, m, 126.5f, 47f, 37f, 78f);
             Box(q, "Podium_C", 126.5f, PlinthHeight + 5f, 47f, 31f, 10f, 70f, m.Podium);
-            Box(q, "Podium_C_Glass", 126.5f, PlinthHeight + 5f, 12.2f, 27f, 7f, 0.4f, m.Glass);
+            Box(q, "Podium_C_Glass", 126.5f, PlinthHeight + 5f, 11.92f, 27f, 7f, 0.14f, m.Glass);
             Box(q, "Podium_C_RoofGarden", 126.5f, PlinthHeight + 10.4f, 47f, 27f, 0.8f, 66f, m.Green);
 
             Tower(q, m, "Tower_C", 126f, 30f, 24f, 24f, 92f, PlinthHeight + 10f);
@@ -93,7 +93,7 @@ namespace FutureCommunity.EditorTools
 
             // 裙房北端补一栋低层研发附楼
             Box(q, "Annex_NE", 126f, PlinthHeight + 15f, 77f, 22f, 10f, 6f, m.Podium);
-            Box(q, "Annex_NE_Glass", 126f, PlinthHeight + 15f, 74.2f, 18f, 7f, 0.4f, m.Glass);
+            Box(q, "Annex_NE_Glass", 126f, PlinthHeight + 15f, 73.92f, 18f, 7f, 0.14f, m.Glass);
 
             TreeRow(q, m, 110f, 141f, -40f, 40f);
         }
@@ -133,13 +133,7 @@ namespace FutureCommunity.EditorTools
 
             // 裙房顶的研发附楼
             Box(q, "Annex_SW", 82f, PlinthHeight + 14f, -16f, 12f, 12f, 8f, m.Podium);
-            Box(q, "Annex_SW_Glass", 82f, PlinthHeight + 14f, -20.2f, 9f, 8f, 0.4f, m.Glass);
-
-            TreeRow(q, m, 20f, 88f, -46.5f, -46.5f);
-
-            // 东南角补一栋小体量研发楼
-            Box(q, "Annex_SW", 84f, PlinthHeight + 6f, -14f, 14f, 12f, 8f, m.Podium);
-            Box(q, "Annex_SW_Glass", 84f, PlinthHeight + 6f, -17.8f, 10f, 8f, 0.4f, m.Glass);
+            Box(q, "Annex_SW_Glass", 82f, PlinthHeight + 14f, -20.08f, 9f, 8f, 0.14f, m.Glass);
 
             TreeRow(q, m, 20f, 88f, -46.5f, -46.5f);
         }
@@ -150,14 +144,14 @@ namespace FutureCommunity.EditorTools
 
             Plinth(q, m, 126.5f, -27f, 37f, 38f);
             Box(q, "Podium_E", 126.5f, PlinthHeight + 5f, -27f, 31f, 10f, 30f, m.Podium);
-            Box(q, "Podium_E_Glass", 126.5f, PlinthHeight + 5f, -12.2f, 27f, 7f, 0.4f, m.Glass);
+            Box(q, "Podium_E_Glass", 126.5f, PlinthHeight + 5f, -11.92f, 27f, 7f, 0.14f, m.Glass);
             Box(q, "Podium_E_RoofGarden", 126.5f, PlinthHeight + 10.4f, -27f, 27f, 0.8f, 26f, m.Green);
 
             Tower(q, m, "Tower_E", 126f, -26f, 24f, 24f, 76f, PlinthHeight + 10f);
 
             // 基座南端补一栋低层孵化附楼（放在裙房外的基座条带上）
             Box(q, "Annex_SE", 126f, PlinthHeight + 5f, -44f, 24f, 10f, 3.6f, m.Podium);
-            Box(q, "Annex_SE_Glass", 126f, PlinthHeight + 5f, -45.9f, 20f, 7f, 0.3f, m.Glass);
+            Box(q, "Annex_SE_Glass", 126f, PlinthHeight + 5f, -45.86f, 20f, 7f, 0.14f, m.Glass);
 
             TreeRow(q, m, 110f, 141f, -44f, -44f);
         }
