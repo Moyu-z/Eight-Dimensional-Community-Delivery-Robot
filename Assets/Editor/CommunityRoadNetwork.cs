@@ -1047,6 +1047,10 @@ namespace FutureCommunity.EditorTools
                     signals, it.X, it.Z, it.HalfX, it.HalfZ,
                     it.South, it.East, it.West, it.North);
             }
+
+            // 运行时相位控制器：全场路口共用一套"直行→直行黄→左转→左转黄→全红"循环。
+            if (signals.GetComponent<FutureCommunity.CommunityTrafficSignalController>() == null)
+                signals.gameObject.AddComponent<FutureCommunity.CommunityTrafficSignalController>();
         }
 
         // ------------------------------------------------------------------

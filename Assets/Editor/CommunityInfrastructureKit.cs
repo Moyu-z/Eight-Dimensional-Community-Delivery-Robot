@@ -116,7 +116,8 @@ namespace FutureCommunity.EditorTools
             float z,
             float groundY,
             float yaw,
-            bool flip = false)
+            bool flip = false,
+            string axis = "NS")
         {
             EnsureMaterials();
 
@@ -134,9 +135,19 @@ namespace FutureCommunity.EditorTools
             Box(root, "Arm", side * 3.00f, 6.35f, 0f, 6.00f, 0.16f, 0.16f, _pole);
             Box(root, "ArmBrace", side * 0.75f, 5.95f, 0f, 1.50f, 0.10f, 0.10f, _pole);
 
-            // 两块方向指示灯头：外侧直行（↑）、内侧左转（←），灯面均朝 -Z。
-            SignalHead(root, side * 5.90f, side, true);
-            SignalHead(root, side * 3.55f, side, false);
+            // 竖向三灯方向头：上左转、中直行、下右转，灯面为箭头形状。
+            float headX = side * 5.55f;
+            Box(root, "Housing", headX, 5.42f, 0f, 0.80f, 1.66f, 0.36f, _signalHousing);
+            Box(root, "Hanger", headX, 6.38f, 0f, 0.16f, 0.36f, 0.16f, _metal);
+            Box(root, "HangerClamp", headX, 6.56f, 0f, 0.30f, 0.12f, 0.24f, _metal);
+
+            // 静态初始状态对齐相位 0：东西向直行/右转绿、左转红，南北向全红。
+            bool eastWestGreen = axis == "EW";
+            SignalArrow(root, "SignalLens_" + axis + "_Left", headX, 5.92f, "Left", _signalRed);
+            SignalArrow(root, "SignalLens_" + axis + "_Straight", headX, 5.42f, "Straight",
+                eastWestGreen ? _signalGreen : _signalRed);
+            SignalArrow(root, "SignalLens_" + axis + "_Right", headX, 4.92f, "Right",
+                eastWestGreen ? _signalGreen : _signalRed);
 
             // 人行横道信号灯：竖向两灯 + 倒计时屏，装在立柱 2.7 m 处。
             Box(root, "PedHousing", 0f, 2.70f, -0.28f, 0.38f, 1.00f, 0.24f, _signalHousing);
@@ -148,53 +159,60 @@ namespace FutureCommunity.EditorTools
         }
 
         /// <summary>
-        /// 方向指示灯头：横排三灯（红/黄/绿），灯面上叠加深色箭头——
-        /// 直行头为"↑"（竖条 + 顶部横条），左转头为"←"（横条 + 左端竖条），
-        /// 让驾驶人在远处也能区分"直行"与"转向"。
+        /// 一枚方向箭头灯面：深色底板 + 箭头（杆 + 两笔 45° 箭头翼），
+        /// 所有条块统一以 lensName 命名，运行时由 CommunityTrafficSignalController 找到并改色。
         /// </summary>
-        private static void SignalHead(Transform root, float headX, float side, bool through)
+        private static void SignalArrow(
+            Transform root,
+            string lensName,
+            float x,
+            float y,
+            string move,
+            Material material)
         {
-            Box(root, "Housing", headX, 5.45f, 0f, 1.32f, 0.44f, 0.34f, _signalHousing);
-            // 吊架：从悬臂下缘一直连到灯壳顶部，避免灯头看起来悬空。
-            Box(root, "Hanger", headX, 5.95f, 0f, 0.16f, 0.75f, 0.16f, _metal);
-            Box(root, "HangerClamp", headX, 6.30f, 0f, 0.30f, 0.14f, 0.24f, _metal);
+            Box(root, "LensBack", x, y, -0.17f, 0.72f, 0.72f, 0.04f, _signalHousing);
 
-            Material[] lensMat = { _signalRed, _signalYellow, _signalGreen };
-            for (int i = 0; i < 3; i++)
+            switch (move)
             {
-                float lensX = headX + side * (i - 1) * 0.40f;
-                Disc(root, "Lens_" + i, lensX, 5.45f, -0.19f, 0.28f, 0.05f, lensMat[i]);
-                // 每个灯位的遮光罩（向灯面上方挑出）。
-                Box(root, "Visor_" + i, lensX, 5.66f, -0.29f, 0.34f, 0.05f, 0.20f, _signalHousing);
-
-                if (through)
-                {
-                    // 直行 ↑
-                    Box(root, "Arrow_Shaft", lensX, 5.43f, -0.228f, 0.05f, 0.20f, 0.02f, _signalHousing);
-                    Box(root, "Arrow_Head", lensX, 5.525f, -0.228f, 0.16f, 0.05f, 0.02f, _signalHousing);
-                }
-                else
-                {
-                    // 左转 ←
-                    Box(root, "Arrow_Shaft", lensX + 0.02f, 5.44f, -0.228f, 0.18f, 0.05f, 0.02f, _signalHousing);
-                    Box(root, "Arrow_Head", lensX - 0.07f, 5.48f, -0.228f, 0.05f, 0.13f, 0.02f, _signalHousing);
-                }
-            }
-
-            // 灯头上方的发光方向牌：白底 + 深色箭头，远看就能分辨直行/左转。
-            Box(root, "DirectionPlate", headX, 6.04f, -0.02f, 1.00f, 0.34f, 0.08f, _signalHousing);
-            Box(root, "DirectionFace", headX, 6.04f, -0.07f, 0.90f, 0.26f, 0.02f, _lampGlow);
-            if (through)
-            {
-                Box(root, "PlateArrow_Shaft", headX, 6.00f, -0.09f, 0.06f, 0.16f, 0.02f, _signalHousing);
-                Box(root, "PlateArrow_Head", headX, 6.09f, -0.09f, 0.18f, 0.05f, 0.02f, _signalHousing);
-            }
-            else
-            {
-                Box(root, "PlateArrow_Shaft", headX + 0.02f, 6.04f, -0.09f, 0.18f, 0.06f, 0.02f, _signalHousing);
-                Box(root, "PlateArrow_Head", headX - 0.08f, 6.08f, -0.09f, 0.06f, 0.14f, 0.02f, _signalHousing);
+                case "Straight": // ↑
+                    Bar(root, lensName, x, y - 0.05f, 0.40f, 0.11f, 90f, material);
+                    Bar(root, lensName, x - 0.11f, y + 0.19f, 0.22f, 0.09f, 45f, material);
+                    Bar(root, lensName, x + 0.11f, y + 0.19f, 0.22f, 0.09f, -45f, material);
+                    break;
+                case "Left": // ←
+                    Bar(root, lensName, x + 0.04f, y, 0.42f, 0.11f, 0f, material);
+                    Bar(root, lensName, x - 0.13f, y + 0.13f, 0.22f, 0.09f, 45f, material);
+                    Bar(root, lensName, x - 0.13f, y - 0.13f, 0.22f, 0.09f, -45f, material);
+                    break;
+                default: // →
+                    Bar(root, lensName, x - 0.04f, y, 0.42f, 0.11f, 0f, material);
+                    Bar(root, lensName, x + 0.13f, y + 0.13f, 0.22f, 0.09f, -45f, material);
+                    Bar(root, lensName, x + 0.13f, y - 0.13f, 0.22f, 0.09f, 45f, material);
+                    break;
             }
         }
+
+        /// <summary>灯面上的细长发光条（可绕 Z 轴旋转，用来拼箭头翼）。</summary>
+        private static void Bar(
+            Transform parent,
+            string name,
+            float x,
+            float y,
+            float length,
+            float thickness,
+            float angle,
+            Material material)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = new Vector3(x, y, -0.205f);
+            go.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            go.transform.localScale = new Vector3(length, thickness, 0.03f);
+            go.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        /// <summary>朝向 -Z 的圆形灯面。</summary>
 
         /// <summary>朝向 -Z 的圆形灯面。</summary>
         private static GameObject Disc(
@@ -240,22 +258,22 @@ namespace FutureCommunity.EditorTools
             if (includeNorthEast)
             {
                 // 北向车流：杆在东北角，悬臂向西伸出。
-                TrafficLight(parent, centerX + offsetX, centerZ + offsetZ, 0.16f, 0f, true);
+                TrafficLight(parent, centerX + offsetX, centerZ + offsetZ, 0.16f, 0f, true, "NS");
             }
             if (includeSouthWest)
             {
                 // 南向车流：杆在西南角，悬臂向东伸出。
-                TrafficLight(parent, centerX - offsetX, centerZ - offsetZ, 0.16f, 180f, true);
+                TrafficLight(parent, centerX - offsetX, centerZ - offsetZ, 0.16f, 180f, true, "NS");
             }
             if (includeSouthEast)
             {
                 // 东向车流：杆在东南角，悬臂向北伸出。
-                TrafficLight(parent, centerX + offsetX, centerZ - offsetZ, 0.16f, 90f, true);
+                TrafficLight(parent, centerX + offsetX, centerZ - offsetZ, 0.16f, 90f, true, "EW");
             }
             if (includeNorthWest)
             {
                 // 西向车流：杆在西北角，悬臂向南伸出。
-                TrafficLight(parent, centerX - offsetX, centerZ + offsetZ, 0.16f, 270f, true);
+                TrafficLight(parent, centerX - offsetX, centerZ + offsetZ, 0.16f, 270f, true, "EW");
             }
         }
 
