@@ -973,10 +973,23 @@ namespace FutureCommunity.EditorTools
 
             Box(root, "Platform", 0f, 0.1f, 0f, 8f, 0.2f, 2.4f, shared.Sidewalk);
             Box(root, "Canopy", 0f, 3.0f, -0.2f, 8.4f, 0.25f, 2.8f, shared.BuildingTrim);
+            Box(root, "Canopy_Fascia", 0f, 2.81f, -1.52f, 8.4f, 0.32f, 0.14f, shared.BuildingTrim);
+
+            // 背板 + 立柱 + 顶梁：把候车区围合起来，不再只是一块悬空的板
+            Box(root, "BackWall", 0f, 1.4f, -1.3f, 7.6f, 2.4f, 0.1f, shared.Glass);
+            Box(root, "BackWall_Base", 0f, 0.32f, -1.3f, 7.6f, 0.24f, 0.16f, shared.BuildingPodium);
             Box(root, "Post_A", -3.6f, 1.5f, -1.2f, 0.16f, 3f, 0.16f, shared.BuildingPodium);
             Box(root, "Post_B", 3.6f, 1.5f, -1.2f, 0.16f, 3f, 0.16f, shared.BuildingPodium);
-            Box(root, "Screen", 3.2f, 1.9f, 1.0f, 0.12f, 1.6f, 1.1f, shared.TechGlow);
-            Box(root, "Bench", -0.6f, 0.55f, 0.7f, 3.2f, 0.12f, 0.5f, shared.BuildingTrim);
+            Box(root, "RoofBeam", 0f, 2.86f, -1.2f, 7.6f, 0.14f, 0.18f, shared.BuildingPodium);
+
+            // 长椅：座面 + 两条腿
+            Box(root, "Bench_Seat", -0.9f, 0.62f, -0.55f, 3.2f, 0.1f, 0.5f, shared.BuildingTrim);
+            Box(root, "Bench_Leg_A", -2.3f, 0.41f, -0.55f, 0.12f, 0.42f, 0.46f, shared.BuildingPodium);
+            Box(root, "Bench_Leg_B", 0.5f, 0.41f, -0.55f, 0.12f, 0.42f, 0.46f, shared.BuildingPodium);
+
+            // 信息屏：挂在背墙前侧，带金属框
+            Box(root, "Screen_Frame", 2.9f, 1.65f, -1.16f, 1.5f, 1.9f, 0.14f, shared.BuildingPodium);
+            Box(root, "Screen", 2.9f, 1.65f, -1.06f, 1.25f, 1.55f, 0.06f, shared.TechGlow);
         }
 
         private static void CreateParkingBays(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)

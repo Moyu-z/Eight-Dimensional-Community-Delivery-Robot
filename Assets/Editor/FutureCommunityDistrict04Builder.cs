@@ -357,12 +357,30 @@ namespace FutureCommunity.EditorTools
             Transform stop = new GameObject("SmartBusStop").transform;
             stop.SetParent(parent, false);
 
-            Box(stop, "BusStop_Roof", 9f, 3f, -44.5f, 6f, 0.22f, 2.6f, materials.SteelDeck);
-            Box(stop, "BusStop_RoofPanel", 9f, 3.13f, -44.5f, 5.6f, 0.06f, 2.2f, materials.Solar);
-            Box(stop, "BusStop_Post_A", 6.3f, 1.5f, -44.5f, 0.18f, 3f, 0.18f, materials.SteelRed);
-            Box(stop, "BusStop_Post_B", 11.7f, 1.5f, -44.5f, 0.18f, 3f, 0.18f, materials.SteelRed);
-            Box(stop, "BusStop_Screen", 11.2f, 1.9f, -44.5f, 0.12f, 1.2f, 2.2f, materials.ScreenGlow);
-            Box(stop, "BusStop_Bench", 9f, 0.5f, -43.7f, 3.4f, 0.12f, 0.6f, materials.Wood);
+            // 候车平台 + 光伏顶棚
+            Box(stop, "BusStop_Platform", 9f, 0.08f, -44.5f, 8f, 0.16f, 3f, materials.Pervious);
+            Box(stop, "BusStop_Roof", 9f, 3.0f, -44.5f, 6f, 0.22f, 2.6f, materials.SteelDeck);
+            Box(stop, "BusStop_RoofPanel", 9f, 3.14f, -44.5f, 5.6f, 0.06f, 2.2f, materials.Solar);
+            Box(stop, "BusStop_RoofFascia", 9f, 2.82f, -45.75f, 6f, 0.3f, 0.12f, materials.SteelDeck);
+
+            // 立柱与背板（红柱 + 玻璃背墙，把候车空间围合起来）
+            Box(stop, "BusStop_Post_A", 6.3f, 1.5f, -45.4f, 0.16f, 3f, 0.16f, materials.SteelRed);
+            Box(stop, "BusStop_Post_B", 11.7f, 1.5f, -45.4f, 0.16f, 3f, 0.16f, materials.SteelRed);
+            Box(stop, "BusStop_BackGlass", 9f, 1.45f, -45.55f, 5.6f, 2.2f, 0.08f, materials.GlassTeal);
+            Box(stop, "BusStop_BackBase", 9f, 0.28f, -45.55f, 5.6f, 0.28f, 0.14f, materials.SteelRed);
+
+            // 长椅：座面 + 两条腿，落在平台上
+            Box(stop, "BusStop_Bench", 9f, 0.56f, -43.9f, 3.4f, 0.1f, 0.55f, materials.Wood);
+            Box(stop, "BusStop_BenchLeg_A", 7.5f, 0.37f, -43.9f, 0.12f, 0.38f, 0.5f, materials.SteelRed);
+            Box(stop, "BusStop_BenchLeg_B", 10.5f, 0.37f, -43.9f, 0.12f, 0.38f, 0.5f, materials.SteelRed);
+
+            // 信息屏：挂在背墙上，带边框
+            Box(stop, "BusStop_ScreenFrame", 11.1f, 1.55f, -45.45f, 1.2f, 1.7f, 0.14f, materials.SteelRed);
+            Box(stop, "BusStop_Screen", 11.1f, 1.55f, -45.36f, 1.0f, 1.4f, 0.06f, materials.ScreenGlow);
+
+            // 站牌：立在平台北端
+            Box(stop, "BusStop_SignPole", 5.4f, 1.4f, -43.4f, 0.12f, 2.8f, 0.12f, materials.SteelRed);
+            Box(stop, "BusStop_Sign", 5.4f, 2.6f, -43.4f, 0.9f, 0.7f, 0.08f, materials.WarmGlow);
         }
 
         private static void CreateEnergyCanopy(Transform parent, Materials materials)
