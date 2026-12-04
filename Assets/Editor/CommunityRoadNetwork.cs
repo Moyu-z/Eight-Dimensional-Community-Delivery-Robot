@@ -954,9 +954,11 @@ namespace FutureCommunity.EditorTools
         {
             // 主路两侧布置 4 处公交站，500 m 覆盖范围内不重复。
             // 站台整体落在人行道内，并避开车行道/自行车道与路灯、雨水花园。
-            CreateBusStop(parent, shared, 10.2f, -30f, 90f);
+            // yaw 决定开口朝向：东侧站点朝西（-X）、西侧站点朝东（+X）、
+            // 北侧站点朝南（-Z）、南侧站点朝北（+Z），开口一律朝向车行道。
+            CreateBusStop(parent, shared, 10.2f, -30f, 270f);
             CreateBusStop(parent, shared, -10.2f, 34f, 90f);
-            CreateBusStop(parent, shared, 54f, 110.2f, 0f);
+            CreateBusStop(parent, shared, 54f, 110.2f, 180f);
             CreateBusStop(parent, shared, 122f, 90.2f, 0f);
         }
 
