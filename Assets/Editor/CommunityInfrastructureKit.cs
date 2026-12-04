@@ -163,31 +163,32 @@ namespace FutureCommunity.EditorTools
         /// 所有条块统一以 lensName 命名，运行时由 CommunityTrafficSignalController 找到并改色。
         /// </summary>
         // 5 × 5 像素箭头：每个点亮格是一个小方块，拼成左转 / 直行 / 右转的图形。
+        // 形状按示意的"十字 + 偏移横/竖杆"画法：横杆位置表示箭头方向。
         private static readonly string[] ArrowMaskStraight =
         {
             "..X..",
             ".XXX.",
-            "XXXXX",
+            "..X..",
             "..X..",
             "..X..",
         };
 
         private static readonly string[] ArrowMaskLeft =
         {
-            "...X.",
-            "..XXX",
+            "X....",
+            "X....",
             "XXXXX",
-            "..XXX",
-            "...X.",
+            "X....",
+            "X....",
         };
 
         private static readonly string[] ArrowMaskRight =
         {
-            ".X...",
-            "XXX..",
+            "....X",
+            "....X",
             "XXXXX",
-            "XXX..",
-            ".X...",
+            "....X",
+            "....X",
         };
 
         /// <summary>
