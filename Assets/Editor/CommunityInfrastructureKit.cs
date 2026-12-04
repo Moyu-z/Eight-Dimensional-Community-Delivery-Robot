@@ -28,6 +28,7 @@ namespace FutureCommunity.EditorTools
         private static Material _lampGlow;
         private static Material _screenGlow;
         private static Material _signalHousing;
+        private static Material _signalLens;
         private static Material _signalRed;
         private static Material _signalYellow;
         private static Material _signalGreen;
@@ -52,6 +53,8 @@ namespace FutureCommunity.EditorTools
             _screenGlow = GetMaterial("M_Infra_ScreenGlow", new Color(0.06f, 0.34f, 0.46f), 0.1f, 0.7f,
                 new Color(0.08f, 0.56f, 0.76f), 1.4f);
             _signalHousing = GetMaterial("M_Infra_SignalHousing", new Color(0.10f, 0.11f, 0.12f), 0.35f, 0.35f);
+            // 灰色灯罩：作为箭头与深色灯壳之间的过渡
+            _signalLens = GetMaterial("M_Infra_SignalLens", new Color(0.52f, 0.53f, 0.54f), 0.12f, 0.3f);
             _signalRed = GetMaterial("M_Infra_SignalRed", new Color(0.75f, 0.08f, 0.06f), 0.05f, 0.6f,
                 new Color(1f, 0.08f, 0.05f), 2.6f);
             _signalYellow = GetMaterial("M_Infra_SignalYellow", new Color(0.85f, 0.62f, 0.06f), 0.05f, 0.6f,
@@ -136,17 +139,17 @@ namespace FutureCommunity.EditorTools
             Box(root, "ArmBrace", side * 0.75f, 5.95f, 0f, 1.50f, 0.10f, 0.10f, _pole);
 
             // 横向三灯方向头：左转 / 直行 / 右转 水平排列，灯面为方块拼成的箭头。
-            float headX = side * 4.90f;
-            Box(root, "Housing", headX, 5.25f, 0f, 2.08f, 0.96f, 0.36f, _signalHousing);
-            Box(root, "Hanger", headX, 6.03f, 0f, 0.16f, 0.64f, 0.16f, _metal);
+            float headX = side * 4.75f;
+            Box(root, "Housing", headX, 5.25f, 0f, 2.40f, 0.98f, 0.36f, _signalHousing);
+            Box(root, "Hanger", headX, 6.04f, 0f, 0.16f, 0.64f, 0.16f, _metal);
             Box(root, "HangerClamp", headX, 6.36f, 0f, 0.30f, 0.12f, 0.24f, _metal);
 
             // 静态初始状态对齐相位 0：东西向直行/右转绿、左转红，南北向全红。
             bool eastWestGreen = axis == "EW";
-            SignalArrow(root, "SignalLens_" + axis + "_Left", headX - 0.66f, 5.25f, "Left", _signalRed);
+            SignalArrow(root, "SignalLens_" + axis + "_Left", headX - 0.76f, 5.25f, "Left", _signalRed);
             SignalArrow(root, "SignalLens_" + axis + "_Straight", headX, 5.25f, "Straight",
                 eastWestGreen ? _signalGreen : _signalRed);
-            SignalArrow(root, "SignalLens_" + axis + "_Right", headX + 0.66f, 5.25f, "Right",
+            SignalArrow(root, "SignalLens_" + axis + "_Right", headX + 0.76f, 5.25f, "Right",
                 eastWestGreen ? _signalGreen : _signalRed);
 
             // 人行横道信号灯：竖向两灯 + 倒计时屏，装在立柱 2.7 m 处。
@@ -202,15 +205,15 @@ namespace FutureCommunity.EditorTools
             string move,
             Material material)
         {
-            // 圆形灯罩（与示意图一致的圆底）
-            Disc(root, "LensBack", x, y, -0.17f, 0.58f, 0.07f, _signalHousing);
+            // 灰色圆形灯罩（箭头与灯壳之间的过渡）+ 5 × 5 方块箭头
+            Disc(root, "LensBack", x, y, -0.17f, 0.64f, 0.07f, _signalLens);
 
             string[] mask = move == "Straight" ? ArrowMaskStraight
                 : move == "Left" ? ArrowMaskLeft
                 : ArrowMaskRight;
 
-            const float pitch = 0.112f;
-            const float cell = 0.092f;
+            const float pitch = 0.122f;
+            const float cell = 0.082f;
 
             for (int row = 0; row < 5; row++)
             {
