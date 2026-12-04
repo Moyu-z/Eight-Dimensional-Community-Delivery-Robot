@@ -953,10 +953,11 @@ namespace FutureCommunity.EditorTools
         private static void CreateBusStops(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared)
         {
             // 主路两侧布置 4 处公交站，500 m 覆盖范围内不重复。
+            // 站台整体落在人行道内，并避开车行道/自行车道与路灯、雨水花园。
             CreateBusStop(parent, shared, 10.2f, -30f, 90f);
             CreateBusStop(parent, shared, -10.2f, 34f, 90f);
-            CreateBusStop(parent, shared, 34f, 109.2f, 0f);
-            CreateBusStop(parent, shared, 122f, 90.8f, 0f);
+            CreateBusStop(parent, shared, 54f, 110.2f, 0f);
+            CreateBusStop(parent, shared, 122f, 90.2f, 0f);
         }
 
         private static void CreateBusStop(
