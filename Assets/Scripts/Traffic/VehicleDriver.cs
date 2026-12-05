@@ -1,4 +1,5 @@
 using UnityEngine;
+using FutureCommunity.Robots;
 
 namespace FutureCommunity.Traffic
 {
@@ -130,9 +131,12 @@ namespace FutureCommunity.Traffic
                     continue;
                 }
 
-                if (collider.GetComponentInParent<VehicleDriver>() == null)
+                // 只把车辆和配送机器人当作前方障碍，静态场景不参与跟车。
+                bool isVehicle = collider.GetComponentInParent<VehicleDriver>() != null;
+                bool isRobot = collider.GetComponentInParent<DeliveryRobotController>() != null;
+                if (!isVehicle && !isRobot)
                 {
-                    continue; // 静态场景不参与跟车
+                    continue;
                 }
 
                 if (hits[i].distance < nearest)

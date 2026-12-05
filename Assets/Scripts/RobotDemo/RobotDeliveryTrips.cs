@@ -1,16 +1,24 @@
 using FutureCommunity.Robots;
+using FutureCommunity.Traffic;
 using UnityEngine;
 
 namespace FutureCommunity.Demo
 {
     /// <summary>
     /// 机器人出车配送：按规划器给出的路点行驶到目标站点，开舱/派机完成交付，
-    /// 再沿原路返回。全程只做运动学移动，路线由 A* 保证净空。
+    /// 再沿原路返回。过街只走人行横道，并等待机动车方向红灯。
     /// </summary>
     public class RobotDeliveryTrips : MonoBehaviour
     {
         public RobotRoutePlanner planner;
         public RobotDemoController controller;
+
+        private CommunityTrafficSignalController _signals;
+
+        private void Start()
+        {
+            _signals = Object.FindFirstObjectByType<CommunityTrafficSignalController>();
+        }
 
         public bool IsBusy { get; private set; }
         public DeliveryRobotController Robot { get; private set; }
@@ -149,6 +157,13 @@ namespace FutureCommunity.Demo
             }
 
             Vector3 direction = to / distance;
+
+            if (ShouldWaitForCrossing(position, target))
+            {
+                Robot.Brake();
+                return;
+            }
+
             Quaternion look = Quaternion.LookRotation(direction, Vector3.up);
             float turn = 1f - Mathf.Exp(-6f * Time.deltaTime);
             Robot.transform.rotation = Quaternion.Slerp(Robot.transform.rotation, look, turn);
@@ -171,6 +186,59 @@ namespace FutureCommunity.Demo
             float phaseSpan = _phase == 0 ? 0.45f : 0.4f;
             _progress = phaseStart + phaseSpan * Mathf.Clamp01(walked / Mathf.Max(1f, total));
             controller.ReportProgress(_progress);
+        }
+
+        /// <summary>
+        /// 过街前检查：如果下一段要进入人行横道，而该方向机动车还在绿灯，就停在横道外等待。
+        /// 已经踩在横道上的话继续走完，避免停在车流里。
+        /// </summary>
+        private bool ShouldWaitForCrossing(Vector3 position, Vector3 target)
+        {
+            if (_signals == null || planner == null)
+            {
+                return false;
+            }
+
+            Vector2 from = new Vector2(position.x, position.z);
+            Vector2 to = new Vector2(target.x, target.z);
+
+            for (int i = 0; i < planner.Crossings.Count; i++)
+            {
+                RobotCrossing crossing = planner.Crossings[i];
+                if (crossing.area.Contains(from))
+                {
+                    continue;
+                }
+
+                if (!SegmentEntersRect(from, to, crossing.area))
+                {
+                    continue;
+                }
+
+                if (_signals.GetState(crossing.axis) != TrafficLightState.Red)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool SegmentEntersRect(Vector2 from, Vector2 to, Rect rect)
+        {
+            float distance = Vector2.Distance(from, to);
+            int steps = Mathf.CeilToInt(distance / 0.5f);
+
+            for (int i = 1; i <= steps; i++)
+            {
+                Vector2 point = Vector2.Lerp(from, to, i / (float)steps);
+                if (rect.Contains(point))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void OnArrived()

@@ -1,9 +1,17 @@
 using System.Collections.Generic;
 using FutureCommunity.Robots;
+using FutureCommunity.Traffic;
 using UnityEngine;
 
 namespace FutureCommunity.Demo
 {
+    /// <summary>一处人行横道：机器人只能在这里过街。</summary>
+    public class RobotCrossing
+    {
+        public Rect area;
+        public TrafficAxis axis;
+    }
+
     /// <summary>
     /// 运行时路径规划：把场景包围盒投影成 1 m 网格，建筑、树、灯杆、站台立柱、
     /// 水面都标记为障碍并膨胀机器人半径，再用 A* 找路。
@@ -23,10 +31,13 @@ namespace FutureCommunity.Demo
         private bool[] _blocked;
         private Vector3 _origin;
 
+        public readonly List<RobotCrossing> Crossings = new List<RobotCrossing>();
+
         private readonly List<Vector3> _scratch = new List<Vector3>();
 
         public Vector3[] GetRoute(Vector3 from, Vector3 to)
-        {            EnsureGrid();
+        {
+            EnsureGrid();
 
             int start = NearestFree(ToIndex(from));
             int goal = NearestFree(ToIndex(to));
@@ -85,6 +96,7 @@ namespace FutureCommunity.Demo
             _height = Mathf.CeilToInt(areaSize.y / cellSize);
             _blocked = new bool[_width * _height];
 
+            var crossingRects = new List<Rect>();
             var renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
             for (int i = 0; i < renderers.Length; i++)
             {
@@ -97,8 +109,18 @@ namespace FutureCommunity.Demo
                 string name = renderer.name;
                 Bounds bounds = renderer.bounds;
 
+                if (name.Contains("Zebra") || name.Contains("Crosswalk"))
+                {
+                    crossingRects.Add(ToRect(bounds));
+                    continue;
+                }
+
                 bool water = name.Contains("Water");
-                if (!water)
+                bool road = renderer.sharedMaterial != null &&
+                            renderer.sharedMaterial.name.Contains("Asphalt") &&
+                            IsBlockedRoad(name);
+
+                if (!water && !road)
                 {
                     if (bounds.max.y < 0.45f || bounds.min.y > 1.2f)
                     {
@@ -116,10 +138,154 @@ namespace FutureCommunity.Demo
                     }
                 }
 
-                MarkObstacle(bounds, water ? 0f : inflation);
+                MarkObstacle(bounds, water || road ? 0f : inflation);
+            }
+
+            BuildCrossings(crossingRects);
+
+            // 站台周围留出 2.5 m 出车口，避免站台被道路/构件包住出不去。
+            var robots = Object.FindObjectsByType<DeliveryRobotController>(FindObjectsSortMode.None);
+            for (int i = 0; i < robots.Length; i++)
+            {
+                CarveCircle(robots[i].transform.position, 2.5f);
             }
 
             _ready = true;
+        }
+
+        /// <summary>主干道才禁止机器人进入；园区内部车道（Drive_/Access/Service/Campus）允许通行。</summary>
+        private static bool IsBlockedRoad(string name)
+        {
+            if (name.Contains("Drive_") || name.Contains("Access") || name.Contains("Service") ||
+                name.Contains("Campus"))
+            {
+                return false;
+            }
+
+            return name.Contains("Asphalt") || name.Contains("Road_") ||
+                   name.Contains("Street_") || name.Contains("BikeLane") || name.Contains("MainRoad");
+        }
+
+        private void CarveCircle(Vector3 center, float radius)
+        {
+            int x0 = Mathf.Clamp(Mathf.FloorToInt((center.x - radius - _origin.x) / cellSize), 0, _width - 1);
+            int x1 = Mathf.Clamp(Mathf.CeilToInt((center.x + radius - _origin.x) / cellSize), 0, _width - 1);
+            int z0 = Mathf.Clamp(Mathf.FloorToInt((center.z - radius - _origin.z) / cellSize), 0, _height - 1);
+            int z1 = Mathf.Clamp(Mathf.CeilToInt((center.z + radius - _origin.z) / cellSize), 0, _height - 1);
+
+            for (int z = z0; z <= z1; z++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    float cx = _origin.x + (x + 0.5f) * cellSize;
+                    float cz = _origin.z + (z + 0.5f) * cellSize;
+                    if ((cx - center.x) * (cx - center.x) + (cz - center.z) * (cz - center.z) > radius * radius)
+                    {
+                        continue;
+                    }
+
+                    _blocked[z * _width + x] = false;
+                }
+            }
+        }
+
+        private static Rect ToRect(Bounds bounds)
+        {
+            return new Rect(bounds.min.x, bounds.min.z, bounds.size.x, bounds.size.z);
+        }
+
+        private static Rect Expand(Rect rect, float amount)
+        {
+            return new Rect(rect.xMin - amount, rect.yMin - amount,
+                rect.width + amount * 2f, rect.height + amount * 2f);
+        }
+
+        private static Rect Union(Rect a, Rect b)
+        {
+            float xMin = Mathf.Min(a.xMin, b.xMin);
+            float yMin = Mathf.Min(a.yMin, b.yMin);
+            float xMax = Mathf.Max(a.xMax, b.xMax);
+            float yMax = Mathf.Max(a.yMax, b.yMax);
+            return new Rect(xMin, yMin, xMax - xMin, yMax - yMin);
+        }
+
+        /// <summary>把一串斑马线小条合并成一整条人行横道，并把它从道路障碍里重新挖通。</summary>
+        private void BuildCrossings(List<Rect> raw)
+        {
+            Crossings.Clear();
+
+            var merged = MergeRects(raw);
+            for (int i = 0; i < merged.Count; i++)
+            {
+                Rect rect = merged[i];
+                if (rect.width < 1.5f || rect.height < 1.5f)
+                {
+                    continue;
+                }
+
+                var crossing = new RobotCrossing
+                {
+                    area = rect,
+                    axis = rect.width >= rect.height ? TrafficAxis.NorthSouth : TrafficAxis.EastWest
+                };
+
+                Crossings.Add(crossing);
+                CarveRect(rect);
+            }
+        }
+
+        private static List<Rect> MergeRects(List<Rect> raw)
+        {
+            var list = new List<Rect>(raw);
+            bool merged = true;
+
+            while (merged)
+            {
+                merged = false;
+
+                for (int i = 0; i < list.Count && !merged; i++)
+                {
+                    for (int j = i + 1; j < list.Count; j++)
+                    {
+                        if (!Expand(list[i], 0.8f).Overlaps(list[j]))
+                        {
+                            continue;
+                        }
+
+                        list[i] = Union(list[i], list[j]);
+                        list.RemoveAt(j);
+                        merged = true;
+                        break;
+                    }
+                }
+            }
+
+            return list;
+        }
+
+        private void CarveRect(Rect rect)
+        {
+            Rect area = Expand(rect, 0.3f);
+
+            int x0 = Mathf.Clamp(Mathf.FloorToInt((area.xMin - _origin.x) / cellSize), 0, _width - 1);
+            int x1 = Mathf.Clamp(Mathf.CeilToInt((area.xMax - _origin.x) / cellSize), 0, _width - 1);
+            int z0 = Mathf.Clamp(Mathf.FloorToInt((area.yMin - _origin.z) / cellSize), 0, _height - 1);
+            int z1 = Mathf.Clamp(Mathf.CeilToInt((area.yMax - _origin.z) / cellSize), 0, _height - 1);
+
+            for (int z = z0; z <= z1; z++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    float cx = _origin.x + (x + 0.5f) * cellSize;
+                    float cz = _origin.z + (z + 0.5f) * cellSize;
+                    if (cx < area.xMin || cx > area.xMax || cz < area.yMin || cz > area.yMax)
+                    {
+                        continue;
+                    }
+
+                    _blocked[z * _width + x] = false;
+                }
+            }
         }
 
         private static bool IsIgnoredSurface(string name)
