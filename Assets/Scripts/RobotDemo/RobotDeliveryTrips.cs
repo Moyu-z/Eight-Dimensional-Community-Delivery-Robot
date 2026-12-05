@@ -256,6 +256,7 @@ namespace FutureCommunity.Demo
 
             Vector3 position = Robot.transform.position;
             Vector3 target = _active[_index];
+            target = ConstrainToCrossing(position, target);
             Vector3 to = target - position;
             to.y = 0f;
             float distance = to.magnitude;
@@ -319,6 +320,59 @@ namespace FutureCommunity.Demo
             float walked = segStart + Mathf.Max(0f, segLength - distance);
             _progress = _progressStart + _progressSpan * Mathf.Clamp01(walked / Mathf.Max(1f, _activeTotal));
             controller.ReportProgress(_progress);
+        }
+
+        /// <summary>
+        /// 进入/处于人行横道时，把行进方向约束成“垂直道路”：只沿横道长度方向推进，
+        /// 横向坐标锁到横道中心线，避免贴着斑马线边缘斜穿。
+        /// </summary>
+        private Vector3 ConstrainToCrossing(Vector3 position, Vector3 target)
+        {
+            if (planner == null)
+            {
+                return target;
+            }
+
+            Vector2 p = new Vector2(position.x, position.z);
+            Vector2 t = new Vector2(target.x, target.z);
+
+            for (int i = 0; i < planner.Crossings.Count; i++)
+            {
+                RobotCrossing crossing = planner.Crossings[i];
+                Rect area = crossing.area;
+                bool inside = area.Contains(p);
+                bool entering = area.Contains(t) && DistanceToRect(p, area) < 1.8f;
+
+                if (!inside && !entering)
+                {
+                    continue;
+                }
+
+                Vector2 center = area.center;
+                if (crossing.axis == TrafficAxis.NorthSouth)
+                {
+                    // 横穿南北向道路：沿 X 走，锁住 Z。
+                    target.z = center.y;
+                }
+                else
+                {
+                    // 横穿东西向道路：沿 Z 走，锁住 X。
+                    target.x = center.x;
+                }
+
+                target.y = position.y;
+                return target;
+            }
+
+            return target;
+        }
+
+        private static float DistanceToRect(Vector2 point, Rect rect)
+        {
+            Vector2 nearest = new Vector2(
+                Mathf.Clamp(point.x, rect.xMin, rect.xMax),
+                Mathf.Clamp(point.y, rect.yMin, rect.yMax));
+            return (nearest - point).magnitude;
         }
 
         private void OnReachedPickup()

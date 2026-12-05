@@ -175,6 +175,7 @@ namespace FutureCommunity.EditorTools
             // 配送机器人功能站点 + 对应车型停放
             FutureCommunityRobotStationBuilder.Build(rootTransform);
             FutureCommunityCargoHubBuilder.Build(rootTransform);
+            FutureCommunityCrossingSignalBuilder.Build(rootTransform);
 
             // 餐饮街：清空运河东岸原住宅体量后，沿步行街重建两排餐饮店铺。
             FutureCommunityFoodStreetBuilder.Build(rootTransform, materials);

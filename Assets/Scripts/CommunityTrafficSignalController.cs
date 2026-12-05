@@ -178,13 +178,13 @@ namespace FutureCommunity
             var greens = new List<Renderer>();
             var reds = new List<Renderer>();
 
-            foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+            foreach (Renderer r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
-                if (r.gameObject.name == "PedGreen")
+                if (r.gameObject.name.StartsWith("PedGreen"))
                 {
                     greens.Add(r);
                 }
-                else if (r.gameObject.name == "PedRed")
+                else if (r.gameObject.name.StartsWith("PedRed"))
                 {
                     reds.Add(r);
                 }
@@ -250,13 +250,27 @@ namespace FutureCommunity
                 Vector3 center = sums[clusterOf[i]] / counts[clusterOf[i]];
                 Vector3 offset = positions[i] - center;
 
+                TrafficAxis axis;
+                if (pairs[i][0].gameObject.name.EndsWith("_NS"))
+                {
+                    axis = TrafficAxis.NorthSouth;
+                }
+                else if (pairs[i][0].gameObject.name.EndsWith("_EW"))
+                {
+                    axis = TrafficAxis.EastWest;
+                }
+                else
+                {
+                    axis = Mathf.Abs(offset.x) > Mathf.Abs(offset.z)
+                        ? TrafficAxis.EastWest
+                        : TrafficAxis.NorthSouth;
+                }
+
                 _pedLights.Add(new PedLight
                 {
                     Green = pairs[i][0],
                     Red = pairs[i][1],
-                    Axis = Mathf.Abs(offset.x) > Mathf.Abs(offset.z)
-                        ? TrafficAxis.EastWest
-                        : TrafficAxis.NorthSouth
+                    Axis = axis
                 });
             }
         }
