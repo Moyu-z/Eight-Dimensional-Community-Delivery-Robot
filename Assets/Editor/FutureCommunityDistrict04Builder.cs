@@ -297,30 +297,12 @@ namespace FutureCommunity.EditorTools
 
         private static void CreateResidentialGroup(Transform parent, Materials materials)
         {
+            // 运河东岸这一排住宅已按街区更新要求整体移除，用地改为餐饮街（见
+            // FutureCommunityFoodStreetBuilder），这里只保留一小块硬质前场。
             Transform group = new GameObject("ResidentialGroup").transform;
             group.SetParent(parent, false);
 
-            GameObject tower1 = CreateMass(group, "Residential_NW1", -22f, 16f, 14f, 12f, 32f, materials.White);
-            Box(tower1.transform, "NW1_Crown", 0f, 32.2f, 0f, 14.6f, 0.4f, 12.6f, materials.LightGray);
-            CreateVerticalGreenery(tower1.transform, 14f, 32f, 12f, materials.Green);
-            CreateRoofPanels(tower1.transform, 0f, 0f, 11f, 9f, 32.4f, 2, 3, materials.Solar);
-
-            GameObject tower2 = CreateMass(group, "Residential_NW2", -35.5f, 18f, 9f, 12f, 26f, materials.LightGray);
-            Box(tower2.transform, "NW2_Crown", 0f, 26.2f, 0f, 12.6f, 0.4f, 12.6f, materials.LightGray);
-            Box(tower2.transform, "NW2_RoofUnit", 0f, 27.3f, 0f, 4f, 1.4f, 3f, materials.SteelDeck);
-            CreateVerticalGreenery(tower2.transform, 12f, 26f, 12f, materials.Green);
-
-            GameObject tower3 = CreateMass(group, "Residential_NW3", -26f, 40f, 18f, 10f, 22f, materials.WarmGray);
-            Box(tower3.transform, "NW3_Crown", 0f, 22.2f, 0f, 18.6f, 0.4f, 10.6f, materials.LightGray);
-            Box(tower3.transform, "NW3_RoofUnit", 0f, 23.3f, 0f, 5f, 1.4f, 3f, materials.SteelDeck);
-
-            // 口袋公园：住宅组团之间的公共绿地。
-            Box(group, "PocketPark", -20f, 0.06f, 30f, 8f, 0.12f, 6f, materials.Green);
-            Cyl(group, "PocketPark_Tree", -20f, 1.4f, 30f, 2.4f, 2.8f, materials.GreenDark);
-
-            Footprints.Add(new Footprint("Residential_NW1", -22f, 16f, 15f, 13f));
-            Footprints.Add(new Footprint("Residential_NW2", -35.5f, 18f, 10f, 13f));
-            Footprints.Add(new Footprint("Residential_NW3", -26f, 40f, 19f, 11f));
+            Box(group, "FoodStreet_Forecourt", -26f, 0.08f, 108f, 24f, 0.16f, 8f, materials.Paving);
         }
 
         // ------------------------------------------------------------------

@@ -174,8 +174,8 @@ namespace FutureCommunity.EditorTools
             // 配送机器人功能站点 + 对应车型停放
             FutureCommunityRobotStationBuilder.Build(rootTransform);
 
-            // 餐饮小吃街：在全部街区与站点落位后重建，逐摊位避让既有建筑与道路廊道。
-            FutureCommunityZoningBuilder.BuildFoodStreet(rootTransform, materials);
+            // 餐饮街：清空运河东岸原住宅体量后，沿步行街重建两排餐饮店铺。
+            FutureCommunityFoodStreetBuilder.Build(rootTransform, materials);
 
             // 道路交通演示：车辆车道、停车线与信号灯联动
             TrafficDemoBuilder.Build(rootTransform);
