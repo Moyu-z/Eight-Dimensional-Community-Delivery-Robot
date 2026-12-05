@@ -6,60 +6,87 @@ using UnityEngine;
 namespace FutureCommunity.Demo
 {
     /// <summary>
-    /// 配送流程：出站 → 去取货站装货 → 去目的站交付 → 返回本站。
-    /// 每段路线由 A* 规划，过街只走人行横道并等待机动车红灯。
+    /// 配送流程：出站 → 去本站取货柜装货 → 去片区货柜群交付 → 返回停机位。
+    /// 一站多机：每台机器人一份 TripState，可同时跑多条路线；
+    /// 同站两台车错峰 2 秒出发，取件柜和货柜门在出发时就按车预定，不会两车抢同一扇门。
     /// </summary>
     public class RobotDeliveryTrips : MonoBehaviour
     {
+        /// <summary>一台机器人的一趟配送：路线、阶段、计时、进度、回家位置与占用的柜门。</summary>
+        private sealed class TripState
+        {
+            public DeliveryRobotController Robot;
+
+            public RobotCargoDock PickupDock;
+            public CargoHub Hub;
+            public string HubDistrict;
+            public CargoLocker PickupLocker;
+            public CargoLocker DeliveryLocker;
+
+            public Vector3[] ToPickup;
+            public Vector3[] ToDelivery;
+            public Vector3[] Home;
+
+            public Vector3[] Active;
+            public float[] ActiveCumulative;
+            public float ActiveTotal;
+
+            public int Index;
+            public int Phase; // 0 去取货，1 装货，2 去送达，3 交付，4 返程
+            public float Timer;
+            public float DepartDelay;
+            public float ProgressStart;
+            public float ProgressSpan;
+            public float Progress;
+
+            public Vector3 HomePosition;
+            public float HomeYaw;
+            public float HeightOffset;
+        }
+
         public RobotRoutePlanner planner;
         public RobotDemoController controller;
         public RobotDockRegistry docks;
         public CargoHubRegistry hubs;
 
-        public bool IsBusy { get; private set; }
-        public DeliveryRobotController Robot { get; private set; }
-        public DeliveryRobotController PickupRobot { get; private set; }
-        public DeliveryRobotController DeliveryRobot { get; private set; }
-        public string HubDistrict => _hubDistrict;
+        private const float Speed = 2.2f;
+        private const float ArriveRadius = 0.45f;
+        private const float LoadSeconds = 2.5f;
+        private const float DeliverSeconds = 3.5f;
+        private const float DepartStagger = 2f;
 
-        /// <summary>这台机器人是否正在跑路线任务（一站多机时逐台判断）。</summary>
+        private readonly Dictionary<DeliveryRobotController, TripState> _trips =
+            new Dictionary<DeliveryRobotController, TripState>();
+
+        private readonly List<TripState> _active = new List<TripState>();
+
+        private CommunityTrafficSignalController _signals;
+        private DeliveryRobotController _lastRobot;
+        private string _lastHubDistrict;
+
+        /// <summary>是否还有车在跑任务。</summary>
+        public bool IsBusy => _active.Count > 0;
+
+        /// <summary>最近一次派车的机器人（兼容旧接口）。</summary>
+        public DeliveryRobotController Robot => _lastRobot;
+
+        /// <summary>最近一次派车的片区（兼容旧接口；按车查询请用 HubDistrictOf）。</summary>
+        public string HubDistrict => _lastHubDistrict;
+
+        /// <summary>在途车辆数。</summary>
+        public int ActiveTrips => _active.Count;
+
+        /// <summary>这台机器人是否正在跑路线任务。</summary>
         public bool IsBusyFor(DeliveryRobotController robot)
         {
-            return IsBusy && robot != null && robot == Robot;
+            return robot != null && _trips.ContainsKey(robot);
         }
 
         /// <summary>这台机器人这趟的目的片区。</summary>
         public string HubDistrictOf(DeliveryRobotController robot)
         {
-            return IsBusyFor(robot) ? _hubDistrict : null;
+            return robot != null && _trips.TryGetValue(robot, out TripState state) ? state.HubDistrict : null;
         }
-
-        private const float Speed = 2.2f;
-        private const float ArriveRadius = 0.45f;
-        private const float LoadSeconds = 2.5f;
-        private const float DeliverSeconds = 3.5f;
-
-        private CommunityTrafficSignalController _signals;
-
-        private Vector3[] _toPickup;
-        private Vector3[] _toDelivery;
-        private Vector3[] _home;
-
-        private Vector3[] _active;
-        private float[] _activeCumulative;
-        private float _activeTotal;
-
-        private int _index;
-        private int _phase; // 0 去取货，1 装货，2 去送达，3 交付，4 返程
-        private float _timer;
-        private float _progressStart;
-        private float _progressSpan;
-        private float _progress;
-        private float _homeYaw;
-        private float _heightOffset;
-        private string _hubDistrict;
-        private CargoHub _activeHub;
-        private Vector3 _homePosition;
 
         private void Start()
         {
@@ -68,54 +95,88 @@ namespace FutureCommunity.Demo
 
         private void Update()
         {
-            if (!IsBusy || Robot == null)
+            if (_active.Count == 0)
             {
                 return;
             }
 
-            switch (_phase)
+            for (int i = _active.Count - 1; i >= 0; i--)
+            {
+                if (i >= _active.Count)
+                {
+                    continue;
+                }
+
+                TripState state = _active[i];
+                if (state == null || state.Robot == null)
+                {
+                    _active.RemoveAt(i);
+                    continue;
+                }
+
+                UpdateTrip(state);
+
+                // 回位时 OnReturned 已经把这一趟从表里摘掉，这里只需跳过。
+            }
+        }
+
+        private void UpdateTrip(TripState state)
+        {
+            // 同站错峰：前车刚出站，这台先在自己的停机位等 2 秒再走，避免一起挤向取件柜。
+            if (state.DepartDelay > 0f)
+            {
+                state.DepartDelay -= Time.deltaTime;
+                state.Robot.Brake();
+                return;
+            }
+
+            switch (state.Phase)
             {
                 case 0:
-                    Follow(OnReachedPickup);
+                    Follow(state, OnReachedPickup);
                     break;
                 case 1:
-                    _timer += Time.deltaTime;
-                    _progress = _progressStart + _progressSpan * Mathf.Clamp01(_timer / LoadSeconds);
-                    controller.ReportProgress(Robot, _progress);
-                    if (_timer >= LoadSeconds)
+                    state.Timer += Time.deltaTime;
+                    state.Progress = state.ProgressStart +
+                                     state.ProgressSpan * Mathf.Clamp01(state.Timer / LoadSeconds);
+                    controller.ReportProgress(state.Robot, state.Progress);
+                    if (state.Timer >= LoadSeconds)
                     {
-                        Robot.CloseCargo();
-                        BeginLeg(_toDelivery, 2, 0.4f, 0.35f);
+                        state.Robot.CloseCargo();
+                        BeginLeg(state, state.ToDelivery, 2, 0.4f, 0.35f);
                     }
+
                     break;
                 case 2:
-                    Follow(OnReachedDelivery);
+                    Follow(state, OnReachedDelivery);
                     break;
                 case 3:
-                    _timer += Time.deltaTime;
-                    _progress = _progressStart + _progressSpan * Mathf.Clamp01(_timer / DeliverSeconds);
-                    controller.ReportProgress(Robot, _progress);
-                    if (_timer >= DeliverSeconds)
+                    state.Timer += Time.deltaTime;
+                    state.Progress = state.ProgressStart +
+                                     state.ProgressSpan * Mathf.Clamp01(state.Timer / DeliverSeconds);
+                    controller.ReportProgress(state.Robot, state.Progress);
+                    if (state.Timer >= DeliverSeconds)
                     {
-                        Robot.CloseCargo();
-                        if (Robot.drone != null && Robot.drone.IsAirborne)
+                        state.Robot.CloseCargo();
+                        if (state.Robot.drone != null && state.Robot.drone.IsAirborne)
                         {
-                            Robot.RecallDrone();
+                            state.Robot.RecallDrone();
                         }
 
-                        BeginLeg(_home, 4, 0.85f, 0.15f);
+                        BeginLeg(state, state.Home, 4, 0.85f, 0.15f);
                     }
+
                     break;
                 case 4:
-                    Follow(OnReturned);
+                    Follow(state, OnReturned);
                     break;
             }
         }
 
-        /// <summary>本站闭环配送：本机器人只管本站的取件柜和送件柜，不再跑去别的机器人站点。</summary>
+        /// <summary>本站闭环配送：本机器人只管本站的取件柜和片区货柜群，不跨站。</summary>
         public bool DispatchStationLoop(DeliveryRobotController robot)
         {
-            if (IsBusy || robot == null || planner == null || docks == null)
+            if (robot == null || planner == null || docks == null || _trips.ContainsKey(robot))
             {
                 return false;
             }
@@ -132,13 +193,19 @@ namespace FutureCommunity.Demo
                 return false;
             }
 
-            Vector3 pickupPoint = pickup.approach.position;
-            CargoHub hub = hubs != null ? hubs.GetFor(robot.transform.parent.name) : null;
+            string stationName = robot.transform.parent != null ? robot.transform.parent.name : string.Empty;
+            CargoHub hub = hubs != null ? hubs.GetFor(stationName) : null;
+
+            // 出发就把取件柜门和片区柜门按车锁好：同站两台车会各自拿到不同的一扇。
+            if (!pickup.TryReserveApproach(robot, out Vector3 pickupPoint, out CargoLocker pickupLocker))
+            {
+                return false;
+            }
+
+            CargoLocker deliveryLocker = hub != null ? hub.Reserve(robot) : null;
             Vector3 deliveryPoint = hub != null && hub.dropPoint != null
                 ? hub.dropPoint.position
-                : delivery.approach.position;
-            _hubDistrict = hub != null ? hub.district : null;
-            _activeHub = hub;
+                : delivery.TryReserveApproach(robot, out Vector3 fallbackPoint, out _) ? fallbackPoint : delivery.approach.position;
 
             Vector3[] first = planner.GetRoute(exit, pickupPoint);
             Vector3[] second = planner.GetRoute(pickupPoint, deliveryPoint);
@@ -147,93 +214,61 @@ namespace FutureCommunity.Demo
             if (first == null || second == null || home == null ||
                 first.Length < 2 || second.Length < 2 || home.Length < 2)
             {
+                // 规划失败要把已锁的柜门还回去，否则这两扇门要被占 90 秒。
+                if (pickupLocker != null)
+                {
+                    pickupLocker.Release(robot);
+                }
+
+                if (deliveryLocker != null)
+                {
+                    deliveryLocker.Release(robot);
+                }
+
                 return false;
             }
 
-            Robot = robot;
-            PickupRobot = null;
-            DeliveryRobot = null;
-            _toPickup = Prepend(robot.transform.position, exit, first);
-            _toDelivery = second;
-            _home = home;
-            _homeYaw = robot.transform.eulerAngles.y;
-            _homePosition = robot.transform.position;
-            _heightOffset = robot.transform.position.y - planner.GroundHeight(robot.transform.position);
-            IsBusy = true;
+            var state = new TripState
+            {
+                Robot = robot,
+                PickupDock = pickup,
+                Hub = hub,
+                HubDistrict = hub != null ? hub.district : null,
+                PickupLocker = pickupLocker,
+                DeliveryLocker = deliveryLocker,
+                ToPickup = Prepend(robot.transform.position, exit, first),
+                ToDelivery = second,
+                Home = home,
+                HomePosition = robot.transform.position,
+                HomeYaw = robot.transform.eulerAngles.y,
+                HeightOffset = robot.transform.position.y - planner.GroundHeight(robot.transform.position),
+                DepartDelay = SameStationBusy(robot) ? DepartStagger : 0f
+            };
 
-            BeginLeg(_toPickup, 0, 0f, 0.3f);
+            _lastRobot = robot;
+            _lastHubDistrict = state.HubDistrict;
+
+            _trips[robot] = state;
+            _active.Add(state);
+            BeginLeg(state, state.ToPickup, 0, 0f, 0.3f);
             return true;
         }
 
-        /// <summary>按“最近取货站 + 最近目的站”派车，两段路线都规划成功才执行。</summary>
-        public bool DispatchPickupDelivery(DeliveryRobotController robot, List<DeliveryRobotController> candidates)
+        /// <summary>本站有没有别的车正在跑任务（同站第二台车要错峰出发）。</summary>
+        private bool SameStationBusy(DeliveryRobotController robot)
         {
-            if (IsBusy || robot == null || candidates == null || planner == null)
+            string station = robot.transform.parent != null ? robot.transform.parent.name : string.Empty;
+
+            for (int i = 0; i < _active.Count; i++)
             {
-                return false;
-            }
-
-            var others = new List<DeliveryRobotController>();
-            for (int i = 0; i < candidates.Count; i++)
-            {
-                if (candidates[i] != null && candidates[i] != robot)
-                {
-                    others.Add(candidates[i]);
-                }
-            }
-
-            others.Sort((a, b) =>
-                (a.transform.position - robot.transform.position).sqrMagnitude
-                    .CompareTo((b.transform.position - robot.transform.position).sqrMagnitude));
-
-            Vector3 exit = robot.transform.position + robot.transform.forward * 2.6f;
-
-            for (int p = 0; p < others.Count; p++)
-            {
-                DeliveryRobotController pickup = others[p];
-                Vector3[] first = planner.GetRoute(exit, pickup.transform.position);
-                if (first == null || first.Length < 2)
+                TripState other = _active[i];
+                if (other == null || other.Robot == null || other.Robot == robot)
                 {
                     continue;
                 }
 
-                var destinations = new List<DeliveryRobotController>(others);
-                destinations.Remove(pickup);
-                destinations.Sort((a, b) =>
-                    (a.transform.position - pickup.transform.position).sqrMagnitude
-                        .CompareTo((b.transform.position - pickup.transform.position).sqrMagnitude));
-
-                for (int d = 0; d < destinations.Count; d++)
+                if (other.Robot.transform.parent != null && other.Robot.transform.parent.name == station)
                 {
-                    DeliveryRobotController delivery = destinations[d];
-                    Vector3[] second = planner.GetRoute(pickup.transform.position, delivery.transform.position);
-                    if (second == null || second.Length < 2)
-                    {
-                        continue;
-                    }
-
-                    Vector3[] home = planner.GetRoute(delivery.transform.position, robot.transform.position);
-                    if (home == null || home.Length < 2)
-                    {
-                        continue;
-                    }
-
-                    Robot = robot;
-                    PickupRobot = pickup;
-                    DeliveryRobot = delivery;
-
-                    _toPickup = Prepend(robot.transform.position, exit, first);
-                    _toDelivery = second;
-                    _home = home;
-
-                    _homeYaw = robot.transform.eulerAngles.y;
-                    _heightOffset = robot.transform.position.y - planner.GroundHeight(robot.transform.position);
-                    _index = 1;
-                    _timer = 0f;
-                    _progress = 0f;
-                    IsBusy = true;
-
-                    BeginLeg(_toPickup, 0, 0f, 0.3f);
                     return true;
                 }
             }
@@ -241,35 +276,37 @@ namespace FutureCommunity.Demo
             return false;
         }
 
-        private void BeginLeg(Vector3[] points, int phase, float progressStart, float progressSpan)
+        private void BeginLeg(TripState state, Vector3[] points, int phase, float progressStart, float progressSpan)
         {
-            _active = points;
-            _activeCumulative = BuildCumulative(points, out _activeTotal);
-            _index = 1;
-            _phase = phase;
-            _timer = 0f;
-            _progressStart = progressStart;
-            _progressSpan = progressSpan;
+            state.Active = points;
+            state.ActiveCumulative = BuildCumulative(points, out state.ActiveTotal);
+            state.Index = 1;
+            state.Phase = phase;
+            state.Timer = 0f;
+            state.ProgressStart = progressStart;
+            state.ProgressSpan = progressSpan;
 
-            controller.ReportProgress(Robot, progressStart);
+            controller.ReportProgress(state.Robot, progressStart);
         }
 
-        private void Follow(System.Action onArrive)
+        private void Follow(TripState state, System.Action<TripState> onArrive)
         {
-            if (_active == null)
+            DeliveryRobotController robot = state.Robot;
+
+            if (state.Active == null)
             {
                 return;
             }
 
-            if (_index >= _active.Length)
+            if (state.Index >= state.Active.Length)
             {
-                Robot.Brake();
-                onArrive();
+                robot.Brake();
+                onArrive(state);
                 return;
             }
 
-            Vector3 position = Robot.transform.position;
-            Vector3 target = _active[_index];
+            Vector3 position = robot.transform.position;
+            Vector3 target = state.Active[state.Index];
             target = ConstrainToCrossing(position, target);
             Vector3 to = target - position;
             to.y = 0f;
@@ -277,11 +314,11 @@ namespace FutureCommunity.Demo
 
             if (distance < ArriveRadius)
             {
-                _index++;
-                if (_index >= _active.Length)
+                state.Index++;
+                if (state.Index >= state.Active.Length)
                 {
-                    Robot.Brake();
-                    onArrive();
+                    robot.Brake();
+                    onArrive(state);
                 }
 
                 return;
@@ -291,24 +328,24 @@ namespace FutureCommunity.Demo
 
             if (ShouldWaitForCrossing(position, target))
             {
-                Robot.Brake();
+                robot.Brake();
                 return;
             }
 
             Quaternion look = Quaternion.LookRotation(direction, Vector3.up);
             float turn = 1f - Mathf.Exp(-6f * Time.deltaTime);
-            Robot.transform.rotation = Quaternion.Slerp(Robot.transform.rotation, look, turn);
+            robot.transform.rotation = Quaternion.Slerp(robot.transform.rotation, look, turn);
 
-            float signedAngle = Vector3.SignedAngle(Robot.transform.forward, direction, Vector3.up);
+            float signedAngle = Vector3.SignedAngle(robot.transform.forward, direction, Vector3.up);
 
             // 出场第一段先原地转向，避免边转边走把车身扫进站台。
-            if (_index == 1 && Mathf.Abs(signedAngle) > 25f)
+            if (state.Index == 1 && Mathf.Abs(signedAngle) > 25f)
             {
-                Robot.Brake();
+                robot.Brake();
                 return;
             }
 
-            Robot.SetDrive(Speed, Mathf.Clamp(signedAngle, -30f, 30f));
+            robot.SetDrive(Speed, Mathf.Clamp(signedAngle, -30f, 30f));
 
             float move = Mathf.Min(Speed * Time.deltaTime, distance);
             move = Mathf.Min(move, 0.2f);
@@ -317,10 +354,10 @@ namespace FutureCommunity.Demo
             // 移动前兜底：只在“当前还站在合法格子上”时拦截；
             // 如果已经被挤到边缘，允许先走出来，否则会永久卡死。
             bool currentFree = planner.IsFootprintFree(new Vector3(position.x, 0.3f, position.z), 0.1f);
-            if (currentFree && _index < _active.Length - 1 &&
+            if (currentFree && state.Index < state.Active.Length - 1 &&
                 !planner.IsFootprintFree(new Vector3(next.x, 0.3f, next.z), 0.1f))
             {
-                Robot.Brake();
+                robot.Brake();
                 return;
             }
 
@@ -330,18 +367,21 @@ namespace FutureCommunity.Demo
                 Physics.SphereCast(probeOrigin, 0.30f, direction, out _, move + 0.05f, ~0,
                     QueryTriggerInteraction.Ignore))
             {
-                Robot.Brake();
+                robot.Brake();
                 return;
             }
 
-            float groundY = planner.GroundHeight(next) + _heightOffset;
-            next.y = Mathf.MoveTowards(position.y, groundY, 1.6f * Time.deltaTime);            Robot.transform.position = next;
+            float groundY = planner.GroundHeight(next) + state.HeightOffset;
+            next.y = Mathf.MoveTowards(position.y, groundY, 1.6f * Time.deltaTime);
+            robot.transform.position = next;
 
-            float segStart = _index > 0 ? _activeCumulative[_index - 1] : 0f;
-            float segLength = _activeCumulative[_index] - segStart;
+            int segment = Mathf.Min(state.Index, state.ActiveCumulative.Length - 1);
+            float segStart = segment > 0 ? state.ActiveCumulative[segment - 1] : 0f;
+            float segLength = state.ActiveCumulative[segment] - segStart;
             float walked = segStart + Mathf.Max(0f, segLength - distance);
-            _progress = _progressStart + _progressSpan * Mathf.Clamp01(walked / Mathf.Max(1f, _activeTotal));
-            controller.ReportProgress(Robot, _progress);
+            state.Progress = state.ProgressStart +
+                             state.ProgressSpan * Mathf.Clamp01(walked / Mathf.Max(1f, state.ActiveTotal));
+            controller.ReportProgress(robot, state.Progress);
         }
 
         /// <summary>
@@ -397,91 +437,91 @@ namespace FutureCommunity.Demo
             return (nearest - point).magnitude;
         }
 
-        private void OnReachedPickup()
+        private void OnReachedPickup(TripState state)
         {
-            RobotCargoDock pickup = docks != null ? docks.Get(Robot, CargoDockKind.Pickup) : null;
-            if (pickup != null)
+            DeliveryRobotController robot = state.Robot;
+
+            if (state.PickupDock != null)
             {
-                CargoLocker[] lockers = pickup.GetComponentsInChildren<CargoLocker>();
-                CargoLocker best = null;
-                float bestDistance = float.MaxValue;
-
-                for (int i = 0; i < lockers.Length; i++)
+                CargoLocker locker = state.PickupLocker;
+                if (locker == null || !locker.AvailableFor(robot))
                 {
-                    if (lockers[i].IsOpen)
-                    {
-                        continue;
-                    }
-
-                    float distance = Vector3.Distance(lockers[i].transform.position, Robot.transform.position);
-                    if (distance < bestDistance)
-                    {
-                        bestDistance = distance;
-                        best = lockers[i];
-                    }
+                    locker = CargoLocker.ReserveNearest(state.PickupDock.Lockers, robot);
+                    state.PickupLocker = locker;
                 }
 
-                if (best != null)
+                if (locker != null)
                 {
-                    best.OpenFor(Robot);
+                    locker.OpenFor(robot);
                 }
             }
 
-            Robot.OpenCargo();
-            _phase = 1;
-            _timer = 0f;
-            _progressStart = 0.3f;
-            _progressSpan = 0.1f;
-            controller.ReportProgress(Robot, _progressStart);
+            robot.OpenCargo();
+            state.Phase = 1;
+            state.Timer = 0f;
+            state.ProgressStart = 0.3f;
+            state.ProgressSpan = 0.1f;
+            controller.ReportProgress(robot, state.ProgressStart);
         }
 
-        private void OnReachedDelivery()
+        private void OnReachedDelivery(TripState state)
         {
-            if (_activeHub != null)
+            DeliveryRobotController robot = state.Robot;
+
+            if (state.Hub != null)
             {
-                _activeHub.PlayDelivery(Robot);
+                state.Hub.PlayDeliveryAt(robot, state.DeliveryLocker);
             }
 
-            if (Robot.drone != null)
+            if (robot.drone != null)
             {
-                Robot.DispatchDrone();
+                robot.DispatchDrone();
             }
             else
             {
-                Robot.OpenCargo();
+                robot.OpenCargo();
             }
 
-            _phase = 3;
-            _timer = 0f;
-            _progressStart = 0.75f;
-            _progressSpan = 0.1f;
-            controller.ReportProgress(Robot, _progressStart);
+            state.Phase = 3;
+            state.Timer = 0f;
+            state.ProgressStart = 0.75f;
+            state.ProgressSpan = 0.1f;
+            controller.ReportProgress(robot, state.ProgressStart);
         }
 
-        private void OnReturned()
+        private void OnReturned(TripState state)
         {
-            Robot.Brake();
-            Robot.transform.position = new Vector3(_homePosition.x,
-                planner.GroundHeight(_homePosition) + _heightOffset, _homePosition.z);
-            Robot.transform.rotation = Quaternion.Euler(0f, _homeYaw, 0f);
-            Robot.SetStatus(DeliveryRobotStatus.Idle);
+            DeliveryRobotController robot = state.Robot;
 
-            IsBusy = false;
-            _phase = 5;
-            controller.ReportProgress(Robot, 1f);
+            robot.Brake();
+            robot.transform.position = new Vector3(state.HomePosition.x,
+                planner.GroundHeight(state.HomePosition) + state.HeightOffset, state.HomePosition.z);
+            robot.transform.rotation = Quaternion.Euler(0f, state.HomeYaw, 0f);
+            robot.SetStatus(DeliveryRobotStatus.Idle);
 
-            string message = RobotRegistry.PrettyName(Robot) + " 完成本站取送货并返回站点";
-            if (!string.IsNullOrEmpty(_hubDistrict))
+            // 归位就把这一趟占的柜门全部还回去（门本身按距离自动关）。
+            if (state.PickupLocker != null)
             {
-                message = RobotRegistry.PrettyName(Robot) + " 完成 " + _hubDistrict + " 投递并返回站点";
-            }
-            else if (PickupRobot != null && DeliveryRobot != null)
-            {
-                message = RobotRegistry.PrettyName(Robot) + " 从 " + RobotRegistry.PrettyName(PickupRobot) +
-                          " 取货并送达 " + RobotRegistry.PrettyName(DeliveryRobot);
+                state.PickupLocker.Release(robot);
             }
 
-            controller.CompleteDelivery(Robot, message);
+            if (state.DeliveryLocker != null)
+            {
+                state.DeliveryLocker.Release(robot);
+            }
+
+            _trips.Remove(robot);
+            _active.Remove(state);
+
+            controller.ReportProgress(robot, 1f);
+
+            string message = RobotRegistry.PrettyName(robot) + " 完成本站取送货并返回停机位";
+            if (!string.IsNullOrEmpty(state.HubDistrict))
+            {
+                message = RobotRegistry.PrettyName(robot) + " 完成 " + state.HubDistrict + " 投递并返回停机位";
+            }
+
+            controller.CompleteDelivery(robot, message);
         }
 
         /// <summary>过街前检查：进入横道时若该方向机动车不是红灯，就在横道外等待。</summary>
@@ -596,17 +636,6 @@ namespace FutureCommunity.Demo
             }
 
             return points.ToArray();
-        }
-
-        private static Vector3[] Reverse(Vector3[] points)
-        {
-            var reversed = new Vector3[points.Length];
-            for (int i = 0; i < points.Length; i++)
-            {
-                reversed[i] = points[points.Length - 1 - i];
-            }
-
-            return reversed;
         }
 
         private static float[] BuildCumulative(Vector3[] points, out float total)
