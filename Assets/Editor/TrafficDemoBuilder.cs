@@ -60,18 +60,22 @@ namespace FutureCommunity.EditorTools
             }
         }
 
-        /// <summary>按道路实际宽度取右半幅中心作为车道偏移，避免车压到路缘或绿化带。</summary>
+        /// <summary>
+        /// 车道偏移：南北主路断面为“中央隔离带 0.7 m + 机动车道 3.65 m + 非机动车道 3.0 m”，
+        /// 机动车道中心在 2.1 m；东西向 6 m 道路取右半幅中心 1.5 m。
+        /// 不能再按道路宽度 1/4 取 3.5 m，否则车身会压到非机动车道分界线。
+        /// </summary>
         private static float LaneOffset(bool alongZ)
         {
             foreach (CommunityRoadNetwork.StreetInfo street in CommunityRoadNetwork.GetStreets())
             {
                 if (street.AlongZ == alongZ && Mathf.Abs(street.Center) < 0.5f)
                 {
-                    return street.Width * 0.25f;
+                    return street.Width >= 12f ? 2.1f : street.Width * 0.25f;
                 }
             }
 
-            return alongZ ? 3.5f : 1.5f;
+            return alongZ ? 2.1f : 1.5f;
         }
 
         private static LaneRoute BuildRoute(
