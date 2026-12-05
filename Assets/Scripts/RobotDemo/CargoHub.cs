@@ -17,21 +17,35 @@ namespace FutureCommunity.Demo
             lockers = GetComponentsInChildren<CargoLocker>();
         }
 
-        /// <summary>机器人到达时只开一个空柜门；机器人离开后柜门自动关闭。</summary>
+        /// <summary>只开离机器人最近的一个空柜门；机器人离开后柜门自动关闭。</summary>
         public void PlayDelivery(DeliveryRobotController robot)
         {
-            if (lockers == null)
+            if (lockers == null || robot == null)
             {
                 return;
             }
 
+            CargoLocker best = null;
+            float bestDistance = float.MaxValue;
+
             for (int i = 0; i < lockers.Length; i++)
             {
-                if (lockers[i] != null && !lockers[i].IsOpen)
+                if (lockers[i] == null || lockers[i].IsOpen)
                 {
-                    lockers[i].OpenFor(robot);
-                    return;
+                    continue;
                 }
+
+                float distance = Vector3.Distance(lockers[i].transform.position, robot.transform.position);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = lockers[i];
+                }
+            }
+
+            if (best != null)
+            {
+                best.OpenFor(robot);
             }
         }
     }

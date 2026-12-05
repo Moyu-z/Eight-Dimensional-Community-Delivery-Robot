@@ -391,13 +391,27 @@ namespace FutureCommunity.Demo
             if (pickup != null)
             {
                 CargoLocker[] lockers = pickup.GetComponentsInChildren<CargoLocker>();
+                CargoLocker best = null;
+                float bestDistance = float.MaxValue;
+
                 for (int i = 0; i < lockers.Length; i++)
                 {
-                    if (!lockers[i].IsOpen)
+                    if (lockers[i].IsOpen)
                     {
-                        lockers[i].OpenFor(Robot);
-                        break;
+                        continue;
                     }
+
+                    float distance = Vector3.Distance(lockers[i].transform.position, Robot.transform.position);
+                    if (distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        best = lockers[i];
+                    }
+                }
+
+                if (best != null)
+                {
+                    best.OpenFor(Robot);
                 }
             }
 
