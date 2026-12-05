@@ -16,9 +16,19 @@ namespace FutureCommunity.Demo
     /// <summary>
     /// 配送机器人演示的调度层：维护选中机器人、电量、事件日志，
     /// 把界面按钮翻译成机器人控制器上的命令。
+    /// 一站多机后，阶段/进度/充电全部按机器人各自一份，界面只显示当前选中那台。
     /// </summary>
     public class RobotDemoController : MonoBehaviour
     {
+        /// <summary>单台机器人的任务状态（阶段、进度、充电标记、站内兜底计时）。</summary>
+        public sealed class MissionState
+        {
+            public DeliveryPhase Phase;
+            public float Progress;
+            public float FallbackTime;
+            public bool Charging;
+        }
+
         public RobotRegistry registry;
         public CameraRig rig;
         public RobotDeliveryTrips trips;
@@ -26,19 +36,15 @@ namespace FutureCommunity.Demo
         public DeliveryRobotController Selected { get; private set; }
         public event Action Changed;
 
-        public DeliveryPhase Phase { get; private set; }
-        public float DeliveryProgress { get; private set; }
-        public DeliveryRobotController DeliveryRobot { get; private set; }
-
         private const float DeliveryDuration = 6f;
-        private float _deliveryTime;
 
         public readonly List<string> Logs = new List<string>();
 
         private readonly Dictionary<DeliveryRobotController, float> _battery =
             new Dictionary<DeliveryRobotController, float>();
 
-        private bool _charging;
+        private readonly Dictionary<DeliveryRobotController, MissionState> _missions =
+            new Dictionary<DeliveryRobotController, MissionState>();
 
         private void Start()
         {
@@ -55,9 +61,10 @@ namespace FutureCommunity.Demo
             for (int i = 0; i < registry.Robots.Count; i++)
             {
                 _battery[registry.Robots[i]] = 58f + (i * 11) % 38;
+                MissionOf(registry.Robots[i]);
             }
 
-            AddLog("调度系统就绪：" + registry.Robots.Count + " 台配送机器人");
+            AddLog("调度系统就绪：" + registry.Robots.Count + " 台配送机器人、5 个站点");
 
             if (registry.Robots.Count > 0)
             {
@@ -87,94 +94,111 @@ namespace FutureCommunity.Demo
             UpdateDelivery();
         }
 
+        /// <summary>逐台推进没有被路线任务接管的“站内配送”兜底流程。</summary>
         private void UpdateDelivery()
         {
-            if (trips != null && trips.IsBusy)
+            foreach (DeliveryRobotController robot in registry.Robots)
             {
-                return;
+                if (robot == null)
+                {
+                    continue;
+                }
+
+                MissionState mission = MissionOf(robot);
+                if (mission.Phase != DeliveryPhase.Working)
+                {
+                    continue;
+                }
+
+                // 有 A* 路线任务时由 RobotDeliveryTrips 回报进度，不走兜底计时。
+                if (IsTripActive(robot))
+                {
+                    continue;
+                }
+
+                mission.FallbackTime += Time.deltaTime;
+                mission.Progress = Mathf.Clamp01(mission.FallbackTime / DeliveryDuration);
+                if (mission.Progress < 1f)
+                {
+                    continue;
+                }
+
+                robot.CloseCargo();
+                if (robot.drone != null && robot.drone.IsAirborne)
+                {
+                    robot.RecallDrone();
+                }
+
+                mission.Phase = DeliveryPhase.Completed;
+                AddLog(RobotRegistry.PrettyName(robot) + " 配送完成");
             }
-
-            if (Phase != DeliveryPhase.Working || DeliveryRobot == null)
-            {
-                return;
-            }
-
-            _deliveryTime += Time.deltaTime;
-            DeliveryProgress = Mathf.Clamp01(_deliveryTime / DeliveryDuration);
-
-            if (DeliveryProgress < 1f)
-            {
-                return;
-            }
-
-            DeliveryRobot.CloseCargo();
-            if (DeliveryRobot.drone != null && DeliveryRobot.drone.IsAirborne)
-            {
-                DeliveryRobot.RecallDrone();
-            }
-
-            Phase = DeliveryPhase.Completed;
-            AddLog(RobotRegistry.PrettyName(DeliveryRobot) + " 配送完成");
         }
 
         /// <summary>对当前选中的机器人下发送货任务：优先开到下一个站点，找不到路时回退站内流程。</summary>
         public void StartDelivery()
         {
-            if (Selected == null)
+            StartDeliveryFor(Selected);
+        }
+
+        /// <summary>对指定机器人下达任务（充电完成后自动继续也走这里，避免误派到别的车）。</summary>
+        public void StartDeliveryFor(DeliveryRobotController robot)
+        {
+            if (robot == null)
             {
                 AddLog("没有选中机器人");
                 return;
             }
 
-            if (Phase == DeliveryPhase.Working)
+            MissionState mission = MissionOf(robot);
+
+            if (mission.Phase == DeliveryPhase.Working)
             {
-                AddLog("已有配送任务进行中");
+                AddLog(RobotRegistry.PrettyName(robot) + " 已在配送中");
                 return;
             }
 
             // 低电先在本站电桩补到 80%，再自动继续任务。
-            if (BatteryOf(Selected) < 30f && !_charging)
+            if (BatteryOf(robot) < 30f && !mission.Charging)
             {
-                StartCoroutine(ChargeThenDeliver(Selected));
+                StartCoroutine(ChargeThenDeliver(robot));
                 return;
             }
 
             // 本站闭环：去本站取件柜取货，再到本站送件柜或片区货柜群交付，不跨站。
-            if (trips != null && trips.DispatchStationLoop(Selected))
+            if (trips != null && trips.DispatchStationLoop(robot))
             {
-                DeliveryRobot = Selected;
-                _deliveryTime = 0f;
-                DeliveryProgress = 0f;
-                Phase = DeliveryPhase.Working;
+                mission.Phase = DeliveryPhase.Working;
+                mission.Progress = 0f;
+                mission.FallbackTime = 0f;
 
-                string target = string.IsNullOrEmpty(trips.HubDistrict)
+                string target = string.IsNullOrEmpty(trips.HubDistrictOf(robot))
                     ? "送件柜"
-                    : trips.HubDistrict;
-                AddLog(RobotRegistry.PrettyName(Selected) + " 本站取件柜取货 → " + target + " 交付");
+                    : trips.HubDistrictOf(robot);
+                AddLog(RobotRegistry.PrettyName(robot) + " 本站取件柜取货 → " + target + " 交付");
                 return;
             }
 
-            DeliveryRobot = Selected;
-            _deliveryTime = 0f;
-            DeliveryProgress = 0f;
-            Phase = DeliveryPhase.Working;
+            mission.Phase = DeliveryPhase.Working;
+            mission.Progress = 0f;
+            mission.FallbackTime = 0f;
 
-            if (DeliveryRobot.drone != null)
+            if (robot.drone != null)
             {
-                DeliveryRobot.DispatchDrone();
+                robot.DispatchDrone();
             }
             else
             {
-                DeliveryRobot.OpenCargo();
+                robot.OpenCargo();
             }
 
-            AddLog(RobotRegistry.PrettyName(DeliveryRobot) + " 开始配送（站内）");
+            AddLog(RobotRegistry.PrettyName(robot) + " 开始配送（站内）");
         }
 
         /// <summary>低电时在站点电桩补电到 80%，然后自动继续被推迟的配送。</summary>
         private System.Collections.IEnumerator ChargeThenDeliver(DeliveryRobotController robot)
         {
-            _charging = true;
+            MissionState mission = MissionOf(robot);
+            mission.Charging = true;
             robot.SetStatus(DeliveryRobotStatus.Charging);
             AddLog(RobotRegistry.PrettyName(robot) + " 电量低，在站点充电");
 
@@ -185,27 +209,89 @@ namespace FutureCommunity.Demo
             }
 
             robot.SetStatus(DeliveryRobotStatus.Idle);
-            _charging = false;
+            mission.Charging = false;
             AddLog(RobotRegistry.PrettyName(robot) + " 充电完成（80%），继续任务");
-            StartDelivery();
+            StartDeliveryFor(robot);
         }
 
         /// <summary>行驶途中由 RobotDeliveryTrips 回报进度。</summary>
-        public void ReportProgress(float value)
+        public void ReportProgress(DeliveryRobotController robot, float value)
         {
-            DeliveryProgress = Mathf.Clamp01(value);
+            if (robot == null)
+            {
+                return;
+            }
+
+            MissionOf(robot).Progress = Mathf.Clamp01(value);
             if (Time.frameCount % 8 == 0)
             {
                 Changed?.Invoke();
             }
         }
 
-        /// <summary>跨站配送完成。</summary>
-        public void CompleteDelivery(string message)
+        /// <summary>单台机器人完成整趟配送。</summary>
+        public void CompleteDelivery(DeliveryRobotController robot, string message)
         {
-            Phase = DeliveryPhase.Completed;
-            DeliveryProgress = 1f;
+            if (robot == null)
+            {
+                return;
+            }
+
+            MissionState mission = MissionOf(robot);
+            mission.Phase = DeliveryPhase.Completed;
+            mission.Progress = 1f;
             AddLog(message);
+        }
+
+        public MissionState MissionOf(DeliveryRobotController robot)
+        {
+            if (robot == null)
+            {
+                return null;
+            }
+
+            if (!_missions.TryGetValue(robot, out MissionState mission))
+            {
+                mission = new MissionState();
+                _missions[robot] = mission;
+            }
+
+            return mission;
+        }
+
+        public DeliveryPhase PhaseOf(DeliveryRobotController robot)
+        {
+            return robot != null ? MissionOf(robot).Phase : DeliveryPhase.None;
+        }
+
+        public float ProgressOf(DeliveryRobotController robot)
+        {
+            return robot != null ? MissionOf(robot).Progress : 0f;
+        }
+
+        public bool IsCharging(DeliveryRobotController robot)
+        {
+            return robot != null && MissionOf(robot).Charging;
+        }
+
+        public bool IsTripActive(DeliveryRobotController robot)
+        {
+            return trips != null && trips.IsBusyFor(robot);
+        }
+
+        /// <summary>正在执行任务的机器人数（HUD 顶部显示）。</summary>
+        public int ActiveMissionCount()
+        {
+            int count = 0;
+            for (int i = 0; i < registry.Robots.Count; i++)
+            {
+                if (PhaseOf(registry.Robots[i]) == DeliveryPhase.Working)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         public void SelectRobot(DeliveryRobotController robot, bool focusCamera = true)

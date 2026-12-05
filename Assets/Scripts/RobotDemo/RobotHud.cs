@@ -35,11 +35,23 @@ namespace FutureCommunity.Demo
         private Text _cargoLabel;
         private Text _droneLabel;
         private Text _deliveryLabel;
-        private readonly System.Collections.Generic.List<Image> _robotButtonImages =
-            new System.Collections.Generic.List<Image>();
-        private readonly System.Collections.Generic.List<Text> _robotButtonTexts =
-            new System.Collections.Generic.List<Text>();
+        private Text _listTitle;
+        private RectTransform _listContent;
         private float _refreshTimer;
+
+        private const float ListPadding = 4f;
+        private const float RowGap = 4f;
+
+        /// <summary>清单里的一行：名称 + 状态/电量/进度。</summary>
+        private sealed class RobotRow
+        {
+            public Image Background;
+            public Text Name;
+            public Text Info;
+        }
+
+        private readonly System.Collections.Generic.List<RobotRow> _rows =
+            new System.Collections.Generic.List<RobotRow>();
 
         private void Start()
         {
@@ -144,39 +156,89 @@ namespace FutureCommunity.Demo
             RectTransform panel = Panel("RobotPanel", _uiRoot, new Vector2(0f, 0f), new Vector2(0f, 1f),
                 new Vector2(16f, 250f), new Vector2(376f, -82f), PanelColor);
 
-            Text title = Text("Title", panel, "机器人清单", 19, TextAnchor.MiddleLeft, Accent,
+            _listTitle = Text("Title", panel, "机器人清单", 19, TextAnchor.MiddleLeft, Accent,
                 new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(16f, -40f), new Vector2(-16f, -6f));
-            title.fontStyle = FontStyle.Bold;
+            _listTitle.fontStyle = FontStyle.Bold;
 
             if (controller == null || controller.registry == null)
             {
                 return;
             }
 
-            for (int i = 0; i < controller.registry.Robots.Count; i++)
+            // 可视区：行数超过可视高度时自动出现滚动，9 台以上也不会顶出面板。
+            RectTransform viewport = Panel("ListViewport", panel, new Vector2(0f, 0f), new Vector2(1f, 1f),
+                new Vector2(8f, 8f), new Vector2(-8f, -46f), new Color(0f, 0f, 0f, 0f));
+            Image viewportImage = viewport.GetComponent<Image>();
+            viewportImage.raycastTarget = true;
+            viewport.gameObject.AddComponent<RectMask2D>();
+
+            GameObject contentObject = new GameObject("Content", typeof(RectTransform));
+            contentObject.transform.SetParent(viewport, false);
+            _listContent = contentObject.GetComponent<RectTransform>();
+            _listContent.anchorMin = new Vector2(0f, 1f);
+            _listContent.anchorMax = new Vector2(1f, 1f);
+            _listContent.pivot = new Vector2(0.5f, 1f);
+            _listContent.anchoredPosition = Vector2.zero;
+
+            ScrollRect scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.content = _listContent;
+            scroll.viewport = viewport;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 30f;
+
+            int count = controller.registry.Robots.Count;
+            float rowHeight = RowHeightFor(count);
+            _listContent.sizeDelta = new Vector2(0f, ListPadding * 2f + count * (rowHeight + RowGap));
+
+            for (int i = 0; i < count; i++)
             {
-                int index = i;
-                DeliveryRobotController robot = controller.registry.Robots[i];
-
-                Button button = CreateButton(panel, "Robot_" + i, "", Vector2.zero, Vector2.zero, () =>
-                {
-                    controller.SelectRobot(controller.registry.Robots[index]);
-                }, out Text label);
-
-                RectTransform rt = button.GetComponent<RectTransform>();
-                rt.anchorMin = new Vector2(0f, 1f);
-                rt.anchorMax = new Vector2(1f, 1f);
-                rt.pivot = new Vector2(0.5f, 1f);
-                rt.offsetMin = new Vector2(12f, -52f - i * 66f - 62f);
-                rt.offsetMax = new Vector2(-12f, -52f - i * 66f);
-
-                label.alignment = TextAnchor.MiddleLeft;
-                label.fontSize = 17;
-                label.lineSpacing = 1.05f;
-
-                _robotButtonImages.Add(button.GetComponent<Image>());
-                _robotButtonTexts.Add(label);
+                _rows.Add(CreateRobotRow(_listContent, i, rowHeight));
             }
+        }
+
+        /// <summary>机器人少的时候行高给足，多的时候压缩到 44 px，超过 8 台交给滚动。</summary>
+        private static float RowHeightFor(int count)
+        {
+            if (count <= 5)
+            {
+                return 62f;
+            }
+
+            return count <= 8 ? 50f : 44f;
+        }
+
+        private RobotRow CreateRobotRow(RectTransform parent, int index, float height)
+        {
+            GameObject rowObject = new GameObject("Robot_" + index, typeof(Image), typeof(Button));
+            rowObject.transform.SetParent(parent, false);
+
+            Image image = rowObject.GetComponent<Image>();
+            image.color = ButtonColor;
+
+            Button button = rowObject.GetComponent<Button>();
+            ColorBlock colors = button.colors;
+            colors.normalColor = Color.white;
+            colors.highlightedColor = new Color(0.75f, 0.95f, 1f);
+            colors.pressedColor = new Color(0.55f, 0.85f, 1f);
+            colors.selectedColor = Color.white;
+            button.colors = colors;
+            button.onClick.AddListener(() => controller.SelectRobot(controller.registry.Robots[index]));
+
+            RectTransform rt = rowObject.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.sizeDelta = new Vector2(-10f, height);
+            rt.anchoredPosition = new Vector2(0f, -(ListPadding + index * (height + RowGap)));
+
+            Text name = Text("Name", rowObject.transform, "", 16, TextAnchor.MiddleLeft, TextColor,
+                new Vector2(0f, 0f), new Vector2(0.66f, 1f), new Vector2(10f, 0f), Vector2.zero);
+            Text info = Text("Info", rowObject.transform, "", 14, TextAnchor.MiddleRight, DimColor,
+                new Vector2(0.66f, 0f), new Vector2(1f, 1f), Vector2.zero, new Vector2(-10f, 0f));
+
+            return new RobotRow { Background = image, Name = name, Info = info };
         }
 
         private void BuildCommandPanel()
@@ -305,9 +367,10 @@ namespace FutureCommunity.Demo
                 float battery = controller.BatteryOf(selected);
                 string cargo = selected.CargoOpenAmount > 0.5f ? "打开" : "关闭";
                 string drone = selected.drone == null ? "无平台" : (selected.drone.IsAirborne ? "已起飞" : "待命");
-                string delivery = controller.Phase == DeliveryPhase.Working
-                    ? "     配送 " + Mathf.RoundToInt(controller.DeliveryProgress * 100f) + "%"
-                    : (controller.Phase == DeliveryPhase.Completed ? "     配送 已完成" : string.Empty);
+                DeliveryPhase phase = controller.PhaseOf(selected);
+                string delivery = phase == DeliveryPhase.Working
+                    ? "     配送 " + Mathf.RoundToInt(controller.ProgressOf(selected) * 100f) + "%"
+                    : (phase == DeliveryPhase.Completed ? "     配送 已完成" : string.Empty);
 
                 _statusText.text = "状态 " + controller.StatusText(selected) +
                                    "     电量 " + Mathf.RoundToInt(battery) + "%" +
@@ -317,7 +380,7 @@ namespace FutureCommunity.Demo
 
             if (_deliveryLabel != null)
             {
-                _deliveryLabel.text = controller.Phase == DeliveryPhase.Working ? "配送中…" : "开始配送";
+                _deliveryLabel.text = controller.PhaseOf(selected) == DeliveryPhase.Working ? "配送中…" : "开始配送";
             }
 
             if (_cargoLabel != null && selected != null)
@@ -332,23 +395,43 @@ namespace FutureCommunity.Demo
 
             if (controller.registry != null)
             {
-                for (int i = 0; i < _robotButtonTexts.Count && i < controller.registry.Robots.Count; i++)
+                int active = controller.ActiveMissionCount();
+                if (_listTitle != null)
+                {
+                    _listTitle.text = "机器人清单 · " + controller.registry.Robots.Count + " 台" +
+                                      (active > 0 ? "（在途 " + active + "）" : string.Empty);
+                }
+
+                for (int i = 0; i < _rows.Count && i < controller.registry.Robots.Count; i++)
                 {
                     DeliveryRobotController robot = controller.registry.Robots[i];
-                    bool isSelected = robot == selected;
-
-                    _robotButtonTexts[i].text = RobotRegistry.PrettyName(robot) + "\n" +
-                                                controller.StatusText(robot) + " · " +
-                                                Mathf.RoundToInt(controller.BatteryOf(robot)) + "% · " +
-                                                (robot.CargoOpenAmount > 0.5f ? "已开舱" : "货舱关闭");
-                    _robotButtonTexts[i].color = isSelected ? Accent : TextColor;
-
-                    if (_robotButtonImages.Count > i)
+                    if (robot == null)
                     {
-                        _robotButtonImages[i].color = isSelected
-                            ? new Color(0.10f, 0.34f, 0.42f, 0.95f)
-                            : ButtonColor;
+                        continue;
                     }
+
+                    bool isSelected = robot == selected;
+                    RobotRow row = _rows[i];
+                    DeliveryPhase phase = controller.PhaseOf(robot);
+
+                    string info = controller.StatusText(robot) + " · " +
+                                  Mathf.RoundToInt(controller.BatteryOf(robot)) + "%";
+                    if (phase == DeliveryPhase.Working)
+                    {
+                        info += " · " + Mathf.RoundToInt(controller.ProgressOf(robot) * 100f) + "%";
+                    }
+                    else if (phase == DeliveryPhase.Completed)
+                    {
+                        info += " · 已完成";
+                    }
+
+                    row.Name.text = RobotRegistry.PrettyName(robot);
+                    row.Name.color = isSelected ? Accent : TextColor;
+                    row.Info.text = info;
+                    row.Info.color = phase == DeliveryPhase.Working ? Accent : DimColor;
+                    row.Background.color = isSelected
+                        ? new Color(0.10f, 0.34f, 0.42f, 0.95f)
+                        : ButtonColor;
                 }
             }
 

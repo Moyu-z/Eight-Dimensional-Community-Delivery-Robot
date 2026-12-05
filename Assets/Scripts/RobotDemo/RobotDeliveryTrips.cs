@@ -22,6 +22,18 @@ namespace FutureCommunity.Demo
         public DeliveryRobotController DeliveryRobot { get; private set; }
         public string HubDistrict => _hubDistrict;
 
+        /// <summary>这台机器人是否正在跑路线任务（一站多机时逐台判断）。</summary>
+        public bool IsBusyFor(DeliveryRobotController robot)
+        {
+            return IsBusy && robot != null && robot == Robot;
+        }
+
+        /// <summary>这台机器人这趟的目的片区。</summary>
+        public string HubDistrictOf(DeliveryRobotController robot)
+        {
+            return IsBusyFor(robot) ? _hubDistrict : null;
+        }
+
         private const float Speed = 2.2f;
         private const float ArriveRadius = 0.45f;
         private const float LoadSeconds = 2.5f;
@@ -69,7 +81,7 @@ namespace FutureCommunity.Demo
                 case 1:
                     _timer += Time.deltaTime;
                     _progress = _progressStart + _progressSpan * Mathf.Clamp01(_timer / LoadSeconds);
-                    controller.ReportProgress(_progress);
+                    controller.ReportProgress(Robot, _progress);
                     if (_timer >= LoadSeconds)
                     {
                         Robot.CloseCargo();
@@ -82,7 +94,7 @@ namespace FutureCommunity.Demo
                 case 3:
                     _timer += Time.deltaTime;
                     _progress = _progressStart + _progressSpan * Mathf.Clamp01(_timer / DeliverSeconds);
-                    controller.ReportProgress(_progress);
+                    controller.ReportProgress(Robot, _progress);
                     if (_timer >= DeliverSeconds)
                     {
                         Robot.CloseCargo();
@@ -239,7 +251,7 @@ namespace FutureCommunity.Demo
             _progressStart = progressStart;
             _progressSpan = progressSpan;
 
-            controller.ReportProgress(progressStart);
+            controller.ReportProgress(Robot, progressStart);
         }
 
         private void Follow(System.Action onArrive)
@@ -329,7 +341,7 @@ namespace FutureCommunity.Demo
             float segLength = _activeCumulative[_index] - segStart;
             float walked = segStart + Mathf.Max(0f, segLength - distance);
             _progress = _progressStart + _progressSpan * Mathf.Clamp01(walked / Mathf.Max(1f, _activeTotal));
-            controller.ReportProgress(_progress);
+            controller.ReportProgress(Robot, _progress);
         }
 
         /// <summary>
@@ -420,7 +432,7 @@ namespace FutureCommunity.Demo
             _timer = 0f;
             _progressStart = 0.3f;
             _progressSpan = 0.1f;
-            controller.ReportProgress(_progressStart);
+            controller.ReportProgress(Robot, _progressStart);
         }
 
         private void OnReachedDelivery()
@@ -443,7 +455,7 @@ namespace FutureCommunity.Demo
             _timer = 0f;
             _progressStart = 0.75f;
             _progressSpan = 0.1f;
-            controller.ReportProgress(_progressStart);
+            controller.ReportProgress(Robot, _progressStart);
         }
 
         private void OnReturned()
@@ -456,7 +468,7 @@ namespace FutureCommunity.Demo
 
             IsBusy = false;
             _phase = 5;
-            controller.ReportProgress(1f);
+            controller.ReportProgress(Robot, 1f);
 
             string message = RobotRegistry.PrettyName(Robot) + " 完成本站取送货并返回站点";
             if (!string.IsNullOrEmpty(_hubDistrict))
@@ -469,7 +481,7 @@ namespace FutureCommunity.Demo
                           " 取货并送达 " + RobotRegistry.PrettyName(DeliveryRobot);
             }
 
-            controller.CompleteDelivery(message);
+            controller.CompleteDelivery(Robot, message);
         }
 
         /// <summary>过街前检查：进入横道时若该方向机动车不是红灯，就在横道外等待。</summary>
