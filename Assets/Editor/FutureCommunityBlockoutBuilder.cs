@@ -51,7 +51,7 @@ namespace FutureCommunity.EditorTools
         // 低矮宽体商业配套：南侧超市、南侧社区医院、北侧社区商业。
         private static readonly CommercialSpec[] CommercialSpecs =
         {
-            new CommercialSpec("Commercial_Supermarket", -36f, -44.5f, 13f, 7f, 5.5f, 0),
+            new CommercialSpec("Commercial_Supermarket", -31.5f, -42f, 10f, 7f, 5.5f, 0),
         };
 
         // District_02 原蓝玻璃板楼 / 银色商业 / 天桥已由 District_13 科技园取代（见 FutureCommunityTechParkBuilder）。

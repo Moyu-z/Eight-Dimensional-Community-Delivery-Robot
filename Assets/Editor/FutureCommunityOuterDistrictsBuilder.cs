@@ -64,9 +64,9 @@ namespace FutureCommunity.EditorTools
             // 六栋住宅：三列 × 两排，避开 X=0 / X=100 两条主路。
             // 四个周边式街坊，替代原来的点式塔楼阵列。
             CreateCourtyardBlock(district.transform, "SouthWest_S", -76.8f, -25.5f, 23f, 39f, 28f, materials);
-            CreateCourtyardBlock(district.transform, "SouthWest_N", -76.8f, 24f, 23f, 39f, 30f, materials);
+            CreateCourtyardBlock(district.transform, "SouthWest_N", -76.8f, 24f, 23f, 39f, 30f, materials, 7.5f);
             CreateCourtyardBlock(district.transform, "SouthEast_S", 75f, -25.5f, 29f, 39f, 26f, materials);
-            CreateCourtyardBlock(district.transform, "SouthEast_N", 75f, 24f, 29f, 39f, 32f, materials);
+            CreateCourtyardBlock(district.transform, "SouthEast_N", 75f, 24f, 29f, 39f, 32f, materials, 7.5f);
 
             // 组团级配套。
             Box(district.transform, "Playground", -78f, 0.12f, -38f, 30f, 0.24f, 8f, materials.Court);
@@ -197,7 +197,8 @@ namespace FutureCommunity.EditorTools
             float width,
             float depth,
             float height,
-            Materials materials)
+            Materials materials,
+            float towerInset = 5f)
         {
             GameObject root = new GameObject(name);
             root.transform.SetParent(parent, false);
@@ -231,8 +232,9 @@ namespace FutureCommunity.EditorTools
             Box(root.transform, "Podium_Canopy", 0f, 4.6f,
                 -depth * 0.5f - 0.9f, width * 0.9f, 0.25f, 1.8f, materials.Metal);
 
-            // 塔楼：退到裙房之后。
-            float towerZ = depth * 0.5f - 5f;
+            // 塔楼：退到裙房之后。towerInset 控制退距，靠近南环路的街坊需要多退 2.5 m，
+            // 避免板楼侵入环路人行道廊道。
+            float towerZ = depth * 0.5f - towerInset;
             Box(root.transform, "Bar_North", 0f, height * 0.45f, towerZ,
                 width - podiumDepth * 2f, height * 0.9f, 10f, materials.White);
             Box(root.transform, "Bar_North_Base", 0f, 0.55f, towerZ,
