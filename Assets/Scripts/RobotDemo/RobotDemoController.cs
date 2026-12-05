@@ -21,6 +21,7 @@ namespace FutureCommunity.Demo
     {
         public RobotRegistry registry;
         public CameraRig rig;
+        public RobotDeliveryTrips trips;
 
         public DeliveryRobotController Selected { get; private set; }
         public event Action Changed;
@@ -86,6 +87,11 @@ namespace FutureCommunity.Demo
 
         private void UpdateDelivery()
         {
+            if (trips != null && trips.IsBusy)
+            {
+                return;
+            }
+
             if (Phase != DeliveryPhase.Working || DeliveryRobot == null)
             {
                 return;
@@ -109,7 +115,7 @@ namespace FutureCommunity.Demo
             AddLog(RobotRegistry.PrettyName(DeliveryRobot) + " 配送完成");
         }
 
-        /// <summary>对当前选中的机器人下发送货任务：派无人机或开货舱，6 秒后完成。</summary>
+        /// <summary>对当前选中的机器人下发送货任务：优先开到下一个站点，找不到路时回退站内流程。</summary>
         public void StartDelivery()
         {
             if (Selected == null)
@@ -122,6 +128,25 @@ namespace FutureCommunity.Demo
             {
                 AddLog("已有配送任务进行中");
                 return;
+            }
+
+            // 优先尝试跨站配送；没有可行路线时退回站内交付流程。
+            if (trips != null && registry.Robots.Count > 1)
+            {
+                var candidates = new List<DeliveryRobotController>(registry.Robots);
+                if (trips.DispatchNearest(Selected, candidates))
+                {
+                    DeliveryRobot = Selected;
+                    _deliveryTime = 0f;
+                    DeliveryProgress = 0f;
+                    Phase = DeliveryPhase.Working;
+
+                    string targetName = trips.TargetRobot != null
+                        ? RobotRegistry.PrettyName(trips.TargetRobot)
+                        : "目标站点";
+                    AddLog(RobotRegistry.PrettyName(Selected) + " 前往 " + targetName);
+                    return;
+                }
             }
 
             DeliveryRobot = Selected;
@@ -138,7 +163,25 @@ namespace FutureCommunity.Demo
                 DeliveryRobot.OpenCargo();
             }
 
-            AddLog(RobotRegistry.PrettyName(DeliveryRobot) + " 开始配送");
+            AddLog(RobotRegistry.PrettyName(DeliveryRobot) + " 开始配送（站内）");
+        }
+
+        /// <summary>行驶途中由 RobotDeliveryTrips 回报进度。</summary>
+        public void ReportProgress(float value)
+        {
+            DeliveryProgress = Mathf.Clamp01(value);
+            if (Time.frameCount % 8 == 0)
+            {
+                Changed?.Invoke();
+            }
+        }
+
+        /// <summary>跨站配送完成。</summary>
+        public void CompleteDelivery(string message)
+        {
+            Phase = DeliveryPhase.Completed;
+            DeliveryProgress = 1f;
+            AddLog(message);
         }
 
         public void SelectRobot(DeliveryRobotController robot, bool focusCamera = true)
