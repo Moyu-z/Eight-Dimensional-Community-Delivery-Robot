@@ -5,6 +5,14 @@ using UnityEngine;
 
 namespace FutureCommunity.Demo
 {
+    /// <summary>配送任务阶段。</summary>
+    public enum DeliveryPhase
+    {
+        None,
+        Working,
+        Completed
+    }
+
     /// <summary>
     /// 配送机器人演示的调度层：维护选中机器人、电量、事件日志，
     /// 把界面按钮翻译成机器人控制器上的命令。
@@ -16,6 +24,13 @@ namespace FutureCommunity.Demo
 
         public DeliveryRobotController Selected { get; private set; }
         public event Action Changed;
+
+        public DeliveryPhase Phase { get; private set; }
+        public float DeliveryProgress { get; private set; }
+        public DeliveryRobotController DeliveryRobot { get; private set; }
+
+        private const float DeliveryDuration = 6f;
+        private float _deliveryTime;
 
         public readonly List<string> Logs = new List<string>();
 
@@ -65,6 +80,65 @@ namespace FutureCommunity.Demo
             {
                 Changed?.Invoke();
             }
+
+            UpdateDelivery();
+        }
+
+        private void UpdateDelivery()
+        {
+            if (Phase != DeliveryPhase.Working || DeliveryRobot == null)
+            {
+                return;
+            }
+
+            _deliveryTime += Time.deltaTime;
+            DeliveryProgress = Mathf.Clamp01(_deliveryTime / DeliveryDuration);
+
+            if (DeliveryProgress < 1f)
+            {
+                return;
+            }
+
+            DeliveryRobot.CloseCargo();
+            if (DeliveryRobot.drone != null && DeliveryRobot.drone.IsAirborne)
+            {
+                DeliveryRobot.RecallDrone();
+            }
+
+            Phase = DeliveryPhase.Completed;
+            AddLog(RobotRegistry.PrettyName(DeliveryRobot) + " 配送完成");
+        }
+
+        /// <summary>对当前选中的机器人下发送货任务：派无人机或开货舱，6 秒后完成。</summary>
+        public void StartDelivery()
+        {
+            if (Selected == null)
+            {
+                AddLog("没有选中机器人");
+                return;
+            }
+
+            if (Phase == DeliveryPhase.Working)
+            {
+                AddLog("已有配送任务进行中");
+                return;
+            }
+
+            DeliveryRobot = Selected;
+            _deliveryTime = 0f;
+            DeliveryProgress = 0f;
+            Phase = DeliveryPhase.Working;
+
+            if (DeliveryRobot.drone != null)
+            {
+                DeliveryRobot.DispatchDrone();
+            }
+            else
+            {
+                DeliveryRobot.OpenCargo();
+            }
+
+            AddLog(RobotRegistry.PrettyName(DeliveryRobot) + " 开始配送");
         }
 
         public void SelectRobot(DeliveryRobotController robot, bool focusCamera = true)

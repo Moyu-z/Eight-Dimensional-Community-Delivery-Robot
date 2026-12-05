@@ -219,6 +219,9 @@ namespace FutureCommunity.EditorTools
 
             RobotHud hud = root.AddComponent<RobotHud>();
             hud.controller = controller;
+
+            RobotSelectionFeedback feedback = root.AddComponent<RobotSelectionFeedback>();
+            feedback.controller = controller;
         }
 
         private static void ConfigureEnvironment()

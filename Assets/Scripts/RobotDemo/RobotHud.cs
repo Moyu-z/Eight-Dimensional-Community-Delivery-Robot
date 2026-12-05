@@ -25,12 +25,16 @@ namespace FutureCommunity.Demo
 
         private Font _font;
         private Transform _uiRoot;
+        private RectTransform _canvasRect;
+        private RectTransform _nameplate;
+        private Text _nameplateText;
         private Text _modeText;
         private Text _selectedText;
         private Text _statusText;
         private Text _logText;
         private Text _cargoLabel;
         private Text _droneLabel;
+        private Text _deliveryLabel;
         private readonly System.Collections.Generic.List<Image> _robotButtonImages =
             new System.Collections.Generic.List<Image>();
         private readonly System.Collections.Generic.List<Text> _robotButtonTexts =
@@ -50,6 +54,7 @@ namespace FutureCommunity.Demo
             BuildRobotPanel();
             BuildCommandPanel();
             BuildLogPanel();
+            BuildNameplate();
 
             controller.Changed += Refresh;
             Refresh();
@@ -73,6 +78,8 @@ namespace FutureCommunity.Demo
                 _refreshTimer = 0.25f;
                 Refresh();
             }
+
+            UpdateNameplate();
         }
 
         private void HandleHotkeys()
@@ -108,6 +115,7 @@ namespace FutureCommunity.Demo
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
             _uiRoot = canvasObject.transform;
+            _canvasRect = canvasObject.GetComponent<RectTransform>();
 
             if (EventSystem.current == null)
             {
@@ -190,6 +198,9 @@ namespace FutureCommunity.Demo
             CreateButton(panel, "Drone", "派出无人机", new Vector2(x, 18f), new Vector2(168f, 46f),
                 () => controller.ToggleDrone(), out _droneLabel);
             x += 180f;
+            CreateButton(panel, "Delivery", "开始配送", new Vector2(x, 18f), new Vector2(168f, 46f),
+                () => controller.StartDelivery(), out _deliveryLabel);
+            x += 180f;
             CreateButton(panel, "Follow", "跟随镜头  2", new Vector2(x, 18f), new Vector2(160f, 46f),
                 () => controller.FollowSelected(), out _);
             x += 172f;
@@ -212,6 +223,57 @@ namespace FutureCommunity.Demo
             _logText = Text("Log", panel, "", 16, TextAnchor.UpperLeft, DimColor,
                 new Vector2(0f, 0f), new Vector2(1f, 1f), new Vector2(16f, 12f), new Vector2(-16f, -48f));
             _logText.lineSpacing = 1.25f;
+        }
+
+        /// <summary>屏幕空间姓名牌：跟随选中机器人的世界坐标，始终可读、不被建筑遮挡。</summary>
+        private void BuildNameplate()
+        {
+            _nameplate = Panel("Nameplate", _uiRoot, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, new Color(0.03f, 0.08f, 0.12f, 0.92f));
+            _nameplate.pivot = new Vector2(0.5f, 0.5f);
+            _nameplate.sizeDelta = new Vector2(340f, 46f);
+            _nameplate.anchoredPosition = new Vector2(-2000f, 0f);
+
+            _nameplateText = Text("Label", _nameplate, "", 20, TextAnchor.MiddleCenter,
+                new Color(0.72f, 0.95f, 1f), Vector2.zero, Vector2.one,
+                new Vector2(8f, 2f), new Vector2(-8f, -2f));
+
+            _nameplate.gameObject.SetActive(false);
+        }
+
+        private void UpdateNameplate()
+        {
+            if (_nameplate == null || controller == null)
+            {
+                return;
+            }
+
+            DeliveryRobotController robot = controller.Selected;
+            Camera camera = controller.rig != null && controller.rig.targetCamera != null
+                ? controller.rig.targetCamera
+                : Camera.main;
+
+            if (robot == null || camera == null)
+            {
+                _nameplate.gameObject.SetActive(false);
+                return;
+            }
+
+            Vector3 screen = camera.WorldToScreenPoint(robot.transform.position + Vector3.up * 2.0f);
+            if (screen.z <= 0f)
+            {
+                _nameplate.gameObject.SetActive(false);
+                return;
+            }
+
+            _nameplate.gameObject.SetActive(true);
+
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRect, screen, null, out Vector2 local))
+            {
+                _nameplate.anchoredPosition = local + new Vector2(0f, 20f);
+            }
+
+            _nameplateText.text = RobotRegistry.PrettyName(robot) + "   ·   " + controller.StatusText(robot);
         }
 
         // ------------------------------------------------------------------
@@ -243,10 +305,19 @@ namespace FutureCommunity.Demo
                 float battery = controller.BatteryOf(selected);
                 string cargo = selected.CargoOpenAmount > 0.5f ? "打开" : "关闭";
                 string drone = selected.drone == null ? "无平台" : (selected.drone.IsAirborne ? "已起飞" : "待命");
+                string delivery = controller.Phase == DeliveryPhase.Working
+                    ? "     配送 " + Mathf.RoundToInt(controller.DeliveryProgress * 100f) + "%"
+                    : (controller.Phase == DeliveryPhase.Completed ? "     配送 已完成" : string.Empty);
+
                 _statusText.text = "状态 " + controller.StatusText(selected) +
                                    "     电量 " + Mathf.RoundToInt(battery) + "%" +
                                    "     货舱 " + cargo +
-                                   "     无人机 " + drone;
+                                   "     无人机 " + drone + delivery;
+            }
+
+            if (_deliveryLabel != null)
+            {
+                _deliveryLabel.text = controller.Phase == DeliveryPhase.Working ? "配送中…" : "开始配送";
             }
 
             if (_cargoLabel != null && selected != null)
