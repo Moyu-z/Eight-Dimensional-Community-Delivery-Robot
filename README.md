@@ -190,20 +190,30 @@ TrafficSignals（4 个路口、16 组三色信号灯）
 Directional Light / Fill Light / Main Camera
 ```
 
-## 配送机器人（小车 + 无人机）
+## 配送机器人系列（五款）
 
-`Assets/Prefabs/DeliveryRobot.prefab` 是独立于主场景的程序化机器人，为后续 NavMesh 寻路和任务演示准备：
+机器人按配送功能分成五款，全部由 `Tools → Future Community → Build Delivery Robots` 参数化生成，共用 `DeliveryRobotController` 的机构动画框架（门组、抽屉、尾板、风扇、轮组、无人机起降）。
 
-- **生成入口**：`Tools → Future Community → Build Delivery Robot`（重新生成会覆盖 prefab 与工作场景）
-- **工作场景**：`Assets/Scenes/RobotWorkbench.unity`，含展示相机与三灯布光；进入 Play 后按"打开货柜 → 行车 → 派出无人机 → 召回 → 倒车"自动演示
-- **车体**：1.06 × 1.32 m 底面、货柜高 0.64 m，五面留后开口；后部双开门、车顶 0.86 × 0.82 m 停机平台与夹爪
-- **无人机**：0.32 m 机身、四臂四桨、桨盘 0.68 m、起落架，停机时贴合车顶平台
-- **动画**：车轮滚动 / 前轮转向、柜门 0° → 105°、包裹显隐、夹爪开合、四桨反转、垂直起降 1.30 m 与悬停浮动、状态灯变色
-- **接口**：`DeliveryRobotController`（车速、转向、开柜、派机、状态）与 `DeliveryDroneController`（起飞、返航）；prefab 内置一个**禁用**的 `NavMeshAgent`，寻路接入后启用
+| 型号 | prefab | 功能定位 | 结构特点 | 无人机 |
+|---|---|---|---|---|
+| D1 标准快递 | `DeliveryRobot.prefab` | 包裹、快递 | 双开门货柜 + 车顶停机平台 | 有 |
+| D2 冷链生鲜 | `DeliveryRobot_ColdChain.prefab` | 生鲜、冷藏 | 加厚保温箱、车顶制冷机组 + 侧置冷凝风扇、侧面格栅、单开保温门 | 无 |
+| D3 餐饮热食 | `DeliveryRobot_Meal.prefab` | 外卖、热食 | 上下双温舱、两扇下翻门，车身更小 | 无 |
+| D4 医疗物资 | `DeliveryRobot_Medical.prefab` | 药品、标本 | 密封抽屉、观察窗、红十字标识 | 有（0.85 倍） |
+| D5 重载大件 | `DeliveryRobot_Heavy.prefab` | 大件、重物 | 六轮、加长底盘、尾板、黄黑警示条 | 无 |
 
-![机器人开柜](Assets/Screenshots/Robot/02_Robot_CargoOpen.png)
+- **生成入口**：`Tools → Future Community → Build Delivery Robots`（会覆盖 5 个 prefab、两个场景与全部截图）
+- **演示场景**：`Assets/Scenes/RobotWorkbench.unity`（标准款，Play 后自动演示开柜 → 行车 → 派机 → 返航）
+- **对比场景**：`Assets/Scenes/RobotShowroom.unity`，五款并排，含关门/开舱两组对比图
+- **机构**：`RobotMechanism` 用"枢轴 + 旋转 + 位移"统一描述双开门、单开门、下翻门、抽屉与尾板；控制器里所有部件都是可空引用，缺哪个就不驱动哪个
+- **尺寸**（含凸出件）：标准 1.08 × 1.44 × 1.13 m，冷链 1.12 × 1.58 × 1.26 m，餐饮 0.96 × 1.28 × 1.05 m，医疗 1.02 × 1.38 × 1.11 m，重载 1.27 × 2.58 × 1.34 m
+- **接口**：`DeliveryRobotController`（车速、转向、开舱、派机、状态）与 `DeliveryDroneController`（起飞、返航）；prefab 内置**禁用**的 `NavMeshAgent`，寻路接入后启用
 
-![机器人放飞无人机](Assets/Screenshots/Robot/03_Robot_DroneHover.png)
+![五款机器人列队](Assets/Screenshots/Robot/10_Lineup.png)
+
+![标准款](Assets/Screenshots/Robot/11_Standard.png)
+
+![冷链款](Assets/Screenshots/Robot/12_ColdChain.png)
 
 ## 关键坐标
 
@@ -264,7 +274,7 @@ Tools → Future Community → Build Blockout Scene
 - [x] District_05 半山生态公园（高度场地形、登山步道、观景亭）
 - [x] District_06 运河西岸文创街区（四级台地、文创建筑、码头）
 - [x] 基础设施标准件：统一路灯、交通信号灯、街道家具
-- [x] 配送机器人模型与动画（Cube 拼装，DeliveryRobot prefab）
+- [x] 配送机器人系列（五款功能型号，参数化生成）
 - [ ] NavMesh 烘焙与机器人寻路
 - [ ] 配送任务状态机与多点配送
 - [ ] 运行 HUD、任务面板与路径可视化

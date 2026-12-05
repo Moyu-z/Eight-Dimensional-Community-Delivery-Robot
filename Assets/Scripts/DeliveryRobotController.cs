@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace FutureCommunity.Robots
@@ -13,10 +14,57 @@ namespace FutureCommunity.Robots
     }
 
     /// <summary>
-    /// 小车 + 无人机协作配送机器人的车体控制器。
-    /// 负责车轮滚动与转向、货柜双开门、无人机停机平台夹爪、状态灯，
-    /// 并把起降指令转发给 <see cref="DeliveryDroneController"/>。
-    /// 所有动画都由运行时插值驱动，不需要 Animation Clip。
+    /// 一个可开合的货舱机构：铰链门、滑出抽屉、升降尾板都共用这一套数据。
+    /// 关闭姿态直接读取场景里的初始局部变换，打开时叠加旋转与位移。
+    /// </summary>
+    [Serializable]
+    public class RobotMechanism
+    {
+        [Tooltip("名称，仅用于调试")]
+        public string label;
+
+        [Tooltip("机构枢轴：门铰链、抽屉根节点或尾板枢轴")]
+        public Transform pivot;
+
+        [Tooltip("打开时相对关闭姿态再旋转的角度")]
+        public Vector3 openEuler;
+
+        [Tooltip("打开时相对关闭姿态的位移（米）")]
+        public Vector3 openOffset;
+
+        private Vector3 _closedPosition;
+        private Quaternion _closedRotation;
+        private bool _captured;
+
+        public void Capture()
+        {
+            if (_captured || pivot == null)
+            {
+                return;
+            }
+
+            _closedPosition = pivot.localPosition;
+            _closedRotation = pivot.localRotation;
+            _captured = true;
+        }
+
+        public void Apply(float t)
+        {
+            if (pivot == null)
+            {
+                return;
+            }
+
+            Capture();
+            pivot.localRotation = _closedRotation * Quaternion.Euler(openEuler * t);
+            pivot.localPosition = _closedPosition + openOffset * t;
+        }
+    }
+
+    /// <summary>
+    /// 配送机器人车体控制器（系列通用）。
+    /// 车轮、货舱机构、制冷风扇、无人机平台都是可选引用：
+    /// 某一型号没有对应部件时留空即可，不影响其它动画。
     /// </summary>
     [DisallowMultipleComponent]
     public class DeliveryRobotController : MonoBehaviour
@@ -30,12 +78,16 @@ namespace FutureCommunity.Robots
         public float acceleration = 2.4f;
         public float steerRate = 110f;
 
-        [Header("货柜")]
-        public Transform cargoDoorLeft;
-        public Transform cargoDoorRight;
+        [Header("货舱机构")]
+        [Tooltip("双开门、单开门、抽屉、尾板等，统一按 0–1 进度开合")]
+        public RobotMechanism[] cargoMechanisms;
         public Transform parcel;
-        public float doorOpenAngle = 105f;
-        public float doorDuration = 0.75f;
+        public float cargoDuration = 0.8f;
+
+        [Header("冷链")]
+        [Tooltip("制冷风扇枢轴（绕本地 Z 轴旋转）")]
+        public Transform[] coolingFans;
+        public float fanSpeed = 720f;
 
         [Header("无人机平台")]
         public Transform clampLeft;
@@ -58,10 +110,11 @@ namespace FutureCommunity.Robots
         private float _steer;
         private float _targetSteer;
         private float _spinAngle;
-        private float _doorT;
-        private float _doorTarget;
+        private float _cargoT;
+        private float _cargoTarget;
         private float _clampT;
         private float _clampTarget;
+        private float _fanAngle;
         private DeliveryRobotStatus _status = DeliveryRobotStatus.Idle;
         private MaterialPropertyBlock _block;
 
@@ -71,14 +124,22 @@ namespace FutureCommunity.Robots
         public float Steer => _steer;
         /// <summary>当前状态。</summary>
         public DeliveryRobotStatus Status => _status;
-        /// <summary>货柜门开启进度 0–1。</summary>
-        public float CargoOpenAmount => _doorT;
+        /// <summary>货舱开启进度 0–1。</summary>
+        public float CargoOpenAmount => _cargoT;
 
         private void Awake()
         {
             if (parcel != null)
             {
                 parcel.gameObject.SetActive(false);
+            }
+
+            if (cargoMechanisms != null)
+            {
+                for (int i = 0; i < cargoMechanisms.Length; i++)
+                {
+                    cargoMechanisms[i].Capture();
+                }
             }
 
             ApplyStatusLamp();
@@ -119,26 +180,39 @@ namespace FutureCommunity.Robots
                 }
             }
 
-            // 货柜双开门
-            _doorT = Mathf.MoveTowards(_doorT, _doorTarget, dt / Mathf.Max(0.05f, doorDuration));
-            float doorAngle = Mathf.SmoothStep(0f, 1f, _doorT) * doorOpenAngle;
-            if (cargoDoorLeft != null)
-            {
-                cargoDoorLeft.localRotation = Quaternion.Euler(0f, doorAngle, 0f);
-            }
+            // 货舱机构
+            _cargoT = Mathf.MoveTowards(_cargoT, _cargoTarget, dt / Mathf.Max(0.05f, cargoDuration));
+            float eased = Mathf.SmoothStep(0f, 1f, _cargoT);
 
-            if (cargoDoorRight != null)
+            if (cargoMechanisms != null)
             {
-                cargoDoorRight.localRotation = Quaternion.Euler(0f, -doorAngle, 0f);
+                for (int i = 0; i < cargoMechanisms.Length; i++)
+                {
+                    cargoMechanisms[i].Apply(eased);
+                }
             }
 
             if (parcel != null)
             {
                 // 只在"正在打开"时显示包裹；关门指令一下达就立即收起
-                bool showParcel = _doorTarget > 0.5f && _doorT > 0.35f;
+                bool showParcel = _cargoTarget > 0.5f && _cargoT > 0.35f;
                 if (parcel.gameObject.activeSelf != showParcel)
                 {
                     parcel.gameObject.SetActive(showParcel);
+                }
+            }
+
+            // 冷链风扇持续转动
+            if (coolingFans != null && coolingFans.Length > 0)
+            {
+                _fanAngle = Mathf.Repeat(_fanAngle + fanSpeed * dt, 360f);
+                for (int i = 0; i < coolingFans.Length; i++)
+                {
+                    Transform fan = coolingFans[i];
+                    if (fan != null)
+                    {
+                        fan.localRotation = Quaternion.Euler(0f, 0f, _fanAngle);
+                    }
                 }
             }
 
@@ -161,7 +235,7 @@ namespace FutureCommunity.Robots
             }
         }
 
-        /// <summary>设置目标速度与转向角（m/s、度）。速度会自动限幅并缓动。</summary>
+        /// <summary>设置目标速度与转向角（m/s、度）。</summary>
         public void SetDrive(float speed, float steer)
         {
             _targetSpeed = Mathf.Clamp(speed, -maxSpeed, maxSpeed);
@@ -179,25 +253,30 @@ namespace FutureCommunity.Robots
             _targetSpeed = 0f;
         }
 
-        /// <summary>打开后部货柜双开门，并弹出包裹。</summary>
+        /// <summary>打开全部货舱机构，并显示包裹。</summary>
         public void OpenCargo()
         {
-            _doorTarget = 1f;
+            _cargoTarget = 1f;
             SetStatus(DeliveryRobotStatus.Loading);
         }
 
-        /// <summary>关闭货柜门并收起包裹。</summary>
+        /// <summary>关闭全部货舱机构并收起包裹。</summary>
         public void CloseCargo()
         {
-            _doorTarget = 0f;
+            _cargoTarget = 0f;
             SetStatus(DeliveryRobotStatus.Idle);
         }
 
         /// <summary>张开平台夹爪并派出无人机。</summary>
         public void DispatchDrone()
         {
+            if (drone == null)
+            {
+                return;
+            }
+
             _clampTarget = 1f;
-            if (drone != null && !drone.IsAirborne)
+            if (!drone.IsAirborne)
             {
                 drone.Launch();
             }
@@ -208,11 +287,12 @@ namespace FutureCommunity.Robots
         /// <summary>召回无人机并重新夹紧。</summary>
         public void RecallDrone()
         {
-            if (drone != null)
+            if (drone == null)
             {
-                drone.Recall();
+                return;
             }
 
+            drone.Recall();
             _clampTarget = 0f;
             SetStatus(DeliveryRobotStatus.Returning);
         }
@@ -229,22 +309,18 @@ namespace FutureCommunity.Robots
             ApplyStatusLamp();
         }
 
-        /// <summary>
-        /// 编辑器预览用：不进入 Play Mode 也能摆出"开柜/无人机悬停"的姿态。
-        /// </summary>
+        /// <summary>编辑器预览用：不进入 Play Mode 也能摆出开舱/悬停姿态。</summary>
         public void EditorPreview(bool cargoOpen, bool droneAirborne)
         {
-            _doorTarget = cargoOpen ? 1f : 0f;
-            _doorT = _doorTarget;
-            float angle = cargoOpen ? doorOpenAngle : 0f;
-            if (cargoDoorLeft != null)
-            {
-                cargoDoorLeft.localRotation = Quaternion.Euler(0f, angle, 0f);
-            }
+            _cargoTarget = cargoOpen ? 1f : 0f;
+            _cargoT = _cargoTarget;
 
-            if (cargoDoorRight != null)
+            if (cargoMechanisms != null)
             {
-                cargoDoorRight.localRotation = Quaternion.Euler(0f, -angle, 0f);
+                for (int i = 0; i < cargoMechanisms.Length; i++)
+                {
+                    cargoMechanisms[i].Apply(_cargoT);
+                }
             }
 
             if (parcel != null)
@@ -254,6 +330,7 @@ namespace FutureCommunity.Robots
 
             _clampTarget = droneAirborne ? 1f : 0f;
             _clampT = _clampTarget;
+
             if (clampLeft != null)
             {
                 clampLeft.localRotation = Quaternion.Euler(0f, 0f, _clampT * 64f);
@@ -311,13 +388,13 @@ namespace FutureCommunity.Robots
             }
         }
 
-        [ContextMenu("测试/打开货柜")]
+        [ContextMenu("测试/打开货舱")]
         private void TestOpenCargo()
         {
             OpenCargo();
         }
 
-        [ContextMenu("测试/关闭货柜")]
+        [ContextMenu("测试/关闭货舱")]
         private void TestCloseCargo()
         {
             CloseCargo();
