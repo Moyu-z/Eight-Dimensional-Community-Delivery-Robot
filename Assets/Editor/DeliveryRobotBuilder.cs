@@ -455,7 +455,8 @@ namespace FutureCommunity.EditorTools
             }
 
             // ---- 后部货舱机构 ----
-            BuildCargoMechanisms(body, spec, mats, openingWidth, openingHeight, openingBottom, openingTop, rearFace, mechanisms, ref parcel);
+            BuildCargoMechanisms(body, spec, mats, openingWidth, openingHeight, openingBottom, openingTop, rearFace,
+                mechanisms, ref parcel, out Transform tailLift, out Transform lipHinge);
 
             // ---- 传感器 ----
             AddCube(body, "RadarBase", new Vector3(0f, top + 0.01f, spec.Length * 0.34f), new Vector3(0.12f, 0.03f, 0.12f), mats.Dark);
@@ -478,6 +479,15 @@ namespace FutureCommunity.EditorTools
                 body.Find("StatusLamp_L").GetComponent<Renderer>(),
                 body.Find("StatusLamp_R").GetComponent<Renderer>()
             };
+
+            // 重载车尾板：滑出 → 落地 → 放平舌板的完整动作。
+            if (tailLift != null)
+            {
+                RobotTailLift lift = root.AddComponent<RobotTailLift>();
+                lift.platform = tailLift;
+                lift.lipHinge = lipHinge;
+                lift.robot = controller;
+            }
 
             return root;
         }
@@ -692,8 +702,11 @@ namespace FutureCommunity.EditorTools
         private static void BuildCargoMechanisms(
             Transform body, Spec spec, Mats mats,
             float openingWidth, float openingHeight, float openingBottom, float openingTop, float rearFace,
-            List<RobotMechanism> mechanisms, ref Transform parcel)
+            List<RobotMechanism> mechanisms, ref Transform parcel, out Transform tailLift, out Transform lipHinge)
         {
+            tailLift = null;
+            lipHinge = null;
+
             switch (spec.Cargo)
             {
                 case CargoStyle.DoubleDoor:
@@ -712,15 +725,12 @@ namespace FutureCommunity.EditorTools
 
             if (spec.HasTailLift)
             {
-                Transform lift = Pivot(body, "TailLift", new Vector3(0f, openingBottom - 0.05f, rearFace - 0.03f));
-                AddCube(lift, "LiftPlatform", new Vector3(0f, 0f, -0.28f), new Vector3(spec.Width - 0.20f, 0.05f, 0.55f), mats.Metal);
-                AddCube(lift, "LiftLip", new Vector3(0f, 0.03f, -0.55f), new Vector3(spec.Width - 0.20f, 0.05f, 0.04f), mats.Dark);
-                mechanisms.Add(new RobotMechanism
-                {
-                    label = "尾板",
-                    pivot = lift,
-                    openOffset = new Vector3(0f, -0.20f, -0.12f)
-                });
+                // 尾板交给 RobotTailLift 做“滑出 → 落地 → 放平舌板”的完整动作，
+                // 不再塞进 cargoMechanisms，避免两套动画抢同一个枢轴。
+                tailLift = Pivot(body, "TailLift", new Vector3(0f, openingBottom - 0.05f, rearFace - 0.03f));
+                AddCube(tailLift, "LiftPlatform", new Vector3(0f, 0f, -0.28f), new Vector3(spec.Width - 0.20f, 0.05f, 0.55f), mats.Metal);
+                lipHinge = Pivot(tailLift, "LiftHinge", new Vector3(0f, 0f, -0.555f));
+                AddCube(lipHinge, "LiftLip", new Vector3(0f, 0.02f, 0f), new Vector3(spec.Width - 0.20f, 0.04f, 0.16f), mats.Dark);
             }
 
             // 包裹 / 托盘
