@@ -174,6 +174,13 @@ namespace FutureCommunity.EditorTools
             // District_13 科技园：主路东侧四个街区，配送中心在西南象限。
             FutureCommunityTechParkBuilder.Build(rootTransform, materials);
 
+            // 配送机器人功能站点 + 对应车型停放
+            FutureCommunityRobotStationBuilder.Build(rootTransform);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene, ScenePath))
+                throw new InvalidOperationException("无法保存场景：" + ScenePath);
+
             AssetDatabase.Refresh();
             FrameSceneView();
 

@@ -1,0 +1,439 @@
+using System.Collections.Generic;
+using System.IO;
+using FutureCommunity.Robots;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+
+namespace FutureCommunity.EditorTools
+{
+    /// <summary>
+    /// 配送机器人功能站点：按车型配一个取件/换电小站，并把对应型号的机器人停在站台上。
+    /// 站点由主场景生成器在最后调用，因此重新执行 Build Blockout Scene 不会丢失。
+    /// </summary>
+    public static class FutureCommunityRobotStationBuilder
+    {
+        private const string MaterialFolder = "Assets/Materials/RobotStations";
+        private const string CaptureFolder = "Assets/Screenshots/Stations";
+        private const string PrefabFolder = "Assets/Prefabs";
+
+        private enum StationKind
+        {
+            Parcel,
+            Cold,
+            Meal,
+            Medical,
+            Heavy
+        }
+
+        private sealed class StationSpec
+        {
+            public StationKind Kind;
+            public string Id;
+            public string Label;
+            public string PrefabName;
+            public Vector3 Anchor;
+            public float Yaw;
+            public Color Accent;
+            public float RobotLength;
+        }
+
+        private sealed class Mats
+        {
+            public Material Shell;
+            public Material Dark;
+            public Material Metal;
+            public Material Deck;
+            public Material Concrete;
+            public Material Cyan;
+            public Material Blue;
+            public Material Orange;
+            public Material Red;
+            public Material Yellow;
+            public Material RedSolid;
+        }
+
+        // 站点锚点：都选在既有功能建筑前的空地，朝向 +Z（本地空间），Y 由地面射线决定。
+        private static readonly StationSpec[] Specs =
+        {
+            new StationSpec
+            {
+                Kind = StationKind.Parcel, Id = "Parcel", Label = "标准快递站",
+                PrefabName = "DeliveryRobot.prefab", Anchor = new Vector3(10f, 0f, 85.2f), Yaw = 0f,
+                Accent = new Color(0.05f, 0.80f, 1f), RobotLength = 1.44f
+            },
+            new StationSpec
+            {
+                Kind = StationKind.Cold, Id = "Cold", Label = "冷链生鲜站",
+                PrefabName = "DeliveryRobot_ColdChain.prefab", Anchor = new Vector3(-37f, 0f, -50f), Yaw = 180f,
+                Accent = new Color(0.10f, 0.45f, 1f), RobotLength = 1.58f
+            },
+            new StationSpec
+            {
+                Kind = StationKind.Meal, Id = "Meal", Label = "餐饮热食站",
+                PrefabName = "DeliveryRobot_Meal.prefab", Anchor = new Vector3(-10f, 0f, 126f), Yaw = 270f,
+                Accent = new Color(1f, 0.42f, 0.03f), RobotLength = 1.28f
+            },
+            new StationSpec
+            {
+                Kind = StationKind.Medical, Id = "Medical", Label = "医疗物资站",
+                PrefabName = "DeliveryRobot_Medical.prefab", Anchor = new Vector3(81f, 0f, 124f), Yaw = 0f,
+                Accent = new Color(0.90f, 0.05f, 0.04f), RobotLength = 1.38f
+            },
+            new StationSpec
+            {
+                Kind = StationKind.Heavy, Id = "Heavy", Label = "重载大件站",
+                PrefabName = "DeliveryRobot_Heavy.prefab", Anchor = new Vector3(44f, 0f, -18f), Yaw = 180f,
+                Accent = new Color(1f, 0.72f, 0.05f), RobotLength = 2.58f
+            },
+        };
+
+        public static void Build(Transform parent)
+        {
+            Mats mats = CreateMaterials();
+            CreateFolder(CaptureFolder);
+
+            foreach (StationSpec spec in Specs)
+            {
+                BuildStation(parent, spec, mats);
+            }
+        }
+
+        public static void CaptureAll()
+        {
+            Scene scene = SceneManager.GetActiveScene();
+            foreach (StationSpec spec in Specs)
+            {
+                GameObject root = GameObject.Find("RobotStation_" + spec.Id);
+                if (root == null)
+                {
+                    continue;
+                }
+
+                CaptureStation(scene, root, spec);
+            }
+        }
+
+        private static void BuildStation(Transform parent, StationSpec spec, Mats mats)
+        {
+            float baseY = SampleGround(spec.Anchor);
+            GameObject root = new GameObject("RobotStation_" + spec.Id);
+            root.transform.SetParent(parent, false);
+            root.transform.position = new Vector3(spec.Anchor.x, baseY, spec.Anchor.z);
+            root.transform.rotation = Quaternion.Euler(0f, spec.Yaw, 0f);
+
+            float depth = Mathf.Max(2.6f, spec.RobotLength + 0.9f);
+            float width = 3.2f;
+            float padHeight = 0.12f;
+            Material accent = GetAccent(mats, spec.Accent);
+
+            // 站台
+            AddCube(root.transform, "Pad", new Vector3(0f, padHeight * 0.5f, 0f), new Vector3(width, padHeight, depth), mats.Concrete);
+            AddCube(root.transform, "PadEdge_L", new Vector3(-width * 0.5f, padHeight * 0.5f, 0f), new Vector3(0.06f, padHeight + 0.02f, depth), accent);
+            AddCube(root.transform, "PadEdge_R", new Vector3(width * 0.5f, padHeight * 0.5f, 0f), new Vector3(0.06f, padHeight + 0.02f, depth), accent);
+
+            // 背板 + 顶棚
+            float backZ = -depth * 0.5f + 0.06f;
+            AddCube(root.transform, "BackPanel", new Vector3(0f, 1.0f, backZ), new Vector3(width - 0.2f, 1.75f, 0.1f), mats.Shell);
+            AddCube(root.transform, "SignBand", new Vector3(0f, 2.05f, backZ + 0.02f), new Vector3(2.3f, 0.30f, 0.06f), accent);
+            AddCube(root.transform, "Canopy", new Vector3(0f, 2.55f, 0f), new Vector3(width + 0.5f, 0.12f, depth + 0.4f), mats.Dark);
+            AddCube(root.transform, "CanopyTrim", new Vector3(0f, 2.62f, 0f), new Vector3(width + 0.3f, 0.04f, depth + 0.2f), accent);
+
+            foreach (float sx in new[] { -1f, 1f })
+            {
+                foreach (float sz in new[] { -1f, 1f })
+                {
+                    AddCube(root.transform, "Post", new Vector3(sx * (width * 0.5f - 0.08f), 1.3f, sz * (depth * 0.5f - 0.08f)), new Vector3(0.12f, 2.6f, 0.12f), mats.Metal);
+                }
+            }
+
+            // 交互终端
+            AddCube(root.transform, "Terminal", new Vector3(width * 0.5f - 0.30f, 0.75f, backZ + 0.35f), new Vector3(0.42f, 1.30f, 0.35f), mats.Dark);
+            AddCube(root.transform, "TerminalScreen", new Vector3(width * 0.5f - 0.30f, 1.15f, backZ + 0.53f), new Vector3(0.28f, 0.36f, 0.02f), accent);
+
+            BuildThemeProps(root.transform, spec, mats, accent, depth, width, backZ);
+
+            // 充电桩
+            AddCube(root.transform, "Charger", new Vector3(-width * 0.5f + 0.28f, 0.65f, 0.2f), new Vector3(0.22f, 1.30f, 0.22f), mats.Metal);
+            AddCube(root.transform, "ChargerTip", new Vector3(-width * 0.5f + 0.28f, 1.34f, 0.2f), new Vector3(0.24f, 0.06f, 0.24f), accent);
+
+            // 停放机器人
+            string prefabPath = PrefabFolder + "/" + spec.PrefabName;
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            if (prefab != null)
+            {
+                GameObject robot = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
+                robot.name = "Robot_" + spec.Id + "_Station";
+                robot.transform.localPosition = new Vector3(0f, padHeight, 0.12f);
+                robot.transform.localRotation = Quaternion.identity;
+            }
+            else
+            {
+                Debug.LogWarning("[RobotStations] 找不到 prefab：" + prefabPath);
+            }
+
+            // 简单避让检查：站台范围内是否压到其它物体
+            Vector3 center = root.transform.position + Vector3.up * 1.0f;
+            Collider[] hits = Physics.OverlapBox(center, new Vector3(width * 0.5f, 1.0f, depth * 0.5f), root.transform.rotation);
+            int blockers = 0;
+            foreach (Collider hit in hits)
+            {
+                if (hit.GetComponentInParent<FutureCommunity.Robots.DeliveryRobotController>() != null)
+                {
+                    continue;
+                }
+
+                if (hit.transform.IsChildOf(root.transform))
+                {
+                    continue;
+                }
+
+                blockers++;
+            }
+
+            if (blockers > 0)
+            {
+                Debug.LogWarning("[RobotStations] " + spec.Label + " 站台可能与 " + blockers + " 个既有物体相交，位置需复核。");
+            }
+        }
+
+        private static void BuildThemeProps(Transform root, StationSpec spec, Mats mats, Material accent, float depth, float width, float backZ)
+        {
+            switch (spec.Kind)
+            {
+                case StationKind.Parcel:
+                    AddCube(root, "LockerBank", new Vector3(-0.95f, 0.95f, backZ + 0.34f), new Vector3(1.30f, 1.70f, 0.45f), mats.Metal);
+                    for (int row = 0; row < 4; row++)
+                    {
+                        for (int col = 0; col < 2; col++)
+                        {
+                            AddCube(root, "LockerDoor", new Vector3(-1.25f + col * 0.42f, 0.35f + row * 0.40f, backZ + 0.575f), new Vector3(0.38f, 0.34f, 0.02f), mats.Dark);
+                            AddCube(root, "LockerLed", new Vector3(-1.25f + col * 0.42f, 0.30f + row * 0.40f, backZ + 0.59f), new Vector3(0.05f, 0.03f, 0.012f), accent);
+                        }
+                    }
+
+                    break;
+
+                case StationKind.Cold:
+                    AddCube(root, "Freezer", new Vector3(-0.95f, 0.55f, backZ + 0.45f), new Vector3(1.25f, 0.90f, 0.85f), mats.Shell);
+                    AddCube(root, "FreezerLid", new Vector3(-0.95f, 1.03f, backZ + 0.45f), new Vector3(1.20f, 0.06f, 0.80f), mats.Dark);
+                    for (int i = 0; i < 3; i++)
+                    {
+                        AddCube(root, "FreezerVent", new Vector3(-0.95f, 0.30f + i * 0.16f, backZ + 0.89f), new Vector3(0.80f, 0.03f, 0.02f), mats.Metal);
+                    }
+
+                    AddCube(root, "ColdBin", new Vector3(-0.95f, 0.35f, backZ + 0.45f), new Vector3(1.10f, 0.10f, 0.70f), accent);
+                    break;
+
+                case StationKind.Meal:
+                    AddCube(root, "HeatBin", new Vector3(-0.95f, 0.52f, backZ + 0.42f), new Vector3(1.20f, 0.85f, 0.60f), mats.Shell);
+                    AddCube(root, "HeatBinLid", new Vector3(-0.95f, 0.97f, backZ + 0.42f), new Vector3(1.16f, 0.05f, 0.58f), mats.Dark);
+                    AddCube(root, "MenuBoard", new Vector3(-0.95f, 1.60f, backZ + 0.06f), new Vector3(1.10f, 0.55f, 0.05f), mats.Dark);
+                    AddCube(root, "MenuLine", new Vector3(-0.95f, 1.72f, backZ + 0.09f), new Vector3(0.80f, 0.04f, 0.01f), accent);
+                    AddCube(root, "MenuLine2", new Vector3(-0.95f, 1.58f, backZ + 0.09f), new Vector3(0.60f, 0.03f, 0.01f), mats.Metal);
+                    break;
+
+                case StationKind.Medical:
+                    AddCube(root, "SpecimenCabinet", new Vector3(-0.95f, 0.90f, backZ + 0.32f), new Vector3(1.15f, 1.60f, 0.40f), mats.Shell);
+                    AddCube(root, "CabinetCrossV", new Vector3(-0.95f, 1.30f, backZ + 0.53f), new Vector3(0.10f, 0.42f, 0.015f), mats.RedSolid);
+                    AddCube(root, "CabinetCrossH", new Vector3(-0.95f, 1.30f, backZ + 0.53f), new Vector3(0.42f, 0.10f, 0.015f), mats.RedSolid);
+                    AddCube(root, "CabinetLabel", new Vector3(-0.95f, 0.95f, backZ + 0.53f), new Vector3(0.70f, 0.16f, 0.015f), mats.Dark);
+                    break;
+
+                case StationKind.Heavy:
+                    AddCube(root, "Scale", new Vector3(-0.95f, 0.16f, backZ + 0.75f), new Vector3(2.10f, 0.08f, 1.30f), mats.Deck);
+                    AddCube(root, "ScaleEdge", new Vector3(-0.95f, 0.20f, backZ + 1.40f), new Vector3(2.10f, 0.04f, 0.05f), mats.Yellow);
+                    AddCube(root, "Pallet", new Vector3(-0.95f, 0.30f, backZ + 0.75f), new Vector3(1.20f, 0.14f, 0.95f), mats.Dark);
+                    AddCube(root, "CargoBox", new Vector3(-0.95f, 0.62f, backZ + 0.75f), new Vector3(0.95f, 0.55f, 0.80f), mats.Metal);
+                    foreach (float bx in new[] { -1.85f, -0.05f })
+                    {
+                        foreach (float bz in new[] { 0.15f, -0.9f })
+                        {
+                            AddCube(root, "Bollard", new Vector3(bx, 0.55f, bz), new Vector3(0.12f, 0.90f, 0.12f), mats.Yellow);
+                        }
+                    }
+
+                    break;
+            }
+        }
+
+        private static void CaptureStation(Scene scene, GameObject root, StationSpec spec)
+        {
+            Camera camera = CreateCamera();
+            if (camera == null)
+            {
+                return;
+            }
+
+            Vector3 position = root.transform.position;
+            Vector3 target = position + new Vector3(0f, 0.9f, 0f);
+
+            // 从站点正面偏右 3/4 拍
+            Vector3 cameraPosition = position + root.transform.rotation * new Vector3(4.2f, 2.1f, 5.0f);
+            camera.transform.position = cameraPosition;
+            camera.transform.rotation = Quaternion.LookRotation(target - cameraPosition);
+            camera.fieldOfView = 42f;
+
+            RenderCamera(camera, Path.Combine(CaptureFolder, "S" + (System.Array.IndexOf(Specs, spec) + 1) + "_" + spec.Id + ".png"));
+            Object.DestroyImmediate(camera.gameObject);
+        }
+
+        private static Camera CreateCamera()
+        {
+            GameObject cameraObject = new GameObject("StationCaptureCamera", typeof(Camera));
+            return cameraObject.GetComponent<Camera>();
+        }
+
+        private static void RenderCamera(Camera camera, string path)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path) ?? CaptureFolder);
+            const int width = 1600;
+            const int height = 1000;
+
+            RenderTexture targetTexture = RenderTexture.GetTemporary(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            camera.targetTexture = targetTexture;
+            camera.aspect = width / (float)height;
+            camera.clearFlags = CameraClearFlags.Skybox;
+            camera.Render();
+
+            RenderTexture.active = targetTexture;
+            Texture2D texture = new Texture2D(width, height, TextureFormat.RGB24, false);
+            texture.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
+            texture.Apply();
+            File.WriteAllBytes(path, texture.EncodeToPNG());
+
+            Object.DestroyImmediate(texture);
+            camera.targetTexture = null;
+            RenderTexture.active = null;
+            RenderTexture.ReleaseTemporary(targetTexture);
+            AssetDatabase.ImportAsset(path);
+        }
+
+        private static float SampleGround(Vector3 anchor)
+        {
+            // 用渲染包围盒找锚点处最高的可行走表面（地面、铺装、抬升基座），
+            // 场景里的体块大多已去掉碰撞体，射线检测不可靠。
+            float best = 0f;
+            Scene scene = SceneManager.GetActiveScene();
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    Bounds bounds = renderer.bounds;
+                    if (bounds.size.x > 300f || bounds.size.z > 300f)
+                    {
+                        continue;
+                    }
+
+                    if (anchor.x < bounds.min.x || anchor.x > bounds.max.x || anchor.z < bounds.min.z || anchor.z > bounds.max.z)
+                    {
+                        continue;
+                    }
+
+                    if (bounds.max.y > 6f || bounds.size.y > 3f)
+                    {
+                        continue;
+                    }
+
+                    if (bounds.max.y > best)
+                    {
+                        best = bounds.max.y;
+                    }
+                }
+            }
+
+            return best;
+        }
+
+        // ------------------------------------------------------------------ 材质与工具
+
+        private static Mats CreateMaterials()
+        {
+            return new Mats
+            {
+                Shell = Load("M_Robot_Shell", new Color(0.88f, 0.89f, 0.90f), 0.05f, 0.55f),
+                Dark = Load("M_Robot_Dark", new Color(0.09f, 0.10f, 0.12f), 0.25f, 0.35f),
+                Metal = Load("M_Robot_Metal", new Color(0.66f, 0.69f, 0.74f), 0.45f, 0.55f),
+                Deck = Load("M_Robot_Deck", new Color(0.46f, 0.48f, 0.51f), 0.20f, 0.30f),
+                Concrete = Load("M_Station_Concrete", new Color(0.42f, 0.43f, 0.45f), 0f, 0.35f),
+                Cyan = Load("M_Robot_Cyan", new Color(0.02f, 0.10f, 0.12f), 0f, 0.65f, new Color(0.05f, 0.80f, 1f), 3f),
+                Blue = Load("M_Robot_Blue", new Color(0.02f, 0.05f, 0.12f), 0f, 0.65f, new Color(0.10f, 0.45f, 1f), 2.6f),
+                Orange = Load("M_Robot_Orange", new Color(0.12f, 0.05f, 0.01f), 0f, 0.6f, new Color(1f, 0.42f, 0.03f), 2.5f),
+                Red = Load("M_Robot_Red", new Color(0.12f, 0.02f, 0.02f), 0f, 0.6f, new Color(0.9f, 0.05f, 0.04f), 2f),
+                Yellow = Load("M_Robot_Yellow", new Color(0.12f, 0.09f, 0.01f), 0f, 0.6f, new Color(1f, 0.72f, 0.05f), 2.2f),
+                RedSolid = Load("M_Robot_RedSolid", new Color(0.62f, 0.06f, 0.06f), 0f, 0.4f),
+            };
+        }
+
+        private static Material GetAccent(Mats mats, Color accent)
+        {
+            if (accent.r > 0.8f && accent.g < 0.2f) return mats.Red;
+            if (accent.r > 0.8f && accent.g > 0.6f) return mats.Yellow;
+            if (accent.r > 0.9f && accent.g < 0.6f) return mats.Orange;
+            if (accent.b > 0.8f && accent.g > 0.3f && accent.g < 0.7f) return mats.Blue;
+            return mats.Cyan;
+        }
+
+        private static Material Load(string name, Color color, float metallic, float smoothness, Color? emission = null, float intensity = 1f)
+        {
+            string path = Path.Combine("Assets/Materials/DeliveryRobot", name + ".mat");
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null)
+            {
+                return material;
+            }
+
+            if (!AssetDatabase.IsValidFolder("Assets/Materials/DeliveryRobot"))
+            {
+                AssetDatabase.CreateFolder("Assets/Materials", "DeliveryRobot");
+            }
+
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Metallic", metallic);
+            material.SetFloat("_Smoothness", smoothness);
+            if (emission.HasValue)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", emission.Value * intensity);
+            }
+
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        private static GameObject AddCube(Transform parent, string name, Vector3 position, Vector3 size, Material material)
+        {
+            GameObject cube = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            cube.name = name;
+            cube.transform.SetParent(parent, false);
+            cube.transform.localPosition = position;
+            cube.transform.localScale = size;
+            Object.DestroyImmediate(cube.GetComponent<Collider>());
+            MeshRenderer renderer = cube.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.On;
+            renderer.receiveShadows = true;
+            return cube;
+        }
+
+        private static void CreateFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path))
+            {
+                return;
+            }
+
+            string parent = Path.GetDirectoryName(path)?.Replace('\\', '/');
+            string leaf = Path.GetFileName(path);
+            if (!string.IsNullOrEmpty(parent) && !AssetDatabase.IsValidFolder(parent))
+            {
+                CreateFolder(parent);
+            }
+
+            AssetDatabase.CreateFolder(parent, leaf);
+        }
+    }
+}

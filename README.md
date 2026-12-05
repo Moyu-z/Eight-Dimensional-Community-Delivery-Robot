@@ -215,6 +215,22 @@ Directional Light / Fill Light / Main Camera
 
 ![冷链款](Assets/Screenshots/Robot/12_ColdChain.png)
 
+### 功能站点
+
+五款车型分别对应五个取件/换电站，随主场景一起由 `Tools → Future Community → Build Blockout Scene` 生成，重新生成不会丢失：
+
+| 站点 | 位置 | 对应车型 | 主题道具 |
+|---|---|---|---|
+| 标准快递站 | `(10, 85.2)` 机器人驿站南侧 | D1 标准 | 8 格快递柜 |
+| 冷链生鲜站 | `(-37, -50)` 超市南侧 | D2 冷链 | 冷冻箱 + 散热格栅 |
+| 餐饮热食站 | `(-10, 126)` 美食街口 | D3 餐饮 | 保温箱 + 菜单板 |
+| 医疗物资站 | `(81, 124)` 急诊广场 | D4 医疗 | 标本柜 + 红十字 |
+| 重载大件站 | `(44, -18)` 科技园西南基座 | D5 重载 | 地磅 + 托盘 + 防撞柱 |
+
+![标准快递站](Assets/Screenshots/Stations/S1_Parcel.png)
+
+![医疗物资站](Assets/Screenshots/Stations/S4_Medical.png)
+
 ## 关键坐标
 
 | 对象 | 位置 / 参数 |
