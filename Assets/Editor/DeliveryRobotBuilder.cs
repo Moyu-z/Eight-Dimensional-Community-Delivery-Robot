@@ -209,7 +209,10 @@ namespace FutureCommunity.EditorTools
                     AssetDatabase.DeleteAsset(tempPath);
                 }
 
-                EditorSceneManager.CloseScene(open, true);
+                if (SceneManager.sceneCount > 1)
+                {
+                    EditorSceneManager.CloseScene(open, true);
+                }
             }
         }
 
