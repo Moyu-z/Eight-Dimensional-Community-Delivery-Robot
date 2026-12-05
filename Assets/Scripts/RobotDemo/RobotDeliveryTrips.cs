@@ -231,7 +231,19 @@ namespace FutureCommunity.Demo
             Robot.SetDrive(Speed, Mathf.Clamp(signedAngle, -30f, 30f));
 
             float move = Mathf.Min(Speed * Time.deltaTime, distance);
+            move = Mathf.Min(move, 0.2f);
             Vector3 next = position + direction * move;
+
+            // 移动前兜底：只在“当前还站在合法格子上”时拦截；
+            // 如果已经被挤到边缘，允许先走出来，否则会永久卡死。
+            bool currentFree = planner.IsFootprintFree(new Vector3(position.x, 0.3f, position.z), 0.1f);
+            if (currentFree && _index < _active.Length - 1 &&
+                !planner.IsFootprintFree(new Vector3(next.x, 0.3f, next.z), 0.1f))
+            {
+                Robot.Brake();
+                return;
+            }
+
             float groundY = planner.GroundHeight(next) + _heightOffset;
             next.y = Mathf.MoveTowards(position.y, groundY, 1.6f * Time.deltaTime);
             Robot.transform.position = next;
@@ -311,6 +323,15 @@ namespace FutureCommunity.Demo
                     continue;
                 }
 
+                // 离横道还远时不要提前停住，走到横道前 4 m 内才开始等灯。
+                Vector2 nearest = new Vector2(
+                    Mathf.Clamp(from.x, crossing.area.xMin, crossing.area.xMax),
+                    Mathf.Clamp(from.y, crossing.area.yMin, crossing.area.yMax));
+                if ((nearest - from).sqrMagnitude > 16f)
+                {
+                    continue;
+                }
+
                 if (crossing.area.Contains(from))
                 {
                     continue;
@@ -344,6 +365,40 @@ namespace FutureCommunity.Demo
                 }
             }
 
+            return false;
+        }
+
+        /// <summary>从站台中心找一个 3 m 内无遮挡的出场方向（优先正前方）。</summary>
+        private bool TryFindExit(DeliveryRobotController robot, out Vector3 exit)
+        {
+            float[] angles = { 0f, 45f, -45f, 90f, -90f, 135f, -135f, 180f };
+            float baseYaw = robot.transform.eulerAngles.y;
+
+            for (int i = 0; i < angles.Length; i++)
+            {
+                Quaternion rotation = Quaternion.Euler(0f, baseYaw + angles[i], 0f);
+                Vector3 direction = rotation * Vector3.forward;
+                bool clear = true;
+
+                for (float d = 0.8f; d <= 3.0f; d += 0.55f)
+                {
+                    Vector3 sample = robot.transform.position + direction * d;
+                    if (!planner.IsFootprintFree(new Vector3(sample.x, 0.3f, sample.z), 0.2f))
+                    {
+                        clear = false;
+                        break;
+                    }
+                }
+
+                if (clear)
+                {
+                    exit = robot.transform.position + direction * 3.0f;
+                    exit.y = 0.34f;
+                    return true;
+                }
+            }
+
+            exit = Vector3.zero;
             return false;
         }
 

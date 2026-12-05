@@ -31,6 +31,16 @@ namespace FutureCommunity
         private Material _green;
         private Material _yellow;
         private Material _red;
+        private Material _off;
+
+        private sealed class PedLight
+        {
+            public Renderer Green;
+            public Renderer Red;
+            public TrafficAxis Axis;
+        }
+
+        private readonly List<PedLight> _pedLights = new List<PedLight>();
 
         private int _step;
         private float _timer;
@@ -67,7 +77,15 @@ namespace FutureCommunity
             _green = MakeLensMaterial("SignalLens_Green", new Color(0.05f, 0.80f, 0.28f));
             _yellow = MakeLensMaterial("SignalLens_Yellow", new Color(1f, 0.70f, 0.05f));
             _red = MakeLensMaterial("SignalLens_Red", new Color(0.95f, 0.10f, 0.06f));
+            _off = new Material(Shader.Find("Universal Render Pipeline/Lit"))
+            {
+                name = "SignalLens_Off"
+            };
+            _off.SetColor("_BaseColor", new Color(0.07f, 0.07f, 0.07f));
+            _off.SetFloat("_Metallic", 0.1f);
+            _off.SetFloat("_Smoothness", 0.35f);
 
+            BuildPedestrianLights();
             ApplyStep();
         }
 
@@ -148,6 +166,110 @@ namespace FutureCommunity
 
             Paint(active, _step);
             PaintAllRed(waiting);
+            UpdatePedestrianLights();
+        }
+
+        /// <summary>
+        /// 行人灯与机动车灯统一到同一套相位：灯在东/西侧 → 服务横穿东西向道路的行人，
+        /// 该方向机动车红灯时行人绿灯；灯在南/北侧则相反。避免两套灯各说各话。
+        /// </summary>
+        private void BuildPedestrianLights()
+        {
+            var greens = new List<Renderer>();
+            var reds = new List<Renderer>();
+
+            foreach (Renderer r in GetComponentsInChildren<Renderer>(true))
+            {
+                if (r.gameObject.name == "PedGreen")
+                {
+                    greens.Add(r);
+                }
+                else if (r.gameObject.name == "PedRed")
+                {
+                    reds.Add(r);
+                }
+            }
+
+            var pairs = new List<Renderer[]>();
+            var positions = new List<Vector3>();
+
+            foreach (Renderer green in greens)
+            {
+                Renderer nearest = null;
+                float bestDistance = 2.5f;
+
+                foreach (Renderer red in reds)
+                {
+                    float distance = Vector3.Distance(red.transform.position, green.transform.position);
+                    if (distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        nearest = red;
+                    }
+                }
+
+                if (nearest == null)
+                {
+                    continue;
+                }
+
+                pairs.Add(new[] { green, nearest });
+                positions.Add(green.transform.position);
+            }
+
+            var sums = new List<Vector3>();
+            var counts = new List<int>();
+            var clusterOf = new int[positions.Count];
+
+            for (int i = 0; i < positions.Count; i++)
+            {
+                int cluster = -1;
+                for (int c = 0; c < sums.Count; c++)
+                {
+                    if (Vector3.Distance(sums[c] / counts[c], positions[i]) < 18f)
+                    {
+                        cluster = c;
+                        break;
+                    }
+                }
+
+                if (cluster < 0)
+                {
+                    sums.Add(Vector3.zero);
+                    counts.Add(0);
+                    cluster = sums.Count - 1;
+                }
+
+                sums[cluster] += positions[i];
+                counts[cluster]++;
+                clusterOf[i] = cluster;
+            }
+
+            for (int i = 0; i < pairs.Count; i++)
+            {
+                Vector3 center = sums[clusterOf[i]] / counts[clusterOf[i]];
+                Vector3 offset = positions[i] - center;
+
+                _pedLights.Add(new PedLight
+                {
+                    Green = pairs[i][0],
+                    Red = pairs[i][1],
+                    Axis = Mathf.Abs(offset.x) > Mathf.Abs(offset.z)
+                        ? TrafficAxis.EastWest
+                        : TrafficAxis.NorthSouth
+                });
+            }
+        }
+
+        private void UpdatePedestrianLights()
+        {
+            for (int i = 0; i < _pedLights.Count; i++)
+            {
+                PedLight light = _pedLights[i];
+                bool walk = GetState(light.Axis, TrafficMovement.Straight) == TrafficLightState.Red;
+                light.Green.sharedMaterial = walk ? _green : _off;
+                light.Red.sharedMaterial = walk ? _off : _red;
+            }
         }
 
         private void Paint(string axis, int step)

@@ -75,6 +75,30 @@ namespace FutureCommunity.Demo
             return index < 0 || _blocked[index];
         }
 
+        /// <summary>
+        /// 机器人脚下净空检查：中心 + 四个偏移点都不在障碍格内。
+        /// 用于移动前兜底，避免斜切时擦过树木、长椅、站台立柱。
+        /// </summary>
+        public bool IsFootprintFree(Vector3 center, float radius)
+        {
+            EnsureGrid();
+
+            if (IsBlocked(center))
+            {
+                return false;
+            }
+
+            if (IsBlocked(center + new Vector3(radius, 0f, 0f)) ||
+                IsBlocked(center + new Vector3(-radius, 0f, 0f)) ||
+                IsBlocked(center + new Vector3(0f, 0f, radius)) ||
+                IsBlocked(center + new Vector3(0f, 0f, -radius)))
+            {
+                return false;
+            }
+
+            return true;
+        }
+
         /// <summary>修改网格参数后强制重建。</summary>
         public void Rebuild()
         {
@@ -174,7 +198,7 @@ namespace FutureCommunity.Demo
             }
 
             return name.Contains("Asphalt") || name.Contains("Road_") ||
-                   name.Contains("Street_") || name.Contains("BikeLane") || name.Contains("MainRoad");
+                   name.Contains("Street_") || name.Contains("MainRoad");
         }
 
         private void CarveCircle(Vector3 center, float radius)
@@ -580,21 +604,25 @@ namespace FutureCommunity.Demo
         // 路径简化
         // ------------------------------------------------------------------
 
+        /// <summary>只合并同方向的连续格点，保留每个转弯，避免长直线简化后斜切障碍。</summary>
         private List<Vector3> Simplify(List<Vector3> raw)
         {
-            var result = new List<Vector3>();
-            int i = 0;
-
-            while (i < raw.Count - 1)
+            if (raw.Count <= 2)
             {
-                int j = raw.Count - 1;
-                while (j > i + 1 && !LineClear(raw[i], raw[j]))
-                {
-                    j--;
-                }
+                return new List<Vector3>(raw);
+            }
 
-                result.Add(raw[i]);
-                i = j;
+            var result = new List<Vector3> { raw[0] };
+
+            for (int i = 1; i < raw.Count - 1; i++)
+            {
+                Vector3 a = raw[i] - raw[i - 1];
+                Vector3 b = raw[i + 1] - raw[i];
+
+                if (Vector3.Cross(a, b).sqrMagnitude > 0.0001f || Vector3.Dot(a, b) <= 0f)
+                {
+                    result.Add(raw[i]);
+                }
             }
 
             result.Add(raw[raw.Count - 1]);
