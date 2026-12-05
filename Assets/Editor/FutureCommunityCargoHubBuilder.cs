@@ -161,7 +161,8 @@ namespace FutureCommunity.EditorTools
 
         private static bool IsClear(Vector3 center, Vector3 size)
         {
-            Bounds box = new Bounds(center + Vector3.up * 1.2f, size);
+            // 四周多留 0.5 m，避免柜体贴进建筑外墙或压在路缘上。
+            Bounds box = new Bounds(center + Vector3.up * 1.2f, size + new Vector3(1.0f, 0f, 1.0f));
 
             foreach (Renderer renderer in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
             {
@@ -221,7 +222,6 @@ namespace FutureCommunity.EditorTools
             cube.transform.localPosition = localPosition;
             cube.transform.localScale = size;
 
-            Object.DestroyImmediate(cube.GetComponent<Collider>());
             Renderer renderer = cube.GetComponent<Renderer>();
             renderer.sharedMaterial = material;
             return cube;

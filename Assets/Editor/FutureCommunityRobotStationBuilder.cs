@@ -487,7 +487,6 @@ namespace FutureCommunity.EditorTools
             cube.transform.SetParent(parent, false);
             cube.transform.localPosition = position;
             cube.transform.localScale = size;
-            Object.DestroyImmediate(cube.GetComponent<Collider>());
             MeshRenderer renderer = cube.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.On;

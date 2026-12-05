@@ -299,9 +299,18 @@ namespace FutureCommunity.Demo
                 return;
             }
 
+            // 实体碰撞兜底：站台、货柜、车辆现在都有碰撞体，撞到就停，不再穿过去。
+            Vector3 probeOrigin = position + Vector3.up * 0.7f;
+            if (!Physics.CheckSphere(probeOrigin, 0.30f, ~0, QueryTriggerInteraction.Ignore) &&
+                Physics.SphereCast(probeOrigin, 0.30f, direction, out _, move + 0.05f, ~0,
+                    QueryTriggerInteraction.Ignore))
+            {
+                Robot.Brake();
+                return;
+            }
+
             float groundY = planner.GroundHeight(next) + _heightOffset;
-            next.y = Mathf.MoveTowards(position.y, groundY, 1.6f * Time.deltaTime);
-            Robot.transform.position = next;
+            next.y = Mathf.MoveTowards(position.y, groundY, 1.6f * Time.deltaTime);            Robot.transform.position = next;
 
             float segStart = _index > 0 ? _activeCumulative[_index - 1] : 0f;
             float segLength = _activeCumulative[_index] - segStart;
