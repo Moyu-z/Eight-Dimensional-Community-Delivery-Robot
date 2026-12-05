@@ -77,6 +77,17 @@ namespace FutureCommunity.Traffic
                 }
 
                 TrafficLightState state = signals.GetState(stop.axis, stop.movement);
+
+                // 借道左转：单车道断面没有专用左转车道，左转车在直行绿灯、
+                // 且前方对向车道没有来车时，借空隙完成左转，避免堵死直行车道。
+                if (state == TrafficLightState.Red &&
+                    stop.movement == TrafficMovement.Left &&
+                    signals.GetState(stop.axis, TrafficMovement.Straight) == TrafficLightState.Green &&
+                    LeftTurnGapClear())
+                {
+                    continue;
+                }
+
                 if (state == TrafficLightState.Green)
                 {
                     continue;
@@ -137,6 +148,25 @@ namespace FutureCommunity.Traffic
 
             float gap = Mathf.Max(0f, nearest - followingGap);
             return Mathf.Sqrt(2f * motor.BrakeDeceleration * gap);
+        }
+
+        /// <summary>检查左转前方（含对向车道）是否没有来车，用于借道左转。</summary>
+        private bool LeftTurnGapClear()
+        {
+            Vector3 center = transform.position + transform.forward * 13f - transform.right * 4f;
+            Collider[] hits = Physics.OverlapBox(center, new Vector3(5.5f, 1.5f, 13f),
+                Quaternion.identity, ~0, QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                VehicleDriver other = hits[i].GetComponentInParent<VehicleDriver>();
+                if (other != null && other != this)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         /// <summary>接近路线终点时平滑刹停，避免冲出车道。</summary>

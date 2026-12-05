@@ -56,9 +56,23 @@ namespace FutureCommunity.EditorTools
                 new Vector3(nsOffset, 0.2f, ewOffset), new Vector3(nsOffset, 0.2f, 14f),
                 new Vector3(nsOffset, 0.2f, 70f), 58f, TrafficAxis.EastWest, TrafficMovement.Right));
 
-            // 左转需要专用左转车道；当前 3.65 m 单机动车道断面放不下，
-            // 左转车停在直行车道会堵死后续车辆，因此本演示只保留右转。
-            // 左转路线代码保留在 BuildTurnRoute，等道路断面加宽后再启用。
+            // 左转：优先使用左转专用相位；没有专用道，直行绿灯且对向有空隙时也可借道左转。
+            routes.Add(BuildTurnRoute(demo.transform, "Turn_North_Left",
+                new Vector3(nsOffset, 0.2f, -70f), new Vector3(nsOffset, 0.2f, -9f),
+                new Vector3(nsOffset, 0.2f, ewOffset), new Vector3(-14f, 0.2f, ewOffset),
+                new Vector3(-70f, 0.2f, ewOffset), 62f, TrafficAxis.NorthSouth, TrafficMovement.Left));
+            routes.Add(BuildTurnRoute(demo.transform, "Turn_South_Left",
+                new Vector3(-nsOffset, 0.2f, 70f), new Vector3(-nsOffset, 0.2f, 9f),
+                new Vector3(-nsOffset, 0.2f, -ewOffset), new Vector3(14f, 0.2f, -ewOffset),
+                new Vector3(70f, 0.2f, -ewOffset), 62f, TrafficAxis.NorthSouth, TrafficMovement.Left));
+            routes.Add(BuildTurnRoute(demo.transform, "Turn_East_Left",
+                new Vector3(-70f, 0.2f, -ewOffset), new Vector3(-10f, 0.2f, -ewOffset),
+                new Vector3(nsOffset, 0.2f, -ewOffset), new Vector3(nsOffset, 0.2f, 14f),
+                new Vector3(nsOffset, 0.2f, 70f), 58f, TrafficAxis.EastWest, TrafficMovement.Left));
+            routes.Add(BuildTurnRoute(demo.transform, "Turn_West_Left",
+                new Vector3(70f, 0.2f, ewOffset), new Vector3(10f, 0.2f, ewOffset),
+                new Vector3(-nsOffset, 0.2f, ewOffset), new Vector3(-nsOffset, 0.2f, -14f),
+                new Vector3(-nsOffset, 0.2f, -70f), 58f, TrafficAxis.EastWest, TrafficMovement.Left));
 
             CommunityTrafficSignalController signalController = Object.FindFirstObjectByType<CommunityTrafficSignalController>();
             GameObject bridgeObject = new GameObject("SignalBridge");
