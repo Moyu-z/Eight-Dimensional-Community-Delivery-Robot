@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using FutureCommunity.Traffic;
 using UnityEngine;
 
 namespace FutureCommunity
@@ -9,7 +10,7 @@ namespace FutureCommunity
     ///   1) 直行 + 右转绿  2) 直行 + 右转黄  3) 左转绿  4) 左转黄  5) 全红
     /// 东西向放行结束后整体全红，再切换到南北向，两个方向不会同时放行。
     /// </summary>
-    public class CommunityTrafficSignalController : MonoBehaviour
+    public class CommunityTrafficSignalController : MonoBehaviour, ITrafficSignalSource
     {
         [Header("相位时长（秒）")]
         public float straightGreen = 16f;
@@ -68,6 +69,29 @@ namespace FutureCommunity
             _red = MakeLensMaterial("SignalLens_Red", new Color(0.95f, 0.10f, 0.06f));
 
             ApplyStep();
+        }
+
+        /// <summary>
+        /// 查询某个轴向当前的直行灯色，供车辆驾驶系统使用。
+        /// 左转相位与全红相位下，直行都视为红灯。
+        /// </summary>
+        public TrafficLightState GetState(TrafficAxis axis)
+        {
+            bool active = _eastWestPhase ? axis == TrafficAxis.EastWest : axis == TrafficAxis.NorthSouth;
+            if (!active)
+            {
+                return TrafficLightState.Red;
+            }
+
+            switch (_step)
+            {
+                case 0:
+                    return TrafficLightState.Green;
+                case 1:
+                    return TrafficLightState.Yellow;
+                default:
+                    return TrafficLightState.Red;
+            }
         }
 
         private static Material MakeLensMaterial(string name, Color color)

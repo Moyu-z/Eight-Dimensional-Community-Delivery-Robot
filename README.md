@@ -231,6 +231,18 @@ Directional Light / Fill Light / Main Camera
 
 ![医疗物资站](Assets/Screenshots/Stations/S4_Medical.png)
 
+### 道路交通与信号联动
+
+主场景 `(0,0)` 路口布置了四条直行车道与 8 台程序化轿车，Play Mode 下按信号灯停车/起步：
+
+- **脚本按职责拆分**：`LaneRoute`（车道几何）、`RouteFollower`（位置推进）、`VehicleMotor`（加减速）、`VehicleDriver`（目标速度决策）、`TrafficSignalBridge`（信号适配）、`TrafficFleetSpawner`（车队生成）；
+- `CommunityTrafficSignalController` 实现 `ITrafficSignalSource`，车辆按轴向查询直行灯色；
+- 红灯时按 `v = √(2·a·d)` 在停车线前平滑刹停，绿灯自动起步，黄灯近距离通过；
+- 跟车只识别其它车辆，桥头、灯杆等静态物体不会造成误刹；
+- 车辆 prefab：`Assets/Prefabs/Traffic/TrafficCar.prefab`，运行时自动生成。
+
+![路口车辆与信号灯](Assets/Screenshots/Traffic/T1_Intersection.png)
+
 ## 关键坐标
 
 | 对象 | 位置 / 参数 |

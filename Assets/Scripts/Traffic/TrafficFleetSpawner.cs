@@ -1,0 +1,84 @@
+using UnityEngine;
+
+namespace FutureCommunity.Traffic
+{
+    /// <summary>
+    /// 车队生成器：在若干条车道上按间距生成车辆，并接好
+    /// RouteFollower / VehicleMotor / VehicleDriver / SignalBridge 的引用。
+    /// </summary>
+    [DisallowMultipleComponent]
+    public class TrafficFleetSpawner : MonoBehaviour
+    {
+        [Header("生成配置")]
+        public GameObject vehiclePrefab;
+        public LaneRoute[] routes;
+        public TrafficSignalBridge signals;
+
+        [Tooltip("每条车道生成的车辆数")]
+        public int vehiclesPerRoute = 2;
+
+        [Tooltip("同车道相邻车辆沿路线的间距（米）")]
+        public float spacing = 30f;
+
+        [Tooltip("生成后随机错开的距离，避免完全同步")]
+        public float jitter = 6f;
+
+        private void Start()
+        {
+            if (vehiclePrefab == null || routes == null || routes.Length == 0)
+            {
+                return;
+            }
+
+            for (int r = 0; r < routes.Length; r++)
+            {
+                LaneRoute route = routes[r];
+                if (route == null)
+                {
+                    continue;
+                }
+
+                route.Rebuild();
+
+                for (int i = 0; i < vehiclesPerRoute; i++)
+                {
+                    float distance = i * spacing + Random.Range(0f, jitter);
+                    Spawn(route, distance);
+                }
+            }
+        }
+
+        private void Spawn(LaneRoute route, float distance)
+        {
+            GameObject vehicle = Instantiate(vehiclePrefab, transform);
+            vehicle.name = "Vehicle_" + route.name + "_" + Mathf.RoundToInt(distance);
+
+            RouteFollower follower = vehicle.GetComponent<RouteFollower>();
+            if (follower == null)
+            {
+                follower = vehicle.AddComponent<RouteFollower>();
+            }
+
+            follower.route = route;
+            follower.startDistance = distance;
+
+            VehicleMotor motor = vehicle.GetComponent<VehicleMotor>();
+            if (motor == null)
+            {
+                motor = vehicle.AddComponent<VehicleMotor>();
+            }
+
+            motor.maxSpeed = route.speedLimit;
+
+            VehicleDriver driver = vehicle.GetComponent<VehicleDriver>();
+            if (driver == null)
+            {
+                driver = vehicle.AddComponent<VehicleDriver>();
+            }
+
+            driver.follower = follower;
+            driver.motor = motor;
+            driver.signals = signals;
+        }
+    }
+}

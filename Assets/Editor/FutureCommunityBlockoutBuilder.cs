@@ -177,6 +177,9 @@ namespace FutureCommunity.EditorTools
             // 配送机器人功能站点 + 对应车型停放
             FutureCommunityRobotStationBuilder.Build(rootTransform);
 
+            // 道路交通演示：车辆车道、停车线与信号灯联动
+            TrafficDemoBuilder.Build(rootTransform);
+
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new InvalidOperationException("无法保存场景：" + ScenePath);

@@ -1,5 +1,45 @@
 # 开发日志
 
+## 2026-12-05 · 第三十三阶段：模块化车辆行驶与信号灯联动
+
+### 背景
+
+场景里已有 `CommunityTrafficSignalController` 在跑相位，但车辆不会动，也没有"红灯停、绿灯行"的行为。本阶段按单一职责把车辆逻辑拆成多个脚本，并接入现有信号灯。
+
+### 脚本划分
+
+| 脚本 | 职责 |
+|---|---|
+| `TrafficTypes` | `TrafficAxis` / `TrafficLightState` 枚举与 `ITrafficSignalSource` 接口 |
+| `LaneRoute` | 车道中心线几何、限速、沿线的信号停车点 |
+| `RouteFollower` | 只负责沿路线推进位置与朝向 |
+| `VehicleMotor` | 纵向速度：油门/刹车加减速，输出实际速度 |
+| `VehicleDriver` | 目标速度决策：限速、红绿灯、跟车、路线终点 |
+| `TrafficSignalBridge` | 把现有信号控制器适配成车辆可读的信号源 |
+| `TrafficFleetSpawner` | 在车道上按间距生成车辆并接线 |
+
+### 信号联动
+
+- `CommunityTrafficSignalController` 实现 `ITrafficSignalSource`，新增 `GetState(axis)`：直行绿灯 → Green、直行黄灯 → Yellow、左转相位与全红 → Red；
+- 车辆在停车点前按 `v = √(2·a·d)` 计算允许速度，红灯平滑刹停、绿灯自动起步；
+- 黄灯时若距离停车线已小于 2.5 m 则继续通过，避免急刹。
+
+### 演示
+
+- 主场景 `(0,0)` 路口四条直行车道（南北向 ×2、东西向 ×2），每条车道 2 台车，路线循环；
+- 轿车为程序化 prefab（4.2 × 1.8 × 1.4 m），位于 `Assets/Prefabs/Traffic/TrafficCar.prefab`；
+- 跟车探测只把带 `VehicleDriver` 的碰撞体当障碍，避免桥头、灯杆造成误刹。
+
+### 验证（Play Mode）
+
+| 检查项 | 结果 |
+|---|---|
+| 南北红灯 | 南北车停在停止线前（中心距路口 10.7 m），速度 0 |
+| 东西绿灯 | 东西车以 9 m/s 通过路口 |
+| 相位切换 | 南北车在绿灯后通过路口（路线距离 > 62 m） |
+| 车队 | 8 台车循环行驶，无静止死锁 |
+| Console 报错 | 0 |
+
 ## 2026-12-05 · 第三十二阶段：配送站点搭建与车型投放
 
 ### 站点
