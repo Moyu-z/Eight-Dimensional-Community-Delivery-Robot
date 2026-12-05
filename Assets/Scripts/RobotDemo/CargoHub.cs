@@ -24,12 +24,13 @@ namespace FutureCommunity.Demo
                 return;
             }
 
-            for (int i = 0; i < lockers.Length; i++)
+            int opened = 0;
+            for (int i = 0; i < lockers.Length && opened < 2; i++)
             {
                 if (lockers[i] != null && !lockers[i].IsOpen)
                 {
                     lockers[i].Open();
-                    return;
+                    opened++;
                 }
             }
         }

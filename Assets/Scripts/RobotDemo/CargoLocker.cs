@@ -17,7 +17,7 @@ namespace FutureCommunity.Demo
         [Header("动画")]
         public float openAngle = 105f;
         public float doorSpeed = 170f;
-        public float autoCloseSeconds = 4.5f;
+        public float autoCloseSeconds = 8f;
 
         private bool _open;
         private float _angle;

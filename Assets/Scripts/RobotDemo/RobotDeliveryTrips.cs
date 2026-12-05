@@ -326,10 +326,10 @@ namespace FutureCommunity.Demo
             RobotCargoDock pickup = docks != null ? docks.Get(Robot, CargoDockKind.Pickup) : null;
             if (pickup != null)
             {
-                CargoLocker locker = pickup.GetComponent<CargoLocker>();
-                if (locker != null)
+                CargoLocker[] lockers = pickup.GetComponentsInChildren<CargoLocker>();
+                for (int i = 0; i < lockers.Length; i++)
                 {
-                    locker.Open();
+                    lockers[i].Open();
                 }
             }
 

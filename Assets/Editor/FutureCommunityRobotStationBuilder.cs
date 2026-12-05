@@ -176,8 +176,7 @@ namespace FutureCommunity.EditorTools
                 Debug.LogWarning("[RobotStations] 找不到 prefab：" + prefabPath);
             }
 
-            BuildCargoDock(root.transform, CargoDockKind.Pickup, -4.2f, mats, accent);
-            BuildCargoDock(root.transform, CargoDockKind.Delivery, 4.2f, mats, accent);
+            BuildCargoBanks(root.transform, spec, mats, accent);
 
             // 简单避让检查：站台范围内是否压到其它物体
             Vector3 center = root.transform.position + Vector3.up * 1.0f;
@@ -254,47 +253,175 @@ namespace FutureCommunity.EditorTools
         }
 
         /// <summary>站点货柜：取件柜 / 送件柜，机器人只服务本站的这两个柜子。</summary>
-        private static void BuildCargoDock(Transform station, CargoDockKind kind, float offsetX, Mats mats, Material accent)
+        /// <summary>
+        /// 每个站点两组货柜（取件 / 送件），每组两台，放在铺装上；
+        /// 逐个候选位置检查是否压到道路、斑马线、建筑或围栏，找不到就跳过。
+        /// </summary>
+        private static void BuildCargoBanks(Transform station, StationSpec spec, Mats mats, Material accent)
         {
-            GameObject approach = new GameObject("Approach");
-            approach.transform.SetParent(station, false);
-            approach.transform.localPosition = new Vector3(offsetX, 0.25f, 0.15f);
+            BuildCargoBank(station, CargoDockKind.Pickup, -1f, mats, accent);
+            BuildCargoBank(station, CargoDockKind.Delivery, 1f, mats, accent);
+        }
 
-            // 取件柜/送件柜也使用精细货柜 prefab，带开门动画；缺失时回退到简单方块。
+        private static void BuildCargoBank(Transform station, CargoDockKind kind, float side, Mats mats, Material accent)
+        {
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FutureCommunityLockerBuilder.PrefabPath);
-            if (prefab != null)
+            if (prefab == null)
             {
-                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, station);
-                instance.name = "CargoDock_" + kind;
-                instance.transform.localPosition = new Vector3(offsetX, 0f, 1.9f);
-                instance.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                return;
+            }
 
-                CargoLocker locker = instance.GetComponent<CargoLocker>();
+            Vector3[] candidates =
+            {
+                new Vector3(side * 3.9f, 0f, 2.1f),
+                new Vector3(side * 5.2f, 0f, 1.4f),
+                new Vector3(side * 2.8f, 0f, 3.2f),
+                new Vector3(side * 4.6f, 0f, -1.8f)
+            };
+
+            Vector3 chosen = Vector3.zero;
+            bool found = false;
+            bool single = false;
+
+            for (int i = 0; i < candidates.Length && !found; i++)
+            {
+                if (PlacementClear(station, candidates[i], new Vector3(2.9f, 2.2f, 1.1f)))
+                {
+                    chosen = candidates[i];
+                    found = true;
+                }
+            }
+
+            // 站前铺装太窄时退回单柜，至少保证有取件/送件点。
+            if (!found)
+            {
+                Vector3[] narrow =
+                {
+                    new Vector3(side * 3.4f, 0f, 2.6f),
+                    new Vector3(side * 4.4f, 0f, 3.4f),
+                    new Vector3(side * 2.6f, 0f, 4.2f),
+                    new Vector3(0f, 0f, 5.0f)
+                };
+
+                for (int i = 0; i < narrow.Length && !found; i++)
+                {
+                    if (PlacementClear(station, narrow[i], new Vector3(1.6f, 2.2f, 1.1f)))
+                    {
+                        chosen = narrow[i];
+                        found = true;
+                        single = true;
+                    }
+                }
+            }
+
+            if (!found)
+            {
+                Debug.LogWarning("[RobotStations] " + station.name + " 的 " + kind + " 货柜找不到不压路/不靠墙的位置，已跳过");
+                return;
+            }
+
+            GameObject bank = new GameObject("CargoBank_" + kind);
+            bank.transform.SetParent(station, false);
+            bank.transform.localPosition = chosen;
+
+            int count = single ? 1 : 2;
+            for (int i = 0; i < count; i++)
+            {
+                GameObject lockerGo = (GameObject)PrefabUtility.InstantiatePrefab(prefab, bank.transform);
+                lockerGo.name = "Locker_" + kind + "_" + (i + 1);
+                lockerGo.transform.localPosition = new Vector3(count == 1 ? 0f : (i == 0 ? -0.62f : 0.62f), 0f, 0f);
+                lockerGo.transform.localRotation = Quaternion.identity;
+
+                CargoLocker locker = lockerGo.GetComponent<CargoLocker>();
                 if (locker != null)
                 {
                     locker.SetAccent(accent != null ? accent.GetColor("_BaseColor") : new Color(0.1f, 0.85f, 0.95f));
                 }
-
-                RobotCargoDock component = instance.AddComponent<RobotCargoDock>();
-                component.kind = kind;
-                component.approach = approach.transform;
-                component.stationRoot = station.name;
-                return;
             }
 
-            GameObject dock = new GameObject("CargoDock_" + kind);
-            dock.transform.SetParent(station, false);
-            dock.transform.localPosition = new Vector3(offsetX, 0f, 1.9f);
+            GameObject approach = new GameObject("Approach");
+            approach.transform.SetParent(station, false);
+            approach.transform.localPosition = chosen + new Vector3(0f, 0.25f, 1.15f);
 
-            AddCube(dock.transform, "Body", new Vector3(0f, 0.9f, 0f), new Vector3(1.2f, 1.8f, 0.7f), mats.Shell);
-            AddCube(dock.transform, "Door", new Vector3(0f, 0.9f, -0.36f), new Vector3(0.95f, 1.35f, 0.05f), mats.Dark);
-            AddCube(dock.transform, "Sign", new Vector3(0f, 1.72f, -0.38f), new Vector3(1.0f, 0.18f, 0.04f), accent);
-            AddCube(dock.transform, "Base", new Vector3(0f, 0.06f, 0f), new Vector3(1.35f, 0.12f, 0.85f), mats.Concrete);
+            RobotCargoDock component = bank.AddComponent<RobotCargoDock>();
+            component.kind = kind;
+            component.approach = approach.transform;
+            component.stationRoot = station.name;
+        }
 
-            RobotCargoDock fallback = dock.AddComponent<RobotCargoDock>();
-            fallback.kind = kind;
-            fallback.approach = approach.transform;
-            fallback.stationRoot = station.name;
+        private static bool PlacementClear(Transform station, Vector3 localCenter, Vector3 size)
+        {
+            Vector3 center = station.TransformPoint(localCenter);
+            if (!IsPavedPoint(center))
+            {
+                return false;
+            }
+
+            Bounds box = new Bounds(center + Vector3.up * 1.1f, size);
+
+            foreach (Renderer renderer in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                if (renderer.transform.IsChildOf(station))
+                {
+                    continue;
+                }
+
+                string name = renderer.name;
+                string material = renderer.sharedMaterial != null ? renderer.sharedMaterial.name : "";
+                Bounds bounds = renderer.bounds;
+
+                if (name.Contains("Water"))
+                {
+                    if (bounds.Intersects(box))
+                    {
+                        return false;
+                    }
+
+                    continue;
+                }
+
+                bool road = material.Contains("Asphalt") || material.Contains("Marking") ||
+                            name.Contains("Zebra") || name.Contains("Crosswalk") ||
+                            name.Contains("LaneDash") || name.Contains("BikeLine");
+                if (road && bounds.Intersects(box))
+                {
+                    return false;
+                }
+
+                if (bounds.max.y >= 0.45f && bounds.Intersects(box))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private static bool IsPavedPoint(Vector3 point)
+        {
+            string best = "";
+            float bestY = -1f;
+
+            foreach (Renderer renderer in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
+            {
+                Bounds bounds = renderer.bounds;
+                if (point.x < bounds.min.x || point.x > bounds.max.x ||
+                    point.z < bounds.min.z || point.z > bounds.max.z)
+                {
+                    continue;
+                }
+
+                if (bounds.max.y > 0.6f || bounds.max.y <= bestY)
+                {
+                    continue;
+                }
+
+                bestY = bounds.max.y;
+                best = renderer.sharedMaterial != null ? renderer.sharedMaterial.name : "";
+            }
+
+            return best.Contains("Sidewalk") || best.Contains("Plaza") || best.Contains("Paving") ||
+                   best.Contains("Concrete") || best.Contains("DeliveryLane");
         }
 
         private static void BuildThemeProps(Transform root, StationSpec spec, Mats mats, Material accent, float depth, float width, float backZ)
