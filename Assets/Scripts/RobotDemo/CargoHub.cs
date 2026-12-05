@@ -9,5 +9,29 @@ namespace FutureCommunity.Demo
         public string stationRoot;
         public Transform dropPoint;
         public int lockerCount;
+        public CargoLocker[] lockers;
+
+        private void Awake()
+        {
+            lockers = GetComponentsInChildren<CargoLocker>();
+        }
+
+        /// <summary>机器人到达时打开一个空柜门，动画结束会自动关闭。</summary>
+        public void PlayDelivery()
+        {
+            if (lockers == null || lockers.Length == 0)
+            {
+                return;
+            }
+
+            for (int i = 0; i < lockers.Length; i++)
+            {
+                if (lockers[i] != null && !lockers[i].IsOpen)
+                {
+                    lockers[i].Open();
+                    return;
+                }
+            }
+        }
     }
 }

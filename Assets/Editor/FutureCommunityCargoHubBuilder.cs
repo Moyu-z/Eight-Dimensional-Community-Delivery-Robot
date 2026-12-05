@@ -17,6 +17,7 @@ namespace FutureCommunity.EditorTools
             public int lockers;
             public string accentPath;
             public string signPath;
+            public Color accentColor;
             public Vector3[] offsets;
         }
 
@@ -29,6 +30,7 @@ namespace FutureCommunity.EditorTools
                 lockers = 6,
                 accentPath = "Assets/Materials/FutureCommunityBlockout/M_Blockout_Station_Blue.mat",
                 signPath = "Assets/Materials/FutureCommunityBlockout/M_Blockout_TechGlow.mat",
+                accentColor = new Color(0.10f, 0.85f, 1.00f),
                 offsets = new[] { new Vector3(30f, 0f, 0f), new Vector3(36f, 0f, 0f), new Vector3(-20f, 0f, 0f) }
             },
             new HubSpec
@@ -38,6 +40,7 @@ namespace FutureCommunity.EditorTools
                 lockers = 4,
                 accentPath = "Assets/Materials/FutureCommunityBlockout/M_Blockout_Commercial_Warm.mat",
                 signPath = "Assets/Materials/FutureCommunityBlockout/M_Blockout_Commercial_MarketSign.mat",
+                accentColor = new Color(1.00f, 0.62f, 0.18f),
                 offsets = new[] { new Vector3(0f, 0f, 30f), new Vector3(0f, 0f, 36f) }
             },
             new HubSpec
@@ -47,6 +50,7 @@ namespace FutureCommunity.EditorTools
                 lockers = 4,
                 accentPath = "Assets/Materials/FutureCommunityBlockout/M_Blockout_Station_Sign.mat",
                 signPath = "Assets/Materials/FutureCommunityBlockout/M_Blockout_Commercial_HospitalSign.mat",
+                accentColor = new Color(0.95f, 0.24f, 0.22f),
                 offsets = new[] { new Vector3(-30f, 0f, 0f), new Vector3(-36f, 0f, 0f) }
             },
             new HubSpec
@@ -56,6 +60,7 @@ namespace FutureCommunity.EditorTools
                 lockers = 4,
                 accentPath = "Assets/Materials/FutureCommunityBlockout/M_Blockout_SilverMetal.mat",
                 signPath = "Assets/Materials/FutureCommunityBlockout/M_Blockout_TechGlow.mat",
+                accentColor = new Color(0.70f, 0.78f, 0.82f),
                 offsets = new[] { new Vector3(26f, 0f, -15f), new Vector3(-26f, 0f, -15f), new Vector3(-26f, 0f, 15f) }
             }
         };
@@ -66,14 +71,16 @@ namespace FutureCommunity.EditorTools
             Material dark = Load("Assets/Materials/FutureCommunityBlockout/M_Blockout_Station_Dark.mat");
             Material concrete = Load("Assets/Materials/FutureCommunityBlockout/M_Civic_Concrete.mat");
             Material metal = Load("Assets/Materials/FutureCommunityBlockout/M_Blockout_SilverMetal.mat");
+            GameObject lockerPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(FutureCommunityLockerBuilder.PrefabPath);
 
             for (int i = 0; i < Specs.Length; i++)
             {
-                BuildHub(parent, Specs[i], shell, dark, concrete, metal);
+                BuildHub(parent, Specs[i], shell, dark, concrete, metal, lockerPrefab);
             }
         }
 
-        private static void BuildHub(Transform parent, HubSpec spec, Material shell, Material dark, Material concrete, Material metal)
+        private static void BuildHub(Transform parent, HubSpec spec, Material shell, Material dark, Material concrete,
+            Material metal, GameObject lockerPrefab)
         {
             GameObject station = GameObject.Find(spec.stationRoot);
             if (station == null)
@@ -130,11 +137,28 @@ namespace FutureCommunity.EditorTools
                 int col = i / 2;
                 float x = -(perRow - 1) * 2.15f * 0.5f + col * 2.15f;
                 float z = row == 0 ? -0.72f : 0.72f;
-                float doorZ = row == 0 ? -1.32f : 1.32f;
+
+                if (lockerPrefab != null)
+                {
+                    GameObject lockerGo = (GameObject)PrefabUtility.InstantiatePrefab(lockerPrefab, root.transform);
+                    lockerGo.name = "Locker_" + (i + 1);
+                    lockerGo.transform.localPosition = new Vector3(x, 0.16f, z);
+                    lockerGo.transform.localRotation = Quaternion.Euler(0f, row == 0 ? 180f : 0f, 0f);
+
+                    CargoLocker cargoLocker = lockerGo.GetComponent<CargoLocker>();
+                    if (cargoLocker != null)
+                    {
+                        cargoLocker.SetAccent(spec.accentColor);
+                    }
+
+                    continue;
+                }
 
                 AddCube(root.transform, "Locker", new Vector3(x, 1.12f, z), new Vector3(2.0f, 2.2f, 1.1f), shell);
-                AddCube(root.transform, "LockerDoor", new Vector3(x, 1.12f, doorZ), new Vector3(1.75f, 1.8f, 0.04f), dark);
-                AddCube(root.transform, "LockerLed", new Vector3(x, 2.06f, doorZ + (row == 0 ? -0.03f : 0.03f)), new Vector3(1.55f, 0.05f, 0.03f), accent);
+                AddCube(root.transform, "LockerDoor", new Vector3(x, 1.12f, z + (row == 0 ? -0.6f : 0.6f)),
+                    new Vector3(1.75f, 1.8f, 0.04f), dark);
+                AddCube(root.transform, "LockerLed", new Vector3(x, 2.06f, z + (row == 0 ? -0.62f : 0.62f)),
+                    new Vector3(1.55f, 0.05f, 0.03f), accent);
             }
 
             // 充电位：每个货柜群都配两根充电桩

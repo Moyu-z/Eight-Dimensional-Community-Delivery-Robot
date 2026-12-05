@@ -1,0 +1,108 @@
+using UnityEngine;
+
+namespace FutureCommunity.Demo
+{
+    /// <summary>
+    /// 精细货柜：柜门绕铰链开合、LED 呼吸/变色、屏幕闪烁。
+    /// 由 CargoHub 在机器人到达时触发开门动画。
+    /// </summary>
+    public class CargoLocker : MonoBehaviour
+    {
+        [Header("结构")]
+        public Transform doorPivot;
+        public Renderer led;
+        public Renderer screen;
+        public Renderer accentBar;
+
+        [Header("动画")]
+        public float openAngle = 105f;
+        public float doorSpeed = 170f;
+        public float autoCloseSeconds = 4.5f;
+
+        private bool _open;
+        private float _angle;
+        private float _closeAt;
+        private MaterialPropertyBlock _block;
+        private Color _accent = new Color(0.10f, 0.85f, 0.95f);
+
+        public bool IsOpen => _open;
+
+        private void Awake()
+        {
+            _block = new MaterialPropertyBlock();
+        }
+
+        public void SetAccent(Color color)
+        {
+            _accent = color;
+        }
+
+        public void Open()
+        {
+            _open = true;
+            _closeAt = Time.time + autoCloseSeconds;
+        }
+
+        public void Close()
+        {
+            _open = false;
+        }
+
+        private void Update()
+        {
+            if (_open && Time.time >= _closeAt)
+            {
+                _open = false;
+            }
+
+            float target = _open ? openAngle : 0f;
+            if (!Mathf.Approximately(_angle, target))
+            {
+                _angle = Mathf.MoveTowards(_angle, target, doorSpeed * Time.deltaTime);
+                if (doorPivot != null)
+                {
+                    doorPivot.localRotation = Quaternion.Euler(0f, -_angle, 0f);
+                }
+            }
+
+            ApplyGlow();
+        }
+
+        private void ApplyGlow()
+        {
+            if (_block == null)
+            {
+                return;
+            }
+
+            float breath = 0.55f + Mathf.PingPong(Time.time * 0.8f, 0.45f);
+            Color ledColor = _open ? _accent * 2.4f : _accent * breath;
+
+            if (led != null)
+            {
+                led.GetPropertyBlock(_block);
+                _block.SetColor("_BaseColor", ledColor);
+                _block.SetColor("_EmissionColor", ledColor);
+                led.SetPropertyBlock(_block);
+            }
+
+            if (screen != null)
+            {
+                float flicker = 0.7f + Mathf.PerlinNoise(Time.time * 3f, 0.3f) * 0.5f;
+                Color screenColor = Color.Lerp(new Color(0.04f, 0.16f, 0.22f), _accent, 0.55f + flicker * 0.35f);
+                screen.GetPropertyBlock(_block);
+                _block.SetColor("_BaseColor", screenColor);
+                _block.SetColor("_EmissionColor", screenColor * 2.2f);
+                screen.SetPropertyBlock(_block);
+            }
+
+            if (accentBar != null)
+            {
+                accentBar.GetPropertyBlock(_block);
+                _block.SetColor("_BaseColor", _accent);
+                _block.SetColor("_EmissionColor", _accent * 0.8f);
+                accentBar.SetPropertyBlock(_block);
+            }
+        }
+    }
+}

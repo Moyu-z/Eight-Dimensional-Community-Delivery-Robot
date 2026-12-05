@@ -46,6 +46,7 @@ namespace FutureCommunity.Demo
         private float _homeYaw;
         private float _heightOffset;
         private string _hubDistrict;
+        private CargoHub _activeHub;
 
         private void Start()
         {
@@ -124,6 +125,7 @@ namespace FutureCommunity.Demo
                 ? hub.dropPoint.position
                 : delivery.approach.position;
             _hubDistrict = hub != null ? hub.district : null;
+            _activeHub = hub;
 
             Vector3[] first = planner.GetRoute(exit, pickupPoint);
             Vector3[] second = planner.GetRoute(pickupPoint, deliveryPoint);
@@ -331,6 +333,11 @@ namespace FutureCommunity.Demo
 
         private void OnReachedDelivery()
         {
+            if (_activeHub != null)
+            {
+                _activeHub.PlayDelivery();
+            }
+
             if (Robot.drone != null)
             {
                 Robot.DispatchDrone();
