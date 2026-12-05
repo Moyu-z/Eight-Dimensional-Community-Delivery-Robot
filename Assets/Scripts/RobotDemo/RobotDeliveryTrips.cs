@@ -14,11 +14,13 @@ namespace FutureCommunity.Demo
         public RobotRoutePlanner planner;
         public RobotDemoController controller;
         public RobotDockRegistry docks;
+        public CargoHubRegistry hubs;
 
         public bool IsBusy { get; private set; }
         public DeliveryRobotController Robot { get; private set; }
         public DeliveryRobotController PickupRobot { get; private set; }
         public DeliveryRobotController DeliveryRobot { get; private set; }
+        public string HubDistrict => _hubDistrict;
 
         private const float Speed = 2.2f;
         private const float ArriveRadius = 0.45f;
@@ -43,6 +45,7 @@ namespace FutureCommunity.Demo
         private float _progress;
         private float _homeYaw;
         private float _heightOffset;
+        private string _hubDistrict;
 
         private void Start()
         {
@@ -116,7 +119,11 @@ namespace FutureCommunity.Demo
             }
 
             Vector3 pickupPoint = pickup.approach.position;
-            Vector3 deliveryPoint = delivery.approach.position;
+            CargoHub hub = hubs != null ? hubs.GetFor(robot.transform.parent.name) : null;
+            Vector3 deliveryPoint = hub != null && hub.dropPoint != null
+                ? hub.dropPoint.position
+                : delivery.approach.position;
+            _hubDistrict = hub != null ? hub.district : null;
 
             Vector3[] first = planner.GetRoute(exit, pickupPoint);
             Vector3[] second = planner.GetRoute(pickupPoint, deliveryPoint);
@@ -342,7 +349,11 @@ namespace FutureCommunity.Demo
             controller.ReportProgress(1f);
 
             string message = RobotRegistry.PrettyName(Robot) + " 完成本站取送货并返回站点";
-            if (PickupRobot != null && DeliveryRobot != null)
+            if (!string.IsNullOrEmpty(_hubDistrict))
+            {
+                message = RobotRegistry.PrettyName(Robot) + " 完成 " + _hubDistrict + " 投递并返回站点";
+            }
+            else if (PickupRobot != null && DeliveryRobot != null)
             {
                 message = RobotRegistry.PrettyName(Robot) + " 从 " + RobotRegistry.PrettyName(PickupRobot) +
                           " 取货并送达 " + RobotRegistry.PrettyName(DeliveryRobot);

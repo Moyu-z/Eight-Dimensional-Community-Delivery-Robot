@@ -38,6 +38,8 @@ namespace FutureCommunity.Demo
         private readonly Dictionary<DeliveryRobotController, float> _battery =
             new Dictionary<DeliveryRobotController, float>();
 
+        private bool _charging;
+
         private void Start()
         {
             if (registry == null)
@@ -130,14 +132,25 @@ namespace FutureCommunity.Demo
                 return;
             }
 
-            // 本站闭环：去本站取件柜取货，再到本站送件柜交付，不跨站。
+            // 低电先在本站电桩补到 80%，再自动继续任务。
+            if (BatteryOf(Selected) < 30f && !_charging)
+            {
+                StartCoroutine(ChargeThenDeliver(Selected));
+                return;
+            }
+
+            // 本站闭环：去本站取件柜取货，再到本站送件柜或片区货柜群交付，不跨站。
             if (trips != null && trips.DispatchStationLoop(Selected))
             {
                 DeliveryRobot = Selected;
                 _deliveryTime = 0f;
                 DeliveryProgress = 0f;
                 Phase = DeliveryPhase.Working;
-                AddLog(RobotRegistry.PrettyName(Selected) + " 本站取件柜取货 → 送件柜交付");
+
+                string target = string.IsNullOrEmpty(trips.HubDistrict)
+                    ? "送件柜"
+                    : trips.HubDistrict;
+                AddLog(RobotRegistry.PrettyName(Selected) + " 本站取件柜取货 → " + target + " 交付");
                 return;
             }
 
@@ -156,6 +169,25 @@ namespace FutureCommunity.Demo
             }
 
             AddLog(RobotRegistry.PrettyName(DeliveryRobot) + " 开始配送（站内）");
+        }
+
+        /// <summary>低电时在站点电桩补电到 80%，然后自动继续被推迟的配送。</summary>
+        private System.Collections.IEnumerator ChargeThenDeliver(DeliveryRobotController robot)
+        {
+            _charging = true;
+            robot.SetStatus(DeliveryRobotStatus.Charging);
+            AddLog(RobotRegistry.PrettyName(robot) + " 电量低，在站点充电");
+
+            while (BatteryOf(robot) < 80f)
+            {
+                _battery[robot] = Mathf.Min(100f, BatteryOf(robot) + 6f * Time.deltaTime);
+                yield return null;
+            }
+
+            robot.SetStatus(DeliveryRobotStatus.Idle);
+            _charging = false;
+            AddLog(RobotRegistry.PrettyName(robot) + " 充电完成（80%），继续任务");
+            StartDelivery();
         }
 
         /// <summary>行驶途中由 RobotDeliveryTrips 回报进度。</summary>
@@ -212,6 +244,7 @@ namespace FutureCommunity.Demo
                 case DeliveryRobotStatus.Driving: return "行驶中";
                 case DeliveryRobotStatus.Dispatching: return "派件中";
                 case DeliveryRobotStatus.Returning: return "返航中";
+                case DeliveryRobotStatus.Charging: return "充电中";
                 default: return robot.Status.ToString();
             }
         }

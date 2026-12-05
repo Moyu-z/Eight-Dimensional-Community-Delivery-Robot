@@ -174,6 +174,7 @@ namespace FutureCommunity.EditorTools
 
             // 配送机器人功能站点 + 对应车型停放
             FutureCommunityRobotStationBuilder.Build(rootTransform);
+            FutureCommunityCargoHubBuilder.Build(rootTransform);
 
             // 餐饮街：清空运河东岸原住宅体量后，沿步行街重建两排餐饮店铺。
             FutureCommunityFoodStreetBuilder.Build(rootTransform, materials);
@@ -215,10 +216,12 @@ namespace FutureCommunity.EditorTools
 
             RobotRoutePlanner planner = root.AddComponent<RobotRoutePlanner>();
             RobotDockRegistry dockRegistry = root.AddComponent<RobotDockRegistry>();
+            CargoHubRegistry hubRegistry = root.AddComponent<CargoHubRegistry>();
             RobotDeliveryTrips trips = root.AddComponent<RobotDeliveryTrips>();
             trips.planner = planner;
             trips.controller = controller;
             trips.docks = dockRegistry;
+            trips.hubs = hubRegistry;
             controller.trips = trips;
 
             RobotPicker picker = root.AddComponent<RobotPicker>();

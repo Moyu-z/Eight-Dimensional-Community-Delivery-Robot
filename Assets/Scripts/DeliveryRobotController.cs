@@ -10,7 +10,8 @@ namespace FutureCommunity.Robots
         Loading,
         Driving,
         Dispatching,
-        Returning
+        Returning,
+        Charging
     }
 
     /// <summary>
