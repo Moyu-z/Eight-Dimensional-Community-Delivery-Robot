@@ -432,18 +432,18 @@ namespace FutureCommunity.EditorTools
             Transform dock = new GameObject("RobotDock").transform;
             dock.SetParent(parent, false);
 
-            Box(dock, "Dock_Platform", 10f, 0.2f, -9.6f, 5f, 0.4f, 3.6f, materials.Paving);
-            Box(dock, "Dock_Roof", 10f, 2.8f, -9.6f, 5.6f, 0.25f, 4.2f, materials.SteelDeck);
-            Box(dock, "Dock_SolarRoof", 10f, 2.98f, -9.6f, 5.2f, 0.06f, 3.8f, materials.Solar);
+            Box(dock, "Dock_Platform", 26f, 0.2f, -9.6f, 5f, 0.4f, 3.6f, materials.Paving);
+            Box(dock, "Dock_Roof", 26f, 2.8f, -9.6f, 5.6f, 0.25f, 4.2f, materials.SteelDeck);
+            Box(dock, "Dock_SolarRoof", 26f, 2.98f, -9.6f, 5.2f, 0.06f, 3.8f, materials.Solar);
 
             foreach (float dx in new[] { -2.2f, 2.2f })
             {
-                Box(dock, "Dock_Post_Front", 10f + dx, 1.4f, -10.9f, 0.18f, 2.8f, 0.18f, materials.SteelRed);
-                Box(dock, "Dock_Post_Back", 10f + dx, 1.4f, -8.3f, 0.18f, 2.8f, 0.18f, materials.SteelRed);
+                Box(dock, "Dock_Post_Front", 26f + dx, 1.4f, -10.9f, 0.18f, 2.8f, 0.18f, materials.SteelRed);
+                Box(dock, "Dock_Post_Back", 26f + dx, 1.4f, -8.3f, 0.18f, 2.8f, 0.18f, materials.SteelRed);
             }
 
-            Box(dock, "Dock_Sign", 10f, 2.2f, -11.5f, 3.2f, 0.9f, 0.18f, materials.Glow);
-            Box(dock, "Dock_ChargeBollard", 12.2f, 0.85f, -9.1f, 0.35f, 1.7f, 0.35f, materials.LightGray);
+            Box(dock, "Dock_Sign", 26f, 2.2f, -11.5f, 3.2f, 0.9f, 0.18f, materials.Glow);
+            Box(dock, "Dock_ChargeBollard", 28.2f, 0.85f, -9.1f, 0.35f, 1.7f, 0.35f, materials.LightGray);
         }
 
         private static void CreateParcelLocker(Transform parent, Materials materials)
@@ -451,9 +451,9 @@ namespace FutureCommunity.EditorTools
             Transform locker = new GameObject("SmartParcelLocker").transform;
             locker.SetParent(parent, false);
 
-            Box(locker, "Locker_Body", 10f, 1.0f, -9.5f, 2.6f, 2.0f, 1.2f, materials.LightGray);
-            Box(locker, "Locker_Screen", 10f, 1.5f, -10.12f, 0.9f, 0.7f, 0.08f, materials.Glow);
-            Box(locker, "Locker_Canopy", 10f, 2.2f, -9.5f, 3.0f, 0.15f, 1.5f, materials.SteelDeck);
+            Box(locker, "Locker_Body", 26f, 1.0f, -9.5f, 2.6f, 2.0f, 1.2f, materials.LightGray);
+            Box(locker, "Locker_Screen", 26f, 1.5f, -10.12f, 0.9f, 0.7f, 0.08f, materials.Glow);
+            Box(locker, "Locker_Canopy", 26f, 2.2f, -9.5f, 3.0f, 0.15f, 1.5f, materials.SteelDeck);
         }
 
         private static void CreateSmartPoles(Transform parent, Materials materials)
@@ -512,18 +512,20 @@ namespace FutureCommunity.EditorTools
                 Cyl(green, "MainStreet_Tree_W", -8.6f, 1.4f, z, 2.2f, 2.8f, materials.GreenDark);
             }
 
-            // 光伏连廊：跨越主街与横街，连接滨江慢行路与康养中心。
+            // 光伏连廊：跨主街的步行连廊移到路口以北 16 m 的街区中段，
+            // 抬高到 7.2 m，避免压在 (0,100) 路口上方、并与信号灯杆保持净空。
             Transform canopy = new GameObject("SolarCorridor").transform;
             canopy.SetParent(parent, false);
+            canopy.localPosition = new Vector3(0f, 0f, 16f);
 
-            Box(canopy, "Corridor_Deck", 0f, 5.6f, 0f, 40f, 0.3f, 6f, materials.LightGray);
+            Box(canopy, "Corridor_Deck", 0f, 7.2f, 0f, 40f, 0.3f, 6f, materials.LightGray);
             for (float x = -18f; x <= 18f; x += 6f)
             {
-                Box(canopy, "Corridor_Post_Front", x, 2.8f, -3.2f, 0.26f, 5.6f, 0.26f, materials.SteelRed);
-                Box(canopy, "Corridor_Post_Back", x, 2.8f, 3.2f, 0.26f, 5.6f, 0.26f, materials.SteelRed);
+                Box(canopy, "Corridor_Post_Front", x, 3.6f, -3.2f, 0.26f, 7.2f, 0.26f, materials.SteelRed);
+                Box(canopy, "Corridor_Post_Back", x, 3.6f, 3.2f, 0.26f, 7.2f, 0.26f, materials.SteelRed);
             }
 
-            CreateRoofPanels(canopy, 0f, 0f, 38f, 5.6f, 5.75f, 6, 1, materials.Solar);
+            CreateRoofPanels(canopy, 0f, 0f, 38f, 5.6f, 7.35f, 6, 1, materials.Solar);
         }
 
         private static void CreateEntranceGate(Transform parent, Materials materials)
