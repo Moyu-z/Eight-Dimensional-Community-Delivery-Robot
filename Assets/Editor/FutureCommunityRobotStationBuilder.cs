@@ -20,6 +20,10 @@ namespace FutureCommunity.EditorTools
         private const string CaptureFolder = "Assets/Screenshots/Stations";
         private const string PrefabFolder = "Assets/Prefabs";
 
+        /// <summary>站台宽度：一站多机，两个停机位 + 两侧通道。</summary>
+        private const float StationWidth = 5.6f;
+        private const float StationHalfWidth = StationWidth * 0.5f;
+
         private enum StationKind
         {
             Parcel,
@@ -125,8 +129,9 @@ namespace FutureCommunity.EditorTools
             root.transform.position = new Vector3(spec.Anchor.x, baseY, spec.Anchor.z);
             root.transform.rotation = Quaternion.Euler(0f, spec.Yaw, 0f);
 
-            float depth = Mathf.Max(2.6f, spec.RobotLength + 0.9f);
-            float width = 3.2f;
+            // 一站多机：站台加宽到 5.6 m、进深 +0.4 m，容纳两个停机位（Heavy 只放一台，单宽却仍需更大回旋）。
+            float depth = Mathf.Max(2.6f, spec.RobotLength + 0.9f) + 0.4f;
+            float width = StationWidth;
             float padHeight = 0.12f;
             Material accent = GetAccent(mats, spec.Accent);
 
@@ -160,16 +165,52 @@ namespace FutureCommunity.EditorTools
             AddCube(root.transform, "Charger", new Vector3(-width * 0.5f + 0.28f, 0.65f, 0.2f), new Vector3(0.22f, 1.30f, 0.22f), mats.Metal);
             AddCube(root.transform, "ChargerTip", new Vector3(-width * 0.5f + 0.28f, 1.34f, 0.2f), new Vector3(0.24f, 0.06f, 0.24f), accent);
 
-            // 停放机器人
+            // 停机位：Parcel/Cold/Meal/Medical 双位，Heavy 单位（车长 1.92 m，双位会互相挡道）。
+            bool dual = spec.Kind != StationKind.Heavy;
+            float[] slotX = dual ? new[] { -1.15f, 1.15f } : new[] { 0f };
+            float bayWidth = dual ? 1.55f : 1.95f;
+            float bayDepth = Mathf.Min(spec.RobotLength + 0.55f, depth - 0.50f);
+
+            var slots = new List<RobotParkingSlot>(slotX.Length);
+            for (int i = 0; i < slotX.Length; i++)
+            {
+                slots.Add(BuildParkingSlot(root.transform, "ParkingSlot_" + (i + 1), i + 1,
+                    slotX[i], padHeight, bayWidth, bayDepth, mats, accent, root.name));
+            }
+
+            // 停放机器人：每位一台
             string prefabPath = PrefabFolder + "/" + spec.PrefabName;
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             if (prefab != null)
             {
-                GameObject robot = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
-                robot.name = "Robot_" + spec.Id + "_Station";
-                robot.transform.localPosition = new Vector3(0f, padHeight, 0.12f);
-                robot.transform.localRotation = Quaternion.identity;
-                NudgeRobotClearOfProps(root.transform, robot);
+                var placed = new List<GameObject>(slotX.Length);
+                for (int i = 0; i < slotX.Length; i++)
+                {
+                    GameObject robot = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root.transform);
+                    robot.name = i == 0 ? "Robot_" + spec.Id + "_Station" : "Robot_" + spec.Id + "_Station_" + (i + 1);
+                    robot.transform.localPosition = new Vector3(slots[i].transform.localPosition.x, padHeight, 0.12f);
+                    robot.transform.localRotation = Quaternion.identity;
+                    NudgeRobotClearOfProps(root.transform, robot);
+                    placed.Add(robot);
+                }
+
+                // 各车避让结果可能差几厘米，统一到最靠前的位置，保证两车位对齐、包围盒一致。
+                float alignedZ = 0.12f;
+                foreach (GameObject robot in placed)
+                {
+                    alignedZ = Mathf.Max(alignedZ, robot.transform.localPosition.z);
+                }
+
+                foreach (GameObject robot in placed)
+                {
+                    Vector3 local = robot.transform.localPosition;
+                    robot.transform.localPosition = new Vector3(local.x, local.y, alignedZ);
+                }
+
+                for (int i = 0; i < slots.Count && i < placed.Count; i++)
+                {
+                    slots[i].occupant = placed[i].GetComponent<DeliveryRobotController>();
+                }
             }
             else
             {
@@ -203,6 +244,45 @@ namespace FutureCommunity.EditorTools
             }
         }
 
+        /// <summary>
+        /// 停机位：地面画线 + 深色底板 + 位号条，给出“这一格是几号位”的视觉标识，
+        /// 机器人按位号停放，调度层也按位号错峰出车。
+        /// </summary>
+        private static RobotParkingSlot BuildParkingSlot(Transform station, string name, int index, float localX,
+            float padHeight, float bayWidth, float bayDepth, Mats mats, Material accent, string stationRoot)
+        {
+            GameObject go = new GameObject(name);
+            go.transform.SetParent(station, false);
+            go.transform.localPosition = new Vector3(localX, 0f, 0f);
+
+            float lineY = padHeight;
+            float halfW = bayWidth * 0.5f;
+            float centerZ = 0.12f;
+            float backZ = centerZ - bayDepth * 0.5f;
+
+            AddDecal(go.transform, "FloorPlate", new Vector3(0f, lineY + 0.002f, centerZ),
+                new Vector3(bayWidth - 0.14f, 0.006f, bayDepth - 0.12f), mats.Deck);
+            AddDecal(go.transform, "Line_L", new Vector3(-halfW, lineY + 0.006f, centerZ),
+                new Vector3(0.05f, 0.010f, bayDepth), accent);
+            AddDecal(go.transform, "Line_R", new Vector3(halfW, lineY + 0.006f, centerZ),
+                new Vector3(0.05f, 0.010f, bayDepth), accent);
+            AddDecal(go.transform, "Line_Back", new Vector3(0f, lineY + 0.006f, backZ),
+                new Vector3(bayWidth, 0.010f, 0.05f), accent);
+
+            // 位号条：1 号一位一条，2 号两位两条，远看就能分清泊位。
+            for (int i = 0; i < index; i++)
+            {
+                float offset = (i - (index - 1) * 0.5f) * 0.20f;
+                AddDecal(go.transform, "Index_" + (i + 1), new Vector3(offset, lineY + 0.008f, backZ + 0.20f),
+                    new Vector3(0.09f, 0.012f, 0.14f), accent);
+            }
+
+            RobotParkingSlot slot = go.AddComponent<RobotParkingSlot>();
+            slot.index = index;
+            slot.stationRoot = stationRoot;
+            return slot;
+        }
+
         /// <summary>机器人如果和站台构件（背板、冷柜、快递柜、终端）包围盒相交，就沿站台正前方微调让开。</summary>
         private static void NudgeRobotClearOfProps(Transform station, GameObject robot)
         {
@@ -213,12 +293,18 @@ namespace FutureCommunity.EditorTools
 
                 foreach (Renderer renderer in station.GetComponentsInChildren<Renderer>())
                 {
-                    if (renderer.transform.IsChildOf(robot.transform))
+                    // 机器人自身、同站其它机器人都不算“站台构件”。
+                    if (renderer.GetComponentInParent<DeliveryRobotController>() != null)
                     {
                         continue;
                     }
 
-                    // 站台板本身与机器人底部接触是正常的，不算穿模。
+                    // 站台板、地面标线这类贴地薄片与机器人底部接触是正常的，不算穿模。
+                    if (renderer.bounds.size.y < 0.05f)
+                    {
+                        continue;
+                    }
+
                     if (renderer.name.StartsWith("Pad") || renderer.name == "Approach")
                     {
                         continue;
@@ -271,12 +357,17 @@ namespace FutureCommunity.EditorTools
                 return;
             }
 
+            // 站台加宽后柜组依然放在站台前侧、避开两个停机位（柜子 z ≥ 2.1，站台前沿 z ≈ 1.5）。
+            // 这些距离是从旧站台沿用下来的、验证过不压路不靠墙的落点；按半宽推算，站台再变宽也不用重排。
+            const float half = StationHalfWidth;
             Vector3[] candidates =
             {
-                new Vector3(side * 3.9f, 0f, 2.1f),
-                new Vector3(side * 5.2f, 0f, 1.4f),
-                new Vector3(side * 2.8f, 0f, 3.2f),
-                new Vector3(side * 4.6f, 0f, -1.8f)
+                new Vector3(side * (half + 1.10f), 0f, 2.1f),
+                new Vector3(side * (half + 2.40f), 0f, 1.4f),
+                new Vector3(side * (half + 0.00f), 0f, 3.2f),
+                new Vector3(side * (half + 1.80f), 0f, -1.8f),
+                new Vector3(side * (half - 0.30f), 0f, 2.7f),
+                new Vector3(side * (half + 1.10f), 0f, 3.6f)
             };
 
             Vector3 chosen = Vector3.zero;
@@ -297,9 +388,10 @@ namespace FutureCommunity.EditorTools
             {
                 Vector3[] narrow =
                 {
-                    new Vector3(side * 3.4f, 0f, 2.6f),
-                    new Vector3(side * 4.4f, 0f, 3.4f),
-                    new Vector3(side * 2.6f, 0f, 4.2f),
+                    new Vector3(side * (half + 0.60f), 0f, 2.6f),
+                    new Vector3(side * (half + 1.60f), 0f, 3.4f),
+                    new Vector3(side * (half - 0.20f), 0f, 4.2f),
+                    new Vector3(side * (half + 0.60f), 0f, 4.6f),
                     new Vector3(0f, 0f, 5.0f)
                 };
 
@@ -468,16 +560,15 @@ namespace FutureCommunity.EditorTools
                     break;
 
                 case StationKind.Heavy:
-                    AddCube(root, "Scale", new Vector3(-0.95f, 0.16f, backZ + 0.75f), new Vector3(2.10f, 0.08f, 1.30f), mats.Deck);
-                    AddCube(root, "ScaleEdge", new Vector3(-0.95f, 0.20f, backZ + 1.40f), new Vector3(2.10f, 0.04f, 0.05f), mats.Yellow);
-                    AddCube(root, "Pallet", new Vector3(-0.95f, 0.30f, backZ + 0.75f), new Vector3(1.20f, 0.14f, 0.95f), mats.Dark);
-                    AddCube(root, "CargoBox", new Vector3(-0.95f, 0.62f, backZ + 0.75f), new Vector3(0.95f, 0.55f, 0.80f), mats.Metal);
-                    foreach (float bx in new[] { -1.85f, -0.05f })
+                    // 重载站只停一台车，但车宽 1.24 m 且居中，地磅/托盘/货箱全部往左让出停机位，
+                    // 立柱挪到站台两角，避免机器人被挤得往前挪出站台。
+                    AddCube(root, "Scale", new Vector3(-1.85f, 0.16f, backZ + 0.75f), new Vector3(1.80f, 0.08f, 1.30f), mats.Deck);
+                    AddCube(root, "ScaleEdge", new Vector3(-1.85f, 0.20f, backZ + 1.40f), new Vector3(1.80f, 0.04f, 0.05f), mats.Yellow);
+                    AddCube(root, "Pallet", new Vector3(-1.85f, 0.30f, backZ + 0.75f), new Vector3(1.20f, 0.14f, 0.95f), mats.Dark);
+                    AddCube(root, "CargoBox", new Vector3(-1.85f, 0.62f, backZ + 0.75f), new Vector3(0.95f, 0.55f, 0.80f), mats.Metal);
+                    foreach (float bx in new[] { -2.42f, 2.42f })
                     {
-                        foreach (float bz in new[] { 0.15f, -0.9f })
-                        {
-                            AddCube(root, "Bollard", new Vector3(bx, 0.55f, bz), new Vector3(0.12f, 0.90f, 0.12f), mats.Yellow);
-                        }
+                        AddCube(root, "Bollard", new Vector3(bx, 0.55f, 0.15f), new Vector3(0.12f, 0.90f, 0.12f), mats.Yellow);
                     }
 
                     break;
@@ -495,11 +586,11 @@ namespace FutureCommunity.EditorTools
             Vector3 position = root.transform.position;
             Vector3 target = position + new Vector3(0f, 0.9f, 0f);
 
-            // 从站点正面偏右 3/4 拍
-            Vector3 cameraPosition = position + root.transform.rotation * new Vector3(4.2f, 2.1f, 5.0f);
+            // 站台加宽到 5.6 m、两个停机位，机位退远一点，把两台车和两组柜子一起拍进来。
+            Vector3 cameraPosition = position + root.transform.rotation * new Vector3(6.4f, 3.0f, 7.6f);
             camera.transform.position = cameraPosition;
             camera.transform.rotation = Quaternion.LookRotation(target - cameraPosition);
-            camera.fieldOfView = 42f;
+            camera.fieldOfView = 40f;
 
             RenderCamera(camera, Path.Combine(CaptureFolder, "S" + (System.Array.IndexOf(Specs, spec) + 1) + "_" + spec.Id + ".png"));
             Object.DestroyImmediate(camera.gameObject);
@@ -640,6 +731,22 @@ namespace FutureCommunity.EditorTools
             renderer.sharedMaterial = material;
             renderer.shadowCastingMode = ShadowCastingMode.On;
             renderer.receiveShadows = true;
+            return cube;
+        }
+
+        /// <summary>地面标线/停机位底板：不参与碰撞，避免机器人 SphereCast 擦到贴地薄片误判。</summary>
+        private static GameObject AddDecal(Transform parent, string name, Vector3 position, Vector3 size, Material material)
+        {
+            GameObject cube = AddCube(parent, name, position, size, material);
+            Collider collider = cube.GetComponent<Collider>();
+            if (collider != null)
+            {
+                Object.DestroyImmediate(collider);
+            }
+
+            MeshRenderer renderer = cube.GetComponent<MeshRenderer>();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+
             return cube;
         }
 

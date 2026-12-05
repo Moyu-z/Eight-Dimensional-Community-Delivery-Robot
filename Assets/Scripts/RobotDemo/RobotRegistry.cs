@@ -60,20 +60,52 @@ namespace FutureCommunity.Demo
             box.isTrigger = true;
         }
 
-        /// <summary>把 prefab 名转成界面显示名。</summary>
+        /// <summary>把 prefab 名转成界面显示名；一站多机时带停机位号（1 号 / 2 号）。</summary>
         public static string PrettyName(DeliveryRobotController robot)
         {
+            if (robot == null)
+            {
+                return "-";
+            }
+
             string raw = robot.name.Replace("Robot_", string.Empty).Replace("_Station", string.Empty);
 
+            int slot = 1;
+            if (raw.EndsWith("_2", System.StringComparison.Ordinal))
+            {
+                slot = 2;
+                raw = raw.Substring(0, raw.Length - 2);
+            }
+            else if (raw.EndsWith("_3", System.StringComparison.Ordinal))
+            {
+                slot = 3;
+                raw = raw.Substring(0, raw.Length - 2);
+            }
+
+            string label;
             switch (raw)
             {
-                case "Parcel": return "标准配送 · Parcel";
-                case "Cold": return "冷链配送 · ColdChain";
-                case "Meal": return "餐饮热食 · Meal";
-                case "Medical": return "医疗冷链 · Medical";
-                case "Heavy": return "重载搬运 · Heavy";
-                default: return raw;
+                case "Parcel": label = "标准配送 · Parcel"; break;
+                case "Cold": label = "冷链配送 · ColdChain"; break;
+                case "Meal": label = "餐饮热食 · Meal"; break;
+                case "Medical": label = "医疗冷链 · Medical"; break;
+                case "Heavy": label = "重载搬运 · Heavy"; break;
+                default: label = raw; break;
             }
+
+            return label + " " + slot + " 号";
+        }
+
+        /// <summary>机器人所属站点根节点名，如 RobotStation_Parcel。</summary>
+        public static string StationOf(DeliveryRobotController robot)
+        {
+            return robot != null && robot.transform.parent != null ? robot.transform.parent.name : string.Empty;
+        }
+
+        /// <summary>站点短名，如 Parcel。</summary>
+        public static string StationShortName(DeliveryRobotController robot)
+        {
+            return StationOf(robot).Replace("RobotStation_", string.Empty);
         }
     }
 }
