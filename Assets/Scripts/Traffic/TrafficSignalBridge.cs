@@ -16,9 +16,9 @@ namespace FutureCommunity.Traffic
         [Tooltip("找不到控制器时使用的兜底灯色")]
         public TrafficLightState fallback = TrafficLightState.Green;
 
-        public TrafficLightState GetState(TrafficAxis axis)
+        public TrafficLightState GetState(TrafficAxis axis, TrafficMovement movement = TrafficMovement.Straight)
         {
-            return controller != null ? controller.GetState(axis) : fallback;
+            return controller != null ? controller.GetState(axis, movement) : fallback;
         }
     }
 }

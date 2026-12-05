@@ -43,7 +43,9 @@ namespace FutureCommunity.Traffic
 
                 for (int i = 0; i < vehiclesPerRoute; i++)
                 {
-                    float distance = i * spacing + Random.Range(0f, jitter);
+                    // 每条路线错开出生位置，避免多条路线在同一车道口叠在一起。
+                    float distance = (i * spacing + r * 17f + Random.Range(0f, jitter))
+                                     % Mathf.Max(1f, route.Length - 10f);
                     Spawn(route, distance);
                 }
             }

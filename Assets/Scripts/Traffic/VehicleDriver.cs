@@ -76,7 +76,7 @@ namespace FutureCommunity.Traffic
                     continue; // 已经越过停车线
                 }
 
-                TrafficLightState state = signals.GetState(stop.axis);
+                TrafficLightState state = signals.GetState(stop.axis, stop.movement);
                 if (state == TrafficLightState.Green)
                 {
                     continue;

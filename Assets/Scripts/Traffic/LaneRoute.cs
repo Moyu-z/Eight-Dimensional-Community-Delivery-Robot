@@ -16,14 +16,18 @@ namespace FutureCommunity.Traffic
         [Tooltip("该停车点受哪个轴向的信号控制")]
         public TrafficAxis axis;
 
+        [Tooltip("该停车点对应的转向：直行 / 左转 / 右转")]
+        public TrafficMovement movement = TrafficMovement.Straight;
+
         public RouteStop()
         {
         }
 
-        public RouteStop(float distance, TrafficAxis axis)
+        public RouteStop(float distance, TrafficAxis axis, TrafficMovement movement = TrafficMovement.Straight)
         {
             this.distance = distance;
             this.axis = axis;
+            this.movement = movement;
         }
     }
 

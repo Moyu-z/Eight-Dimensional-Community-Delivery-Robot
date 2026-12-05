@@ -26,16 +26,39 @@ namespace FutureCommunity.EditorTools
             demo.transform.SetParent(parent, false);
             demo.transform.localPosition = Vector3.zero;
 
-            // 车道偏移按道路实际宽度取右半幅中心，避免车压到路缘/绿化带：
-            // 南北主路 14 m → 3.5 m；东西路 6 m → 1.5 m。
+            // 车道偏移按道路实际断面：南北机动车道中心 2.1 m，东西 1.5 m。
             float nsOffset = LaneOffset(true);
             float ewOffset = LaneOffset(false);
 
-            var routes = new LaneRoute[4];
-            routes[0] = BuildRoute(demo.transform, "Lane_Northbound", nsOffset, -70f, 70f, true, 62f);
-            routes[1] = BuildRoute(demo.transform, "Lane_Southbound", -nsOffset, 70f, -70f, true, 62f);
-            routes[2] = BuildRoute(demo.transform, "Lane_Eastbound", -ewOffset, -70f, 70f, false, 58f);
-            routes[3] = BuildRoute(demo.transform, "Lane_Westbound", ewOffset, 70f, -70f, false, 58f);
+            var routes = new System.Collections.Generic.List<LaneRoute>();
+
+            // 直行
+            routes.Add(BuildRoute(demo.transform, "Lane_Northbound", nsOffset, -70f, 70f, true, 62f));
+            routes.Add(BuildRoute(demo.transform, "Lane_Southbound", -nsOffset, 70f, -70f, true, 62f));
+            routes.Add(BuildRoute(demo.transform, "Lane_Eastbound", -ewOffset, -70f, 70f, false, 58f));
+            routes.Add(BuildRoute(demo.transform, "Lane_Westbound", ewOffset, 70f, -70f, false, 58f));
+
+            // 右转：与直行同相位（直行绿灯时右转放行）
+            routes.Add(BuildTurnRoute(demo.transform, "Turn_North_Right",
+                new Vector3(nsOffset, 0.2f, -70f), new Vector3(nsOffset, 0.2f, -9f),
+                new Vector3(nsOffset, 0.2f, -ewOffset), new Vector3(14f, 0.2f, -ewOffset),
+                new Vector3(70f, 0.2f, -ewOffset), 62f, TrafficAxis.NorthSouth, TrafficMovement.Right));
+            routes.Add(BuildTurnRoute(demo.transform, "Turn_South_Right",
+                new Vector3(-nsOffset, 0.2f, 70f), new Vector3(-nsOffset, 0.2f, 9f),
+                new Vector3(-nsOffset, 0.2f, ewOffset), new Vector3(-14f, 0.2f, ewOffset),
+                new Vector3(-70f, 0.2f, ewOffset), 62f, TrafficAxis.NorthSouth, TrafficMovement.Right));
+            routes.Add(BuildTurnRoute(demo.transform, "Turn_East_Right",
+                new Vector3(-70f, 0.2f, -ewOffset), new Vector3(-10f, 0.2f, -ewOffset),
+                new Vector3(-nsOffset, 0.2f, -ewOffset), new Vector3(-nsOffset, 0.2f, -14f),
+                new Vector3(-nsOffset, 0.2f, -70f), 58f, TrafficAxis.EastWest, TrafficMovement.Right));
+            routes.Add(BuildTurnRoute(demo.transform, "Turn_West_Right",
+                new Vector3(70f, 0.2f, ewOffset), new Vector3(10f, 0.2f, ewOffset),
+                new Vector3(nsOffset, 0.2f, ewOffset), new Vector3(nsOffset, 0.2f, 14f),
+                new Vector3(nsOffset, 0.2f, 70f), 58f, TrafficAxis.EastWest, TrafficMovement.Right));
+
+            // 左转需要专用左转车道；当前 3.65 m 单机动车道断面放不下，
+            // 左转车停在直行车道会堵死后续车辆，因此本演示只保留右转。
+            // 左转路线代码保留在 BuildTurnRoute，等道路断面加宽后再启用。
 
             CommunityTrafficSignalController signalController = Object.FindFirstObjectByType<CommunityTrafficSignalController>();
             GameObject bridgeObject = new GameObject("SignalBridge");
@@ -48,9 +71,9 @@ namespace FutureCommunity.EditorTools
             TrafficFleetSpawner spawner = spawnerObject.AddComponent<TrafficFleetSpawner>();
             spawner.vehiclePrefabs = fleet;
             spawner.vehiclePrefab = fleet.Length > 0 ? fleet[0] : null;
-            spawner.routes = routes;
+            spawner.routes = routes.ToArray();
             spawner.signals = bridge;
-            spawner.vehiclesPerRoute = 2;
+            spawner.vehiclesPerRoute = 1;
             spawner.spacing = 32f;
             spawner.jitter = 5f;
 
@@ -105,6 +128,45 @@ namespace FutureCommunity.EditorTools
             }
 
             route.speedLimit = 9f;
+            route.loopRoute = true;
+            route.Rebuild();
+            return route;
+        }
+
+        /// <summary>
+        /// 转弯路线：直线进场 → 二次贝塞尔曲线过弯 → 直线驶出。
+        /// 转弯限速降到 7 m/s，避免高速甩尾感。
+        /// </summary>
+        private static LaneRoute BuildTurnRoute(
+            Transform parent,
+            string name,
+            Vector3 start,
+            Vector3 cornerEntry,
+            Vector3 cornerControl,
+            Vector3 cornerExit,
+            Vector3 end,
+            float stopDistance,
+            TrafficAxis axis,
+            TrafficMovement movement)
+        {
+            GameObject routeObject = new GameObject(name);
+            routeObject.transform.SetParent(parent, false);
+            LaneRoute route = routeObject.AddComponent<LaneRoute>();
+
+            var points = new System.Collections.Generic.List<Vector3> { start, cornerEntry };
+            for (int i = 1; i < 8; i++)
+            {
+                float t = i / 8f;
+                float u = 1f - t;
+                points.Add(u * u * cornerEntry + 2f * u * t * cornerControl + t * t * cornerExit);
+            }
+
+            points.Add(cornerExit);
+            points.Add(end);
+
+            route.points = points.ToArray();
+            route.stops = new[] { new RouteStop(stopDistance, axis, movement) };
+            route.speedLimit = 7f;
             route.loopRoute = true;
             route.Rebuild();
             return route;

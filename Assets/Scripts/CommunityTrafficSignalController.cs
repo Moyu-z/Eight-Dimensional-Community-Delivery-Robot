@@ -75,7 +75,7 @@ namespace FutureCommunity
         /// 查询某个轴向当前的直行灯色，供车辆驾驶系统使用。
         /// 左转相位与全红相位下，直行都视为红灯。
         /// </summary>
-        public TrafficLightState GetState(TrafficAxis axis)
+        public TrafficLightState GetState(TrafficAxis axis, TrafficMovement movement = TrafficMovement.Straight)
         {
             bool active = _eastWestPhase ? axis == TrafficAxis.EastWest : axis == TrafficAxis.NorthSouth;
             if (!active)
@@ -85,10 +85,14 @@ namespace FutureCommunity
 
             switch (_step)
             {
-                case 0:
-                    return TrafficLightState.Green;
-                case 1:
-                    return TrafficLightState.Yellow;
+                case 0: // 直行 + 右转绿
+                    return movement == TrafficMovement.Left ? TrafficLightState.Red : TrafficLightState.Green;
+                case 1: // 直行 + 右转黄
+                    return movement == TrafficMovement.Left ? TrafficLightState.Red : TrafficLightState.Yellow;
+                case 2: // 左转绿
+                    return movement == TrafficMovement.Left ? TrafficLightState.Green : TrafficLightState.Red;
+                case 3: // 左转黄
+                    return movement == TrafficMovement.Left ? TrafficLightState.Yellow : TrafficLightState.Red;
                 default:
                     return TrafficLightState.Red;
             }
