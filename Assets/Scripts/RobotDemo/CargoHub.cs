@@ -1,3 +1,4 @@
+using FutureCommunity.Robots;
 using UnityEngine;
 
 namespace FutureCommunity.Demo
@@ -16,21 +17,20 @@ namespace FutureCommunity.Demo
             lockers = GetComponentsInChildren<CargoLocker>();
         }
 
-        /// <summary>机器人到达时打开一个空柜门，动画结束会自动关闭。</summary>
-        public void PlayDelivery()
+        /// <summary>机器人到达时只开一个空柜门；机器人离开后柜门自动关闭。</summary>
+        public void PlayDelivery(DeliveryRobotController robot)
         {
-            if (lockers == null || lockers.Length == 0)
+            if (lockers == null)
             {
                 return;
             }
 
-            int opened = 0;
-            for (int i = 0; i < lockers.Length && opened < 2; i++)
+            for (int i = 0; i < lockers.Length; i++)
             {
                 if (lockers[i] != null && !lockers[i].IsOpen)
                 {
-                    lockers[i].Open();
-                    opened++;
+                    lockers[i].OpenFor(robot);
+                    return;
                 }
             }
         }

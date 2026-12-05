@@ -47,6 +47,7 @@ namespace FutureCommunity.Demo
         private float _heightOffset;
         private string _hubDistrict;
         private CargoHub _activeHub;
+        private Vector3 _homePosition;
 
         private void Start()
         {
@@ -144,6 +145,7 @@ namespace FutureCommunity.Demo
             _toDelivery = second;
             _home = home;
             _homeYaw = robot.transform.eulerAngles.y;
+            _homePosition = robot.transform.position;
             _heightOffset = robot.transform.position.y - planner.GroundHeight(robot.transform.position);
             IsBusy = true;
 
@@ -286,6 +288,14 @@ namespace FutureCommunity.Demo
             Robot.transform.rotation = Quaternion.Slerp(Robot.transform.rotation, look, turn);
 
             float signedAngle = Vector3.SignedAngle(Robot.transform.forward, direction, Vector3.up);
+
+            // 出场第一段先原地转向，避免边转边走把车身扫进站台。
+            if (_index == 1 && Mathf.Abs(signedAngle) > 25f)
+            {
+                Robot.Brake();
+                return;
+            }
+
             Robot.SetDrive(Speed, Mathf.Clamp(signedAngle, -30f, 30f));
 
             float move = Mathf.Min(Speed * Time.deltaTime, distance);
@@ -383,7 +393,11 @@ namespace FutureCommunity.Demo
                 CargoLocker[] lockers = pickup.GetComponentsInChildren<CargoLocker>();
                 for (int i = 0; i < lockers.Length; i++)
                 {
-                    lockers[i].Open();
+                    if (!lockers[i].IsOpen)
+                    {
+                        lockers[i].OpenFor(Robot);
+                        break;
+                    }
                 }
             }
 
@@ -399,7 +413,7 @@ namespace FutureCommunity.Demo
         {
             if (_activeHub != null)
             {
-                _activeHub.PlayDelivery();
+                _activeHub.PlayDelivery(Robot);
             }
 
             if (Robot.drone != null)
@@ -421,6 +435,8 @@ namespace FutureCommunity.Demo
         private void OnReturned()
         {
             Robot.Brake();
+            Robot.transform.position = new Vector3(_homePosition.x,
+                planner.GroundHeight(_homePosition) + _heightOffset, _homePosition.z);
             Robot.transform.rotation = Quaternion.Euler(0f, _homeYaw, 0f);
             Robot.SetStatus(DeliveryRobotStatus.Idle);
 
@@ -507,33 +523,37 @@ namespace FutureCommunity.Demo
             return false;
         }
 
-        /// <summary>从站台中心找一个 3 m 内无遮挡的出场方向（优先正前方）。</summary>
+        /// <summary>从站台中心找一个 4 m 内净空都通过的方向（优先正前方），用于安全出场。</summary>
         private bool TryFindExit(DeliveryRobotController robot, out Vector3 exit)
         {
-            float[] angles = { 0f, 45f, -45f, 90f, -90f, 135f, -135f, 180f };
             float baseYaw = robot.transform.eulerAngles.y;
 
-            for (int i = 0; i < angles.Length; i++)
+            for (int i = 0; i < 12; i++)
             {
-                Quaternion rotation = Quaternion.Euler(0f, baseYaw + angles[i], 0f);
-                Vector3 direction = rotation * Vector3.forward;
-                bool clear = true;
-
-                for (float d = 0.8f; d <= 3.0f; d += 0.55f)
+                float offset = i * 30f;
+                for (int sign = 0; sign < 2; sign++)
                 {
-                    Vector3 sample = robot.transform.position + direction * d;
-                    if (!planner.IsFootprintFree(new Vector3(sample.x, 0.3f, sample.z), 0.2f))
+                    float angle = sign == 0 ? offset : -offset;
+                    Quaternion rotation = Quaternion.Euler(0f, baseYaw + angle, 0f);
+                    Vector3 direction = rotation * Vector3.forward;
+                    bool clear = true;
+
+                    for (float d = 1.2f; d <= 4.0f; d += 0.7f)
                     {
-                        clear = false;
-                        break;
+                        Vector3 sample = robot.transform.position + direction * d;
+                        if (!planner.IsFootprintFree(new Vector3(sample.x, 0.3f, sample.z), 0.35f))
+                        {
+                            clear = false;
+                            break;
+                        }
                     }
-                }
 
-                if (clear)
-                {
-                    exit = robot.transform.position + direction * 3.0f;
-                    exit.y = 0.34f;
-                    return true;
+                    if (clear)
+                    {
+                        exit = robot.transform.position + direction * 3.6f;
+                        exit.y = 0.34f;
+                        return true;
+                    }
                 }
             }
 

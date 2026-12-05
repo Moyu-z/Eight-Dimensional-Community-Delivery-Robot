@@ -1,3 +1,4 @@
+using FutureCommunity.Robots;
 using UnityEngine;
 
 namespace FutureCommunity.Demo
@@ -24,6 +25,8 @@ namespace FutureCommunity.Demo
         private float _closeAt;
         private MaterialPropertyBlock _block;
         private Color _accent = new Color(0.10f, 0.85f, 0.95f);
+        private DeliveryRobotController _watcher;
+        private float _watchDistance = 2.8f;
 
         public bool IsOpen => _open;
 
@@ -40,7 +43,14 @@ namespace FutureCommunity.Demo
         public void Open()
         {
             _open = true;
-            _closeAt = Time.time + autoCloseSeconds;
+            _closeAt = Time.time + 30f;
+        }
+
+        /// <summary>为指定机器人开门：机器人离开柜子一定距离后自动关门，而不是死等计时。</summary>
+        public void OpenFor(DeliveryRobotController robot)
+        {
+            _watcher = robot;
+            Open();
         }
 
         public void Close()
@@ -50,9 +60,20 @@ namespace FutureCommunity.Demo
 
         private void Update()
         {
-            if (_open && Time.time >= _closeAt)
+            if (_open)
             {
-                _open = false;
+                if (_watcher != null)
+                {
+                    if (Vector3.Distance(_watcher.transform.position, transform.position) > _watchDistance)
+                    {
+                        _open = false;
+                        _watcher = null;
+                    }
+                }
+                else if (Time.time >= _closeAt)
+                {
+                    _open = false;
+                }
             }
 
             float target = _open ? openAngle : 0f;
