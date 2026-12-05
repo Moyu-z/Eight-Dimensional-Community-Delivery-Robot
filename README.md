@@ -250,9 +250,11 @@ Directional Light / Fill Light / Main Camera
 - `CommunityTrafficSignalController` 实现 `ITrafficSignalSource`，车辆按轴向查询直行灯色；
 - 红灯时按 `v = √(2·a·d)` 在停车线前平滑刹停，绿灯自动起步，黄灯近距离通过；
 - 跟车只识别其它车辆，桥头、灯杆等静态物体不会造成误刹；
-- 车辆 prefab：`Assets/Prefabs/Traffic/TrafficCar.prefab`，运行时自动生成。
+- 车辆模型来自项目内的 `kenney_car-kit`（**只用车辆模型，不使用 Kenney 的建筑与道路**），默认车队 8 种车型：轿车、运动轿车、两厢车、SUV、豪华 SUV、厢式车、配送车、出租车；
+- **车辆设计器**：`Tools → Future Community → Vehicle Designer 车辆设计器`，可浏览车型、拖拽旋转预览、调整比例、命名并生成 prefab；
+- 车辆 prefab 位于 `Assets/Prefabs/Traffic/Vehicles/`，运行时随机抽取车型生成。
 
-![路口车辆与信号灯](Assets/Screenshots/Traffic/T1_Intersection.png)
+![路口车辆与信号灯](Assets/Screenshots/Traffic/T2_KenneyCars.png)
 
 ## 关键坐标
 

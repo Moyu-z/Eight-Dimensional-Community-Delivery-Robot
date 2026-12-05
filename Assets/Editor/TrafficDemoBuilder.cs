@@ -18,7 +18,9 @@ namespace FutureCommunity.EditorTools
         public static void Build(Transform parent)
         {
             EnsureFolder(PrefabFolder);
-            GameObject carPrefab = BuildCarPrefab();
+
+            // 使用 Kenney 车辆模型生成的车队 prefab（8 种车型随机出现）。
+            GameObject[] fleet = KenneyVehicleLibrary.EnsureDefaultFleet();
 
             GameObject demo = new GameObject("TrafficDemo");
             demo.transform.SetParent(parent, false);
@@ -39,7 +41,8 @@ namespace FutureCommunity.EditorTools
             GameObject spawnerObject = new GameObject("FleetSpawner");
             spawnerObject.transform.SetParent(demo.transform, false);
             TrafficFleetSpawner spawner = spawnerObject.AddComponent<TrafficFleetSpawner>();
-            spawner.vehiclePrefab = carPrefab;
+            spawner.vehiclePrefabs = fleet;
+            spawner.vehiclePrefab = fleet.Length > 0 ? fleet[0] : null;
             spawner.routes = routes;
             spawner.signals = bridge;
             spawner.vehiclesPerRoute = 2;

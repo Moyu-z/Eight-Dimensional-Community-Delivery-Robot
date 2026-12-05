@@ -11,6 +11,7 @@ namespace FutureCommunity.Traffic
     {
         [Header("生成配置")]
         public GameObject vehiclePrefab;
+        public GameObject[] vehiclePrefabs;
         public LaneRoute[] routes;
         public TrafficSignalBridge signals;
 
@@ -50,7 +51,13 @@ namespace FutureCommunity.Traffic
 
         private void Spawn(LaneRoute route, float distance)
         {
-            GameObject vehicle = Instantiate(vehiclePrefab, transform);
+            GameObject prefab = PickPrefab();
+            if (prefab == null)
+            {
+                return;
+            }
+
+            GameObject vehicle = Instantiate(prefab, transform);
             vehicle.name = "Vehicle_" + route.name + "_" + Mathf.RoundToInt(distance);
 
             RouteFollower follower = vehicle.GetComponent<RouteFollower>();
@@ -79,6 +86,17 @@ namespace FutureCommunity.Traffic
             driver.follower = follower;
             driver.motor = motor;
             driver.signals = signals;
+        }
+
+        /// <summary>从车型列表里随机取一辆；没有列表时退回单车型。</summary>
+        private GameObject PickPrefab()
+        {
+            if (vehiclePrefabs != null && vehiclePrefabs.Length > 0)
+            {
+                return vehiclePrefabs[Random.Range(0, vehiclePrefabs.Length)];
+            }
+
+            return vehiclePrefab;
         }
     }
 }
