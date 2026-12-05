@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using FutureCommunity.Robots;
 using FutureCommunity.Traffic;
 using UnityEngine;
@@ -5,40 +6,47 @@ using UnityEngine;
 namespace FutureCommunity.Demo
 {
     /// <summary>
-    /// 机器人出车配送：按规划器给出的路点行驶到目标站点，开舱/派机完成交付，
-    /// 再沿原路返回。过街只走人行横道，并等待机动车方向红灯。
+    /// 配送流程：出站 → 去取货站装货 → 去目的站交付 → 返回本站。
+    /// 每段路线由 A* 规划，过街只走人行横道并等待机动车红灯。
     /// </summary>
     public class RobotDeliveryTrips : MonoBehaviour
     {
         public RobotRoutePlanner planner;
         public RobotDemoController controller;
 
+        public bool IsBusy { get; private set; }
+        public DeliveryRobotController Robot { get; private set; }
+        public DeliveryRobotController PickupRobot { get; private set; }
+        public DeliveryRobotController DeliveryRobot { get; private set; }
+
+        private const float Speed = 2.2f;
+        private const float ArriveRadius = 0.45f;
+        private const float LoadSeconds = 2.5f;
+        private const float DeliverSeconds = 3.5f;
+
         private CommunityTrafficSignalController _signals;
+
+        private Vector3[] _toPickup;
+        private Vector3[] _toDelivery;
+        private Vector3[] _home;
+
+        private Vector3[] _active;
+        private float[] _activeCumulative;
+        private float _activeTotal;
+
+        private int _index;
+        private int _phase; // 0 去取货，1 装货，2 去送达，3 交付，4 返程
+        private float _timer;
+        private float _progressStart;
+        private float _progressSpan;
+        private float _progress;
+        private float _homeYaw;
+        private float _heightOffset;
 
         private void Start()
         {
             _signals = Object.FindFirstObjectByType<CommunityTrafficSignalController>();
         }
-
-        public bool IsBusy { get; private set; }
-        public DeliveryRobotController Robot { get; private set; }
-        public DeliveryRobotController TargetRobot { get; private set; }
-
-        private const float Speed = 2.2f;
-        private const float ArriveRadius = 0.45f;
-        private const float DeliverSeconds = 3.5f;
-
-        private Vector3[] _outbound;
-        private Vector3[] _inbound;
-        private float[] _outCumulative;
-        private float[] _inCumulative;
-        private float _outTotal;
-        private float _inTotal;
-        private int _index;
-        private int _phase; // 0 去程，1 交付，2 返程
-        private float _deliverTimer;
-        private float _progress;
-        private float _homeYaw;
 
         private void Update()
         {
@@ -47,51 +55,114 @@ namespace FutureCommunity.Demo
                 return;
             }
 
-            if (_phase == 0)
+            switch (_phase)
             {
-                Follow(_outbound, OnArrived);
-            }
-            else if (_phase == 1)
-            {
-                _deliverTimer += Time.deltaTime;
-                _progress = Mathf.Lerp(0.45f, 0.6f, _deliverTimer / DeliverSeconds);
-                controller.ReportProgress(_progress);
+                case 0:
+                    Follow(OnReachedPickup);
+                    break;
+                case 1:
+                    _timer += Time.deltaTime;
+                    _progress = _progressStart + _progressSpan * Mathf.Clamp01(_timer / LoadSeconds);
+                    controller.ReportProgress(_progress);
+                    if (_timer >= LoadSeconds)
+                    {
+                        Robot.CloseCargo();
+                        BeginLeg(_toDelivery, 2, 0.4f, 0.35f);
+                    }
+                    break;
+                case 2:
+                    Follow(OnReachedDelivery);
+                    break;
+                case 3:
+                    _timer += Time.deltaTime;
+                    _progress = _progressStart + _progressSpan * Mathf.Clamp01(_timer / DeliverSeconds);
+                    controller.ReportProgress(_progress);
+                    if (_timer >= DeliverSeconds)
+                    {
+                        Robot.CloseCargo();
+                        if (Robot.drone != null && Robot.drone.IsAirborne)
+                        {
+                            Robot.RecallDrone();
+                        }
 
-                if (_deliverTimer >= DeliverSeconds)
-                {
-                    FinishDelivery();
-                }
-            }
-            else
-            {
-                Follow(_inbound, OnReturned);
+                        BeginLeg(_home, 4, 0.85f, 0.15f);
+                    }
+                    break;
+                case 4:
+                    Follow(OnReturned);
+                    break;
             }
         }
 
-        /// <summary>从候选机器人里按直线距离从近到远尝试派车，全部无路时返回 false。</summary>
-        public bool DispatchNearest(DeliveryRobotController robot, System.Collections.Generic.List<DeliveryRobotController> candidates)
+        /// <summary>按“最近取货站 + 最近目的站”派车，两段路线都规划成功才执行。</summary>
+        public bool DispatchPickupDelivery(DeliveryRobotController robot, List<DeliveryRobotController> candidates)
         {
-            if (IsBusy || robot == null || candidates == null)
+            if (IsBusy || robot == null || candidates == null || planner == null)
             {
                 return false;
             }
 
-            var sorted = new System.Collections.Generic.List<DeliveryRobotController>(candidates);
-            sorted.Sort((a, b) =>
+            var others = new List<DeliveryRobotController>();
+            for (int i = 0; i < candidates.Count; i++)
+            {
+                if (candidates[i] != null && candidates[i] != robot)
+                {
+                    others.Add(candidates[i]);
+                }
+            }
+
+            others.Sort((a, b) =>
                 (a.transform.position - robot.transform.position).sqrMagnitude
                     .CompareTo((b.transform.position - robot.transform.position).sqrMagnitude));
 
-            for (int i = 0; i < sorted.Count; i++)
+            Vector3 exit = robot.transform.position + robot.transform.forward * 2.6f;
+
+            for (int p = 0; p < others.Count; p++)
             {
-                DeliveryRobotController target = sorted[i];
-                if (target == null || target == robot)
+                DeliveryRobotController pickup = others[p];
+                Vector3[] first = planner.GetRoute(exit, pickup.transform.position);
+                if (first == null || first.Length < 2)
                 {
                     continue;
                 }
 
-                if (Dispatch(robot, target.transform.position))
+                var destinations = new List<DeliveryRobotController>(others);
+                destinations.Remove(pickup);
+                destinations.Sort((a, b) =>
+                    (a.transform.position - pickup.transform.position).sqrMagnitude
+                        .CompareTo((b.transform.position - pickup.transform.position).sqrMagnitude));
+
+                for (int d = 0; d < destinations.Count; d++)
                 {
-                    TargetRobot = target;
+                    DeliveryRobotController delivery = destinations[d];
+                    Vector3[] second = planner.GetRoute(pickup.transform.position, delivery.transform.position);
+                    if (second == null || second.Length < 2)
+                    {
+                        continue;
+                    }
+
+                    Vector3[] home = planner.GetRoute(delivery.transform.position, robot.transform.position);
+                    if (home == null || home.Length < 2)
+                    {
+                        continue;
+                    }
+
+                    Robot = robot;
+                    PickupRobot = pickup;
+                    DeliveryRobot = delivery;
+
+                    _toPickup = Prepend(robot.transform.position, exit, first);
+                    _toDelivery = second;
+                    _home = home;
+
+                    _homeYaw = robot.transform.eulerAngles.y;
+                    _heightOffset = robot.transform.position.y - planner.GroundHeight(robot.transform.position);
+                    _index = 1;
+                    _timer = 0f;
+                    _progress = 0f;
+                    IsBusy = true;
+
+                    BeginLeg(_toPickup, 0, 0f, 0.3f);
                     return true;
                 }
             }
@@ -99,39 +170,27 @@ namespace FutureCommunity.Demo
             return false;
         }
 
-        /// <summary>尝试派车；没有可行路线时返回 false，由调用方回退。</summary>
-        public bool Dispatch(DeliveryRobotController robot, Vector3 destination)
+        private void BeginLeg(Vector3[] points, int phase, float progressStart, float progressSpan)
         {
-            if (IsBusy || robot == null || planner == null)
-            {
-                return false;
-            }
-
-            Vector3[] route = planner.GetRoute(robot.transform.position, destination);
-            if (route == null || route.Length < 2)
-            {
-                return false;
-            }
-
-            Robot = robot;
-            _outbound = route;
-            _inbound = Reverse(route);
-            _outCumulative = BuildCumulative(_outbound, out _outTotal);
-            _inCumulative = BuildCumulative(_inbound, out _inTotal);
+            _active = points;
+            _activeCumulative = BuildCumulative(points, out _activeTotal);
             _index = 1;
-            _phase = 0;
-            _deliverTimer = 0f;
-            _progress = 0f;
-            _homeYaw = robot.transform.eulerAngles.y;
-            IsBusy = true;
+            _phase = phase;
+            _timer = 0f;
+            _progressStart = progressStart;
+            _progressSpan = progressSpan;
 
-            controller.ReportProgress(0f);
-            return true;
+            controller.ReportProgress(progressStart);
         }
 
-        private void Follow(Vector3[] points, System.Action onArrive)
+        private void Follow(System.Action onArrive)
         {
-            if (_index >= points.Length)
+            if (_active == null)
+            {
+                return;
+            }
+
+            if (_index >= _active.Length)
             {
                 Robot.Brake();
                 onArrive();
@@ -139,7 +198,7 @@ namespace FutureCommunity.Demo
             }
 
             Vector3 position = Robot.transform.position;
-            Vector3 target = points[_index];
+            Vector3 target = _active[_index];
             Vector3 to = target - position;
             to.y = 0f;
             float distance = to.magnitude;
@@ -147,7 +206,7 @@ namespace FutureCommunity.Demo
             if (distance < ArriveRadius)
             {
                 _index++;
-                if (_index >= points.Length)
+                if (_index >= _active.Length)
                 {
                     Robot.Brake();
                     onArrive();
@@ -173,25 +232,66 @@ namespace FutureCommunity.Demo
 
             float move = Mathf.Min(Speed * Time.deltaTime, distance);
             Vector3 next = position + direction * move;
-            next.y = Mathf.MoveTowards(position.y, 0.34f, 2f * Time.deltaTime);
+            float groundY = planner.GroundHeight(next) + _heightOffset;
+            next.y = Mathf.MoveTowards(position.y, groundY, 1.6f * Time.deltaTime);
             Robot.transform.position = next;
 
-            float[] cumulative = _phase == 0 ? _outCumulative : _inCumulative;
-            float total = _phase == 0 ? _outTotal : _inTotal;
-            float segStart = _index > 0 ? cumulative[_index - 1] : 0f;
-            float segLength = cumulative[_index] - segStart;
+            float segStart = _index > 0 ? _activeCumulative[_index - 1] : 0f;
+            float segLength = _activeCumulative[_index] - segStart;
             float walked = segStart + Mathf.Max(0f, segLength - distance);
-
-            float phaseStart = _phase == 0 ? 0f : 0.6f;
-            float phaseSpan = _phase == 0 ? 0.45f : 0.4f;
-            _progress = phaseStart + phaseSpan * Mathf.Clamp01(walked / Mathf.Max(1f, total));
+            _progress = _progressStart + _progressSpan * Mathf.Clamp01(walked / Mathf.Max(1f, _activeTotal));
             controller.ReportProgress(_progress);
         }
 
-        /// <summary>
-        /// 过街前检查：如果下一段要进入人行横道，而该方向机动车还在绿灯，就停在横道外等待。
-        /// 已经踩在横道上的话继续走完，避免停在车流里。
-        /// </summary>
+        private void OnReachedPickup()
+        {
+            Robot.OpenCargo();
+            _phase = 1;
+            _timer = 0f;
+            _progressStart = 0.3f;
+            _progressSpan = 0.1f;
+            controller.ReportProgress(_progressStart);
+        }
+
+        private void OnReachedDelivery()
+        {
+            if (Robot.drone != null)
+            {
+                Robot.DispatchDrone();
+            }
+            else
+            {
+                Robot.OpenCargo();
+            }
+
+            _phase = 3;
+            _timer = 0f;
+            _progressStart = 0.75f;
+            _progressSpan = 0.1f;
+            controller.ReportProgress(_progressStart);
+        }
+
+        private void OnReturned()
+        {
+            Robot.Brake();
+            Robot.transform.rotation = Quaternion.Euler(0f, _homeYaw, 0f);
+            Robot.SetStatus(DeliveryRobotStatus.Idle);
+
+            IsBusy = false;
+            _phase = 5;
+            controller.ReportProgress(1f);
+
+            string message = RobotRegistry.PrettyName(Robot) + " 完成配送并返回站点";
+            if (PickupRobot != null && DeliveryRobot != null)
+            {
+                message = RobotRegistry.PrettyName(Robot) + " 从 " + RobotRegistry.PrettyName(PickupRobot) +
+                          " 取货并送达 " + RobotRegistry.PrettyName(DeliveryRobot);
+            }
+
+            controller.CompleteDelivery(message);
+        }
+
+        /// <summary>过街前检查：进入横道时若该方向机动车不是红灯，就在横道外等待。</summary>
         private bool ShouldWaitForCrossing(Vector3 position, Vector3 target)
         {
             if (_signals == null || planner == null)
@@ -205,6 +305,12 @@ namespace FutureCommunity.Demo
             for (int i = 0; i < planner.Crossings.Count; i++)
             {
                 RobotCrossing crossing = planner.Crossings[i];
+
+                if (Vector2.Distance(from, crossing.area.center) > 10f + crossing.area.size.magnitude)
+                {
+                    continue;
+                }
+
                 if (crossing.area.Contains(from))
                 {
                     continue;
@@ -241,44 +347,15 @@ namespace FutureCommunity.Demo
             return false;
         }
 
-        private void OnArrived()
+        private static Vector3[] Prepend(Vector3 first, Vector3 second, Vector3[] rest)
         {
-            _phase = 1;
-            _deliverTimer = 0f;
-
-            if (Robot.drone != null)
+            var points = new List<Vector3>(rest.Length + 2) { first, second };
+            for (int i = 1; i < rest.Length; i++)
             {
-                Robot.DispatchDrone();
-            }
-            else
-            {
-                Robot.OpenCargo();
-            }
-        }
-
-        private void FinishDelivery()
-        {
-            Robot.CloseCargo();
-            if (Robot.drone != null && Robot.drone.IsAirborne)
-            {
-                Robot.RecallDrone();
+                points.Add(rest[i]);
             }
 
-            _phase = 2;
-            _index = 1;
-            _progress = 0.6f;
-            controller.ReportProgress(_progress);
-        }
-
-        private void OnReturned()
-        {
-            Robot.Brake();
-            Robot.transform.rotation = Quaternion.Euler(0f, _homeYaw, 0f);
-            Robot.SetStatus(DeliveryRobotStatus.Idle);
-
-            IsBusy = false;
-            controller.ReportProgress(1f);
-            controller.CompleteDelivery(RobotRegistry.PrettyName(Robot) + " 配送完成并返回站点");
+            return points.ToArray();
         }
 
         private static Vector3[] Reverse(Vector3[] points)

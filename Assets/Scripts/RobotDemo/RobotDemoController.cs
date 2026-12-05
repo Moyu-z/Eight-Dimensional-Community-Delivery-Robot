@@ -130,21 +130,25 @@ namespace FutureCommunity.Demo
                 return;
             }
 
-            // 优先尝试跨站配送；没有可行路线时退回站内交付流程。
+            // 优先尝试“取货 → 送达”跨站配送；没有可行路线时退回站内交付流程。
             if (trips != null && registry.Robots.Count > 1)
             {
                 var candidates = new List<DeliveryRobotController>(registry.Robots);
-                if (trips.DispatchNearest(Selected, candidates))
+                if (trips.DispatchPickupDelivery(Selected, candidates))
                 {
                     DeliveryRobot = Selected;
                     _deliveryTime = 0f;
                     DeliveryProgress = 0f;
                     Phase = DeliveryPhase.Working;
 
-                    string targetName = trips.TargetRobot != null
-                        ? RobotRegistry.PrettyName(trips.TargetRobot)
-                        : "目标站点";
-                    AddLog(RobotRegistry.PrettyName(Selected) + " 前往 " + targetName);
+                    string pickupName = trips.PickupRobot != null
+                        ? RobotRegistry.PrettyName(trips.PickupRobot)
+                        : "取货站";
+                    string deliveryName = trips.DeliveryRobot != null
+                        ? RobotRegistry.PrettyName(trips.DeliveryRobot)
+                        : "目的站";
+
+                    AddLog(RobotRegistry.PrettyName(Selected) + " 取货 " + pickupName + " → 送达 " + deliveryName);
                     return;
                 }
             }

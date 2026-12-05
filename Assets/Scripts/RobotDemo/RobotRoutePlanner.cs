@@ -29,6 +29,7 @@ namespace FutureCommunity.Demo
         private int _width;
         private int _height;
         private bool[] _blocked;
+        private float[] _ground;
         private Vector3 _origin;
 
         public readonly List<RobotCrossing> Crossings = new List<RobotCrossing>();
@@ -95,6 +96,7 @@ namespace FutureCommunity.Demo
             _width = Mathf.CeilToInt(areaSize.x / cellSize);
             _height = Mathf.CeilToInt(areaSize.y / cellSize);
             _blocked = new bool[_width * _height];
+            _ground = new float[_width * _height];
 
             var crossingRects = new List<Rect>();
             var renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
@@ -108,6 +110,15 @@ namespace FutureCommunity.Demo
 
                 string name = renderer.name;
                 Bounds bounds = renderer.bounds;
+
+                // 只把成片的大平顶面（道路、人行道、广场、草地、站台板）当作地面，
+                // 避免把长椅、快递柜等小家具的顶面误记成地形高度。
+                if (bounds.max.y <= 0.6f && bounds.size.y <= 0.6f &&
+                    Mathf.Max(bounds.size.x, bounds.size.z) >= 3f &&
+                    Mathf.Min(bounds.size.x, bounds.size.z) >= 1.2f)
+                {
+                    RecordGround(bounds);
+                }
 
                 if (name.Contains("Zebra") || name.Contains("Crosswalk"))
                 {
@@ -209,63 +220,95 @@ namespace FutureCommunity.Demo
             return new Rect(xMin, yMin, xMax - xMin, yMax - yMin);
         }
 
-        /// <summary>把一串斑马线小条合并成一整条人行横道，并把它从道路障碍里重新挖通。</summary>
+        /// <summary>
+        /// 每条斑马线条单独向外扩 0.6 m 后挖通，条与条之间 0.5 m 的缝隙会被补上，
+        /// 形成一条完整横道；扩张幅度不足以连到相邻方向，因此不会把整个路口挖空。
+        /// </summary>
         private void BuildCrossings(List<Rect> raw)
         {
             Crossings.Clear();
 
-            var merged = MergeRects(raw);
-            for (int i = 0; i < merged.Count; i++)
+            for (int i = 0; i < raw.Count; i++)
             {
-                Rect rect = merged[i];
-                if (rect.width < 1.5f || rect.height < 1.5f)
+                Rect rect = raw[i];
+                if (rect.width < 0.3f || rect.height < 0.3f)
                 {
                     continue;
                 }
 
                 var crossing = new RobotCrossing
                 {
-                    area = rect,
-                    axis = rect.width >= rect.height ? TrafficAxis.NorthSouth : TrafficAxis.EastWest
+                    area = Expand(rect, 0.6f),
+                    axis = rect.height > rect.width ? TrafficAxis.NorthSouth : TrafficAxis.EastWest
                 };
 
                 Crossings.Add(crossing);
-                CarveRect(rect);
+                CarveRect(rect, 0.6f);
             }
         }
 
         private static List<Rect> MergeRects(List<Rect> raw)
         {
-            var list = new List<Rect>(raw);
-            bool merged = true;
+            var groups = new List<Rect>();
 
-            while (merged)
+            for (int r = 0; r < raw.Count; r++)
             {
-                merged = false;
+                Rect rect = raw[r];
+                bool alongZ = rect.height > rect.width;
+                bool merged = false;
 
-                for (int i = 0; i < list.Count && !merged; i++)
+                for (int i = 0; i < groups.Count; i++)
                 {
-                    for (int j = i + 1; j < list.Count; j++)
+                    Rect group = groups[i];
+                    bool groupAlongZ = group.height > group.width;
+                    if (alongZ != groupAlongZ)
                     {
-                        if (!Expand(list[i], 0.8f).Overlaps(list[j]))
+                        continue;
+                    }
+
+                    if (alongZ)
+                    {
+                        // 同一条横道的斑马线：中心 z 相同，沿 x 排列。
+                        if (Mathf.Abs(rect.center.y - group.center.y) > 0.8f)
                         {
                             continue;
                         }
 
-                        list[i] = Union(list[i], list[j]);
-                        list.RemoveAt(j);
-                        merged = true;
-                        break;
+                        if (rect.xMin > group.xMax + 0.9f || rect.xMax < group.xMin - 0.9f)
+                        {
+                            continue;
+                        }
                     }
+                    else
+                    {
+                        if (Mathf.Abs(rect.center.x - group.center.x) > 0.8f)
+                        {
+                            continue;
+                        }
+
+                        if (rect.yMin > group.yMax + 0.9f || rect.yMax < group.yMin - 0.9f)
+                        {
+                            continue;
+                        }
+                    }
+
+                    groups[i] = Union(group, rect);
+                    merged = true;
+                    break;
+                }
+
+                if (!merged)
+                {
+                    groups.Add(rect);
                 }
             }
 
-            return list;
+            return groups;
         }
 
-        private void CarveRect(Rect rect)
+        private void CarveRect(Rect rect, float expand)
         {
-            Rect area = Expand(rect, 0.3f);
+            Rect area = Expand(rect, expand);
 
             int x0 = Mathf.Clamp(Mathf.FloorToInt((area.xMin - _origin.x) / cellSize), 0, _width - 1);
             int x1 = Mathf.Clamp(Mathf.CeilToInt((area.xMax - _origin.x) / cellSize), 0, _width - 1);
@@ -296,6 +339,42 @@ namespace FutureCommunity.Demo
                    name.Contains("Walk") || name.Contains("Paving") || name.Contains("Grass") ||
                    name.Contains("Sport") || name.Contains("Track") || name.Contains("Court") ||
                    name.Contains("Terrain");
+        }
+
+        /// <summary>查询地面高度（道路、人行道、广场、草地、站台板中最高的一块）。</summary>
+        public float GroundHeight(Vector3 world)
+        {
+            EnsureGrid();
+            int index = ToIndex(world);
+            return index < 0 ? 0f : _ground[index];
+        }
+
+        private void RecordGround(Bounds bounds)
+        {
+            int x0 = Mathf.Clamp(Mathf.FloorToInt((bounds.min.x - _origin.x) / cellSize), 0, _width - 1);
+            int x1 = Mathf.Clamp(Mathf.CeilToInt((bounds.max.x - _origin.x) / cellSize), 0, _width - 1);
+            int z0 = Mathf.Clamp(Mathf.FloorToInt((bounds.min.z - _origin.z) / cellSize), 0, _height - 1);
+            int z1 = Mathf.Clamp(Mathf.CeilToInt((bounds.max.z - _origin.z) / cellSize), 0, _height - 1);
+            float top = bounds.max.y;
+
+            for (int z = z0; z <= z1; z++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    float cx = _origin.x + (x + 0.5f) * cellSize;
+                    float cz = _origin.z + (z + 0.5f) * cellSize;
+                    if (cx < bounds.min.x || cx > bounds.max.x || cz < bounds.min.z || cz > bounds.max.z)
+                    {
+                        continue;
+                    }
+
+                    int index = z * _width + x;
+                    if (top > _ground[index])
+                    {
+                        _ground[index] = top;
+                    }
+                }
+            }
         }
 
         private void MarkObstacle(Bounds bounds, float expand)
