@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using FutureCommunity.EditorTools;
 
@@ -211,20 +212,165 @@ namespace FutureCommunity.EditorTools
             root.transform.SetParent(parent, false);
             Transform t = root.transform;
 
-            // 可建带：东岸支路廊道外到主干路廊道内。
-            float west = -45.5f + BranchCorridor;   // -38.5
-            float east = 0f - MainCorridor;         // -15
-            float centerX = (west + east) * 0.5f;
+            // 避让对象分两类：建筑体块必须保留；树池、灯杆、坐凳等小构件
+            // 在小吃街选址里直接清掉，给摊位腾出连续的空间。
+            var blocks = new List<Bounds>();
+            var props = new List<(GameObject go, Bounds bounds)>();
+            foreach (Renderer renderer in parent.GetComponentsInChildren<Renderer>(true))
+            {
+                Bounds bounds = renderer.bounds;
+                string n = renderer.name;
+                bool structural = bounds.size.y >= 5f && bounds.size.x >= 4f && bounds.size.z >= 4f;
+                if (structural || n.Contains("Station") || n.Contains("Dock") || n.Contains("Locker") || n.Contains("Corridor_Post"))
+                {
+                    blocks.Add(bounds);
+                    continue;
+                }
 
-            // 三段：北段（运河社区）、中段、南段，均避开路口廊道。
-            BuildSegment(t, shared, centerX, 118f, 278f);
-            BuildSegment(t, shared, centerX, 10f, 88f);
-            BuildSegment(t, shared, centerX, -42f, -10f);
+                if (n.Contains("Tree") || n.Contains("Light") || n.Contains("Bench") || n.Contains("Planter") ||
+                    n.Contains("Bollard") || n.Contains("Sign") || n.Contains("Parasol") || n.Contains("Table"))
+                {
+                    props.Add((renderer.gameObject, bounds));
+                }
+            }
 
-            Debug.Log("[Zoning] 餐饮小吃街完成：三段共 " +
-                      (Mathf.RoundToInt((278f - 118f) / 9f) + Mathf.RoundToInt((88f - 10f) / 9f) +
-                       Mathf.RoundToInt((-10f + 42f) / 9f)) + " 个铺面。");
+            var streets = CommunityRoadNetwork.GetStreets();
+            float[] candidateX = { -30f, -24f, -18f, -16f };
+            var placedSlots = new List<Bounds>();
+            int placed = 0;
+
+            for (float z = -44f; z <= 276f; z += 7f)
+            {
+                foreach (float x in candidateX)
+                {
+                    Bounds slot = new Bounds(new Vector3(x + 0.8f, 2.4f, z), new Vector3(9.2f, 4.8f, 6.4f));
+                    if (!IsFoodStreetSlotFree(slot, blocks, placedSlots, streets))
+                        continue;
+
+                    ClearFoodStreetProps(props, slot);
+                    BuildKiosk(t, shared, x, z, placed);
+                    placedSlots.Add(slot);
+                    placed++;
+                    break;
+                }
+            }
+
+            Debug.Log("[Zoning] 餐饮小吃街重建：共 " + placed + " 个摊位，全部避让既有建筑与道路廊道。");
             return root;
+        }
+
+        private static bool IsFoodStreetSlotFree(
+            Bounds slot,
+            List<Bounds> blocks,
+            List<Bounds> placedSlots,
+            CommunityRoadNetwork.StreetInfo[] streets)
+        {
+            foreach (Bounds b in blocks)
+            {
+                if (b.max.y < 0.5f || b.min.y > slot.max.y + 0.5f)
+                    continue;
+
+                float ox = Mathf.Min(slot.max.x, b.max.x) - Mathf.Max(slot.min.x, b.min.x);
+                float oz = Mathf.Min(slot.max.z, b.max.z) - Mathf.Max(slot.min.z, b.min.z);
+                if (ox > 0.2f && oz > 0.2f)
+                    return false;
+            }
+
+            foreach (Bounds b in placedSlots)
+            {
+                float ox = Mathf.Min(slot.max.x, b.max.x) - Mathf.Max(slot.min.x, b.min.x);
+                float oz = Mathf.Min(slot.max.z, b.max.z) - Mathf.Max(slot.min.z, b.min.z);
+                if (ox > 0.2f && oz > 0.2f)
+                    return false;
+            }
+
+            foreach (CommunityRoadNetwork.StreetInfo street in streets)
+            {
+                float limit = CommunityRoadNetwork.CorridorLimit(street.Width, street.Grade) + 2.0f;
+                float alongMin = street.AlongZ ? slot.min.z : slot.min.x;
+                float alongMax = street.AlongZ ? slot.max.z : slot.max.x;
+                if (alongMax < street.From || alongMin > street.To)
+                    continue;
+
+                float across = street.AlongZ ? slot.center.x : slot.center.z;
+                if (Mathf.Abs(across - street.Center) < limit + 3.5f)
+                    return false;
+            }
+
+            // 避开滨河配送车道。
+            if (Mathf.Abs(slot.center.z - 90.3f) < 4.5f && slot.center.x > -44f && slot.center.x < 46f)
+                return false;
+
+            return true;
+        }
+
+        private static void ClearFoodStreetProps(List<(GameObject go, Bounds bounds)> props, Bounds slot)
+        {
+            for (int i = props.Count - 1; i >= 0; i--)
+            {
+                Bounds b = props[i].bounds;
+                float ox = Mathf.Min(slot.max.x, b.max.x) - Mathf.Max(slot.min.x, b.min.x);
+                float oz = Mathf.Min(slot.max.z, b.max.z) - Mathf.Max(slot.min.z, b.min.z);
+                if (ox <= 0.1f || oz <= 0.1f)
+                    continue;
+
+                if (props[i].go != null)
+                    Object.DestroyImmediate(props[i].go);
+                props.RemoveAt(i);
+            }
+        }
+
+        private static void BuildKiosk(
+            Transform parent,
+            FutureCommunityBlockoutBuilder.MaterialSet shared,
+            float x,
+            float z,
+            int index)
+        {
+            Material wall = index % 2 == 0 ? shared.CommercialWall : shared.CommercialWallAlt;
+
+            GameObject kiosk = new GameObject("FoodKiosk_" + index);
+            kiosk.transform.SetParent(parent, false);
+            Transform k = kiosk.transform;
+
+            Box(k, "Kiosk_Pad", x + 0.8f, 0.09f, z, 8.8f, 0.18f, 6.0f, shared.Plaza);
+            Box(k, "Kiosk_Body", x, 1.55f, z, 5.6f, 2.9f, 4.4f, wall);
+            Box(k, "Kiosk_Glass", x + 2.82f, 1.35f, z, 0.12f, 2.2f, 4.0f, shared.Glass);
+            Box(k, "Kiosk_Counter", x + 3.05f, 0.95f, z, 0.85f, 0.22f, 4.2f, shared.BuildingTrim);
+            Box(k, "Kiosk_Roof", x, 3.12f, z, 5.9f, 0.22f, 4.7f, shared.BuildingTrim);
+            Box(k, "Kiosk_Awning", x + 2.15f, 2.95f, z, 2.5f, 0.12f, 5.2f, shared.MarketSign);
+            Box(k, "Kiosk_AwningEdge", x + 3.35f, 2.72f, z, 0.12f, 0.55f, 5.2f, shared.BuildingTrim);
+            Box(k, "Kiosk_Sign", x + 2.9f, 3.55f, z, 0.14f, 0.95f, 4.6f, shared.MarketSign);
+            Box(k, "Kiosk_SignGlow", x + 2.98f, 3.55f, z, 0.06f, 0.42f, 4.0f, shared.TechGlow);
+            Box(k, "Kiosk_Planter", x - 1.2f, 3.42f, z, 2.4f, 0.45f, 4.2f, shared.TreeLeaf);
+
+            // 街口门架：第一次生成时立一座，远看就能认出是小吃街。
+            if (index == 0)
+            {
+                Box(k, "FoodStreet_GatePost_A", x + 3.55f, 2.6f, z - 2.8f, 0.3f, 5.2f, 0.3f, shared.MarketSign);
+                Box(k, "FoodStreet_GatePost_B", x + 3.55f, 2.6f, z + 2.8f, 0.3f, 5.2f, 0.3f, shared.MarketSign);
+                Box(k, "FoodStreet_GateBeam", x + 3.55f, 5.05f, z, 0.36f, 0.55f, 6.0f, shared.BuildingTrim);
+                Box(k, "FoodStreet_GateSign", x + 3.36f, 5.05f, z, 0.08f, 0.42f, 5.0f, shared.TechGlow);
+            }
+
+            // 摊位前的操作台、坐凳与灯笼。
+            for (int i = -1; i <= 1; i++)
+            {
+                float sz = z + i * 1.7f;
+                Box(k, "Stool", x + 3.6f, 0.3f, sz, 0.45f, 0.6f, 0.45f, shared.Plaza);
+                Box(k, "StoolLeg", x + 3.6f, 0.1f, sz, 0.12f, 0.2f, 0.12f, shared.BuildingTrim);
+            }
+
+            for (int i = -1; i <= 1; i += 2)
+            {
+                float tz = z + i * 2.0f;
+                Box(k, "Lantern", x + 2.4f, 2.55f, tz, 0.28f, 0.36f, 0.28f, shared.MarketSign);
+                Box(k, "LanternGlow", x + 2.4f, 2.55f, tz, 0.18f, 0.22f, 0.18f, shared.TechGlow);
+                Box(k, "Table", x + 4.3f, 0.72f, tz, 1.1f, 0.08f, 1.1f, shared.Plaza);
+                Box(k, "TableLeg", x + 4.3f, 0.36f, tz, 0.12f, 0.72f, 0.12f, shared.BuildingTrim);
+                Box(k, "Parasol", x + 4.3f, 2.15f, tz, 1.9f, 0.1f, 1.9f, shared.MarketSign);
+                Box(k, "ParasolPole", x + 4.3f, 1.1f, tz, 0.08f, 2.1f, 0.08f, shared.BuildingTrim);
+            }
         }
 
         private static void BuildSegment(Transform parent, FutureCommunityBlockoutBuilder.MaterialSet shared,

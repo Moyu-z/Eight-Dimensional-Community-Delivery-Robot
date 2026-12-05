@@ -513,19 +513,20 @@ namespace FutureCommunity.EditorTools
             }
 
             // 光伏连廊：跨主街的步行连廊移到路口以北 16 m 的街区中段，
-            // 抬高到 7.2 m，避免压在 (0,100) 路口上方、并与信号灯杆保持净空。
+            // 抬高到 7.2 m；桥面收短到 x -12…20，避开 Residential NW1 塔楼，
+            // 立柱只落在道路两侧，不再站进车行道。
             Transform canopy = new GameObject("SolarCorridor").transform;
             canopy.SetParent(parent, false);
             canopy.localPosition = new Vector3(0f, 0f, 16f);
 
-            Box(canopy, "Corridor_Deck", 0f, 7.2f, 0f, 40f, 0.3f, 6f, materials.LightGray);
-            for (float x = -18f; x <= 18f; x += 6f)
+            Box(canopy, "Corridor_Deck", -1f, 7.2f, 0f, 22f, 0.3f, 6f, materials.LightGray);
+            foreach (float x in new[] { -12f, 9.5f })
             {
                 Box(canopy, "Corridor_Post_Front", x, 3.6f, -3.2f, 0.26f, 7.2f, 0.26f, materials.SteelRed);
                 Box(canopy, "Corridor_Post_Back", x, 3.6f, 3.2f, 0.26f, 7.2f, 0.26f, materials.SteelRed);
             }
 
-            CreateRoofPanels(canopy, 0f, 0f, 38f, 5.6f, 7.35f, 6, 1, materials.Solar);
+            CreateRoofPanels(canopy, -1f, 0f, 20f, 5.6f, 7.35f, 6, 1, materials.Solar);
         }
 
         private static void CreateEntranceGate(Transform parent, Materials materials)

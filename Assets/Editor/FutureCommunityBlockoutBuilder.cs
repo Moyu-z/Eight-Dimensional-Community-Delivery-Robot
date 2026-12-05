@@ -129,10 +129,6 @@ namespace FutureCommunity.EditorTools
             // 医学产业园 / 科研孵化：医院西侧的研发孵化楼、检验检测与展示服务中心。
             FutureCommunityZoningBuilder.BuildMedicalPark(rootTransform, materials);
 
-            // 餐饮小吃街：原三段商铺与 D01/D04/D11 的塔楼大量重叠（穿模），
-            // 暂时不再生成，待重新选址后再启用。
-            // FutureCommunityZoningBuilder.BuildFoodStreet(rootTransform, materials);
-
             // 第四阶段：拱墅运河未来社区，主街与 District_01 南北向道路同轴衔接。
             GameObject canalDistrict = FutureCommunityDistrict04Builder.Build(rootTransform, materials);
 
@@ -177,6 +173,9 @@ namespace FutureCommunity.EditorTools
 
             // 配送机器人功能站点 + 对应车型停放
             FutureCommunityRobotStationBuilder.Build(rootTransform);
+
+            // 餐饮小吃街：在全部街区与站点落位后重建，逐摊位避让既有建筑与道路廊道。
+            FutureCommunityZoningBuilder.BuildFoodStreet(rootTransform, materials);
 
             // 道路交通演示：车辆车道、停车线与信号灯联动
             TrafficDemoBuilder.Build(rootTransform);
