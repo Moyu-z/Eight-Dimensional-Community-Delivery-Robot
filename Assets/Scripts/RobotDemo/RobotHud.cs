@@ -234,9 +234,11 @@ namespace FutureCommunity.Demo
             rt.anchoredPosition = new Vector2(0f, -(ListPadding + index * (height + RowGap)));
 
             Text name = Text("Name", rowObject.transform, "", 16, TextAnchor.MiddleLeft, TextColor,
-                new Vector2(0f, 0f), new Vector2(0.66f, 1f), new Vector2(10f, 0f), Vector2.zero);
-            Text info = Text("Info", rowObject.transform, "", 14, TextAnchor.MiddleRight, DimColor,
-                new Vector2(0.66f, 0f), new Vector2(1f, 1f), Vector2.zero, new Vector2(-10f, 0f));
+                new Vector2(0f, 0f), new Vector2(0.62f, 1f), new Vector2(10f, 0f), Vector2.zero);
+            name.horizontalOverflow = HorizontalWrapMode.Overflow;
+            Text info = Text("Info", rowObject.transform, "", 12, TextAnchor.MiddleRight, DimColor,
+                new Vector2(0.62f, 0f), new Vector2(1f, 1f), Vector2.zero, new Vector2(-8f, 0f));
+            info.horizontalOverflow = HorizontalWrapMode.Overflow;
 
             return new RobotRow { Background = image, Name = name, Info = info };
         }

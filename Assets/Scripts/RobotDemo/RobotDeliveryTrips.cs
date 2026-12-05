@@ -35,6 +35,9 @@ namespace FutureCommunity.Demo
             public int Phase; // 0 去取货，1 装货，2 去送达，3 交付，4 返程
             public float Timer;
             public float DepartDelay;
+            public float BlockedTime;
+            public float SideStepTime;
+            public int YieldSide;
             public float ProgressStart;
             public float ProgressSpan;
             public float Progress;
@@ -86,6 +89,12 @@ namespace FutureCommunity.Demo
         public string HubDistrictOf(DeliveryRobotController robot)
         {
             return robot != null && _trips.TryGetValue(robot, out TripState state) ? state.HubDistrict : null;
+        }
+
+        /// <summary>这台机器人是否正被别的车挡住让行（HUD 显示“让行中”）。</summary>
+        public bool IsWaitingForRobot(DeliveryRobotController robot)
+        {
+            return robot != null && _trips.TryGetValue(robot, out TripState state) && state.BlockedTime > 0.25f;
         }
 
         private void Start()
@@ -204,7 +213,7 @@ namespace FutureCommunity.Demo
 
             CargoLocker deliveryLocker = hub != null ? hub.Reserve(robot) : null;
             Vector3 deliveryPoint = hub != null && hub.dropPoint != null
-                ? hub.dropPoint.position
+                ? hub.DropPointFor(deliveryLocker)
                 : delivery.TryReserveApproach(robot, out Vector3 fallbackPoint, out _) ? fallbackPoint : delivery.approach.position;
 
             Vector3[] first = planner.GetRoute(exit, pickupPoint);
@@ -345,9 +354,35 @@ namespace FutureCommunity.Demo
                 return;
             }
 
-            robot.SetDrive(Speed, Mathf.Clamp(signedAngle, -30f, 30f));
+            // 多机互避：前方锥内 1.5 m 有别的车就停住等待，不再互相穿过；
+            // 顶住 1.2 秒后向侧面挪一点让出通道（同一条路上相向而行的常见解法）；
+            // 挪不开就继续等，6 秒后放行并减速通过，保证不会永久卡死。
+            if (BlockedByRobot(state, position, direction))
+            {
+                state.BlockedTime += Time.deltaTime;
+                robot.Brake();
 
-            float move = Mathf.Min(Speed * Time.deltaTime, distance);
+                if (state.BlockedTime > 1.2f)
+                {
+                    SideStep(state, position, direction);
+                }
+
+                if (state.BlockedTime < 6f)
+                {
+                    return;
+                }
+            }
+            else
+            {
+                state.BlockedTime = 0f;
+                state.SideStepTime = 0f;
+                state.YieldSide = 0;
+            }
+
+            float cruise = state.BlockedTime > 0f ? Speed * 0.45f : Speed;
+            robot.SetDrive(cruise, Mathf.Clamp(signedAngle, -30f, 30f));
+
+            float move = Mathf.Min(cruise * Time.deltaTime, distance);
             move = Mathf.Min(move, 0.2f);
             Vector3 next = position + direction * move;
 
@@ -385,7 +420,100 @@ namespace FutureCommunity.Demo
         }
 
         /// <summary>
-        /// 进入/处于人行横道时，把行进方向约束成“垂直道路”：只沿横道长度方向推进，
+        /// 被别的车顶住时向侧面挪一点，给对面留出通过的空隙（最多挪 0.8 m）。
+        /// 先挑有 1.2 m 净空的一侧；两侧都不空就原地等。
+        /// </summary>
+        private void SideStep(TripState state, Vector3 position, Vector3 direction)
+        {
+            if (state.SideStepTime > 1.5f)
+            {
+                return;
+            }
+
+            Vector3 right = Vector3.Cross(Vector3.up, direction).normalized;
+
+            if (state.YieldSide == 0)
+            {
+                if (SideIsClear(position, right))
+                {
+                    state.YieldSide = 1;
+                }
+                else if (SideIsClear(position, -right))
+                {
+                    state.YieldSide = -1;
+                }
+                else
+                {
+                    return;
+                }
+            }
+
+            Vector3 side = right * state.YieldSide;
+            Vector3 next = position + side * (0.55f * Time.deltaTime);
+            if (!planner.IsFootprintFree(new Vector3(next.x, 0.3f, next.z), 0.35f))
+            {
+                return;
+            }
+
+            next.y = position.y;
+            state.Robot.transform.position = next;
+            state.SideStepTime += Time.deltaTime;
+        }
+
+        private bool SideIsClear(Vector3 position, Vector3 side)
+        {
+            for (float d = 0.4f; d <= 1.2f; d += 0.4f)
+            {
+                Vector3 sample = position + side * d;
+                if (!planner.IsFootprintFree(new Vector3(sample.x, 0.3f, sample.z), 0.35f))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// 前进方向前方约 70° 锥内、1.5 m 以内有别的机器人就判为被挡。
+        /// 连续被挡超过 6 秒后不再拦，交给后面的逐帧兜底，防止两台车互等死锁。
+        /// </summary>
+        private bool BlockedByRobot(TripState state, Vector3 position, Vector3 direction)
+        {
+            if (state.BlockedTime >= 6f || controller == null || controller.registry == null)
+            {
+                return false;
+            }
+
+            List<DeliveryRobotController> robots = controller.registry.Robots;
+            for (int i = 0; i < robots.Count; i++)
+            {
+                DeliveryRobotController other = robots[i];
+                if (other == null || other == state.Robot)
+                {
+                    continue;
+                }
+
+                Vector3 delta = other.transform.position - position;
+                delta.y = 0f;
+                float distance = delta.magnitude;
+                if (distance > 1.5f || distance < 0.01f)
+                {
+                    continue;
+                }
+
+                if (Vector3.Dot(delta / distance, direction) < 0.35f)
+                {
+                    continue;
+                }
+
+                return true;
+            }
+
+            return false;
+        }
+
+        /// <summary>进入/处于人行横道时，把行进方向约束成“垂直道路”：只沿横道长度方向推进，
         /// 横向坐标锁到横道中心线，避免贴着斑马线边缘斜穿。
         /// </summary>
         private Vector3 ConstrainToCrossing(Vector3 position, Vector3 target)
@@ -589,41 +717,107 @@ namespace FutureCommunity.Demo
             return false;
         }
 
-        /// <summary>从站台中心找一个 4 m 内净空都通过的方向（优先正前方），用于安全出场。</summary>
+        /// <summary>
+        /// 从停机位找一个安全的出场方向：优先正前方、净空最长，且不能往别的机器人/停机位上开。
+        /// 一站多机时正前方常被本站货柜组挡住，因此按“通畅距离 − 角度惩罚”打分，
+        /// 而不是要求每条方向都得有 4 m 净空（那样两个停机位会互相从对方身上横穿出去）。
+        /// </summary>
         private bool TryFindExit(DeliveryRobotController robot, out Vector3 exit)
         {
             float baseYaw = robot.transform.eulerAngles.y;
+            Vector3 origin = robot.transform.position;
+
+            float bestScore = float.NegativeInfinity;
+            float bestClear = 0f;
+            exit = Vector3.zero;
 
             for (int i = 0; i < 12; i++)
             {
-                float offset = i * 30f;
                 for (int sign = 0; sign < 2; sign++)
                 {
-                    float angle = sign == 0 ? offset : -offset;
-                    Quaternion rotation = Quaternion.Euler(0f, baseYaw + angle, 0f);
-                    Vector3 direction = rotation * Vector3.forward;
-                    bool clear = true;
-
-                    for (float d = 1.2f; d <= 4.0f; d += 0.7f)
+                    if (i == 0 && sign == 1)
                     {
-                        Vector3 sample = robot.transform.position + direction * d;
-                        if (!planner.IsFootprintFree(new Vector3(sample.x, 0.3f, sample.z), 0.35f))
-                        {
-                            clear = false;
-                            break;
-                        }
+                        continue;
                     }
 
-                    if (clear)
+                    float offset = i * 30f;
+                    float angle = sign == 0 ? offset : -offset;
+                    Vector3 direction = Quaternion.Euler(0f, baseYaw + angle, 0f) * Vector3.forward;
+
+                    // 不往别的机器人所在的位置开（同站另一台车就停在旁边）。
+                    if (ExitRunsIntoRobot(robot, origin, direction))
                     {
-                        exit = robot.transform.position + direction * 3.6f;
+                        continue;
+                    }
+
+                    float clear = ClearRun(origin, direction, 4.2f);
+                    if (clear < 1.2f)
+                    {
+                        continue;
+                    }
+
+                    float score = clear - Mathf.Abs(angle) * 0.02f;
+                    if (score > bestScore)
+                    {
+                        bestScore = score;
+                        bestClear = clear;
+                        float run = Mathf.Clamp(clear - 0.35f, 1.2f, 3.3f);
+                        exit = origin + direction * run;
                         exit.y = 0.34f;
+                    }
+                }
+            }
+
+            return bestScore > float.NegativeInfinity && bestClear >= 1.2f;
+        }
+
+        /// <summary>沿方向逐点扫，返回能连续保持净空的长度（最多 max）。</summary>
+        private float ClearRun(Vector3 origin, Vector3 direction, float max)
+        {
+            float clear = 0.9f;
+            for (float d = 0.9f; d <= max; d += 0.35f)
+            {
+                Vector3 sample = origin + direction * d;
+                if (!planner.IsFootprintFree(new Vector3(sample.x, 0.3f, sample.z), 0.35f))
+                {
+                    break;
+                }
+
+                clear = d;
+            }
+
+            return clear;
+        }
+
+        /// <summary>这条方向会不会撞进别的机器人（1.6 m 内；含车身宽度，避免两车出场时交叉别住）。</summary>
+        private bool ExitRunsIntoRobot(DeliveryRobotController robot, Vector3 origin, Vector3 direction)
+        {
+            if (controller == null || controller.registry == null)
+            {
+                return false;
+            }
+
+            List<DeliveryRobotController> robots = controller.registry.Robots;
+            for (float d = 0.8f; d <= 4.2f; d += 0.4f)
+            {
+                Vector3 sample = origin + direction * d;
+                for (int i = 0; i < robots.Count; i++)
+                {
+                    DeliveryRobotController other = robots[i];
+                    if (other == null || other == robot)
+                    {
+                        continue;
+                    }
+
+                    Vector3 delta = other.transform.position - sample;
+                    delta.y = 0f;
+                    if (delta.sqrMagnitude < 1.6f * 1.6f)
+                    {
                         return true;
                     }
                 }
             }
 
-            exit = Vector3.zero;
             return false;
         }
 

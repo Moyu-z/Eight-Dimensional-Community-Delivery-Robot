@@ -323,6 +323,12 @@ namespace FutureCommunity.Demo
                 return "-";
             }
 
+            // 被别的车挡住正在侧向让路时，状态显示“让行中”，比单纯“待命”更好解释。
+            if (trips != null && trips.IsWaitingForRobot(robot))
+            {
+                return "让行中";
+            }
+
             switch (robot.Status)
             {
                 case DeliveryRobotStatus.Idle: return "待命";
