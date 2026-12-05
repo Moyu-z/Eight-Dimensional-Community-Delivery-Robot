@@ -30,6 +30,8 @@ namespace FutureCommunity.Demo
         private int _height;
         private bool[] _blocked;
         private float[] _ground;
+        private float[] _surfaceTop;
+        private bool[] _surfaceGrass;
         private Vector3 _origin;
 
         public readonly List<RobotCrossing> Crossings = new List<RobotCrossing>();
@@ -121,6 +123,8 @@ namespace FutureCommunity.Demo
             _height = Mathf.CeilToInt(areaSize.y / cellSize);
             _blocked = new bool[_width * _height];
             _ground = new float[_width * _height];
+            _surfaceTop = new float[_width * _height];
+            _surfaceGrass = new bool[_width * _height];
 
             var crossingRects = new List<Rect>();
             var renderers = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None);
@@ -176,6 +180,38 @@ namespace FutureCommunity.Demo
                 MarkObstacle(bounds, water || road ? 0f : inflation);
             }
 
+            // 按“最上层表面”判断绿地：草地被铺装/道路盖住的地方仍然可走，
+            // 只有露出来的草坪（含大块草地底板）才禁止通行。
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                Renderer renderer = renderers[i];
+                if (renderer == null)
+                {
+                    continue;
+                }
+
+                Bounds bounds = renderer.bounds;
+                if (bounds.max.y > 0.6f || bounds.size.y > 0.6f)
+                {
+                    continue;
+                }
+
+                string name = renderer.name;
+                string material = renderer.sharedMaterial != null ? renderer.sharedMaterial.name : "";
+                bool grass = name.Contains("Grass") || name.Contains("Lawn") || name.Contains("Planting") ||
+                             name.Contains("Turf") || material.Contains("Grass") || material.Contains("Lawn") ||
+                             material.Contains("Turf");
+                RecordSurface(bounds, grass);
+            }
+
+            for (int i = 0; i < _blocked.Length; i++)
+            {
+                if (_surfaceGrass[i])
+                {
+                    _blocked[i] = true;
+                }
+            }
+
             BuildCrossings(crossingRects);
 
             // 站台周围留出 2.5 m 出车口，避免站台被道路/构件包住出不去。
@@ -185,7 +221,47 @@ namespace FutureCommunity.Demo
                 CarveCircle(robots[i].transform.position, 2.5f);
             }
 
+            // 货柜群前场同样留出停靠区，避免柜子被草地封死。
+            var hubs = Object.FindObjectsByType<CargoHub>(FindObjectsSortMode.None);
+            for (int i = 0; i < hubs.Length; i++)
+            {
+                if (hubs[i].dropPoint != null)
+                {
+                    CarveCircle(hubs[i].dropPoint.position, 4.0f);
+                }
+            }
+
             _ready = true;
+        }
+
+        /// <summary>记录每个格子最上层的地表，以及它是不是草地。</summary>
+        private void RecordSurface(Bounds bounds, bool grass)
+        {
+            float top = bounds.max.y;
+            int x0 = Mathf.Clamp(Mathf.FloorToInt((bounds.min.x - _origin.x) / cellSize), 0, _width - 1);
+            int x1 = Mathf.Clamp(Mathf.CeilToInt((bounds.max.x - _origin.x) / cellSize), 0, _width - 1);
+            int z0 = Mathf.Clamp(Mathf.FloorToInt((bounds.min.z - _origin.z) / cellSize), 0, _height - 1);
+            int z1 = Mathf.Clamp(Mathf.CeilToInt((bounds.max.z - _origin.z) / cellSize), 0, _height - 1);
+
+            for (int z = z0; z <= z1; z++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    float cx = _origin.x + (x + 0.5f) * cellSize;
+                    float cz = _origin.z + (z + 0.5f) * cellSize;
+                    if (cx < bounds.min.x || cx > bounds.max.x || cz < bounds.min.z || cz > bounds.max.z)
+                    {
+                        continue;
+                    }
+
+                    int index = z * _width + x;
+                    if (top > _surfaceTop[index] + 0.01f)
+                    {
+                        _surfaceTop[index] = top;
+                        _surfaceGrass[index] = grass;
+                    }
+                }
+            }
         }
 
         /// <summary>主干道才禁止机器人进入；园区内部车道（Drive_/Access/Service/Campus）允许通行。</summary>

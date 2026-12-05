@@ -323,6 +323,16 @@ namespace FutureCommunity.Demo
 
         private void OnReachedPickup()
         {
+            RobotCargoDock pickup = docks != null ? docks.Get(Robot, CargoDockKind.Pickup) : null;
+            if (pickup != null)
+            {
+                CargoLocker locker = pickup.GetComponent<CargoLocker>();
+                if (locker != null)
+                {
+                    locker.Open();
+                }
+            }
+
             Robot.OpenCargo();
             _phase = 1;
             _timer = 0f;

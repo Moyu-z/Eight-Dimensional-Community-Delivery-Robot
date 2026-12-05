@@ -256,6 +256,32 @@ namespace FutureCommunity.EditorTools
         /// <summary>站点货柜：取件柜 / 送件柜，机器人只服务本站的这两个柜子。</summary>
         private static void BuildCargoDock(Transform station, CargoDockKind kind, float offsetX, Mats mats, Material accent)
         {
+            GameObject approach = new GameObject("Approach");
+            approach.transform.SetParent(station, false);
+            approach.transform.localPosition = new Vector3(offsetX, 0.25f, 0.15f);
+
+            // 取件柜/送件柜也使用精细货柜 prefab，带开门动画；缺失时回退到简单方块。
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(FutureCommunityLockerBuilder.PrefabPath);
+            if (prefab != null)
+            {
+                GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, station);
+                instance.name = "CargoDock_" + kind;
+                instance.transform.localPosition = new Vector3(offsetX, 0f, 1.9f);
+                instance.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+
+                CargoLocker locker = instance.GetComponent<CargoLocker>();
+                if (locker != null)
+                {
+                    locker.SetAccent(accent != null ? accent.GetColor("_BaseColor") : new Color(0.1f, 0.85f, 0.95f));
+                }
+
+                RobotCargoDock component = instance.AddComponent<RobotCargoDock>();
+                component.kind = kind;
+                component.approach = approach.transform;
+                component.stationRoot = station.name;
+                return;
+            }
+
             GameObject dock = new GameObject("CargoDock_" + kind);
             dock.transform.SetParent(station, false);
             dock.transform.localPosition = new Vector3(offsetX, 0f, 1.9f);
@@ -265,14 +291,10 @@ namespace FutureCommunity.EditorTools
             AddCube(dock.transform, "Sign", new Vector3(0f, 1.72f, -0.38f), new Vector3(1.0f, 0.18f, 0.04f), accent);
             AddCube(dock.transform, "Base", new Vector3(0f, 0.06f, 0f), new Vector3(1.35f, 0.12f, 0.85f), mats.Concrete);
 
-            GameObject approach = new GameObject("Approach");
-            approach.transform.SetParent(station, false);
-            approach.transform.localPosition = new Vector3(offsetX, 0.25f, 0.15f);
-
-            RobotCargoDock component = dock.AddComponent<RobotCargoDock>();
-            component.kind = kind;
-            component.approach = approach.transform;
-            component.stationRoot = station.name;
+            RobotCargoDock fallback = dock.AddComponent<RobotCargoDock>();
+            fallback.kind = kind;
+            fallback.approach = approach.transform;
+            fallback.stationRoot = station.name;
         }
 
         private static void BuildThemeProps(Transform root, StationSpec spec, Mats mats, Material accent, float depth, float width, float backZ)

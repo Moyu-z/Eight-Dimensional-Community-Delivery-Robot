@@ -51,7 +51,7 @@ namespace FutureCommunity.EditorTools
                 accentPath = "Assets/Materials/FutureCommunityBlockout/M_Blockout_Station_Sign.mat",
                 signPath = "Assets/Materials/FutureCommunityBlockout/M_Blockout_Commercial_HospitalSign.mat",
                 accentColor = new Color(0.95f, 0.24f, 0.22f),
-                offsets = new[] { new Vector3(-30f, 0f, 0f), new Vector3(-36f, 0f, 0f) }
+                offsets = new[] { new Vector3(-14f, 0f, -14f), new Vector3(-30f, 0f, 0f), new Vector3(-36f, 0f, 0f) }
             },
             new HubSpec
             {
