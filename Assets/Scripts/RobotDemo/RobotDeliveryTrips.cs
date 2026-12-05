@@ -13,6 +13,7 @@ namespace FutureCommunity.Demo
     {
         public RobotRoutePlanner planner;
         public RobotDemoController controller;
+        public RobotDockRegistry docks;
 
         public bool IsBusy { get; private set; }
         public DeliveryRobotController Robot { get; private set; }
@@ -92,6 +93,53 @@ namespace FutureCommunity.Demo
                     Follow(OnReturned);
                     break;
             }
+        }
+
+        /// <summary>本站闭环配送：本机器人只管本站的取件柜和送件柜，不再跑去别的机器人站点。</summary>
+        public bool DispatchStationLoop(DeliveryRobotController robot)
+        {
+            if (IsBusy || robot == null || planner == null || docks == null)
+            {
+                return false;
+            }
+
+            RobotCargoDock pickup = docks.Get(robot, CargoDockKind.Pickup);
+            RobotCargoDock delivery = docks.Get(robot, CargoDockKind.Delivery);
+            if (pickup == null || delivery == null || pickup.approach == null || delivery.approach == null)
+            {
+                return false;
+            }
+
+            if (!TryFindExit(robot, out Vector3 exit))
+            {
+                return false;
+            }
+
+            Vector3 pickupPoint = pickup.approach.position;
+            Vector3 deliveryPoint = delivery.approach.position;
+
+            Vector3[] first = planner.GetRoute(exit, pickupPoint);
+            Vector3[] second = planner.GetRoute(pickupPoint, deliveryPoint);
+            Vector3[] home = planner.GetRoute(deliveryPoint, robot.transform.position);
+
+            if (first == null || second == null || home == null ||
+                first.Length < 2 || second.Length < 2 || home.Length < 2)
+            {
+                return false;
+            }
+
+            Robot = robot;
+            PickupRobot = null;
+            DeliveryRobot = null;
+            _toPickup = Prepend(robot.transform.position, exit, first);
+            _toDelivery = second;
+            _home = home;
+            _homeYaw = robot.transform.eulerAngles.y;
+            _heightOffset = robot.transform.position.y - planner.GroundHeight(robot.transform.position);
+            IsBusy = true;
+
+            BeginLeg(_toPickup, 0, 0f, 0.3f);
+            return true;
         }
 
         /// <summary>按“最近取货站 + 最近目的站”派车，两段路线都规划成功才执行。</summary>
@@ -293,7 +341,7 @@ namespace FutureCommunity.Demo
             _phase = 5;
             controller.ReportProgress(1f);
 
-            string message = RobotRegistry.PrettyName(Robot) + " 完成配送并返回站点";
+            string message = RobotRegistry.PrettyName(Robot) + " 完成本站取送货并返回站点";
             if (PickupRobot != null && DeliveryRobot != null)
             {
                 message = RobotRegistry.PrettyName(Robot) + " 从 " + RobotRegistry.PrettyName(PickupRobot) +

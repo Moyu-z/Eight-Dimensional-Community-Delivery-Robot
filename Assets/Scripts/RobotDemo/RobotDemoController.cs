@@ -130,27 +130,15 @@ namespace FutureCommunity.Demo
                 return;
             }
 
-            // 优先尝试“取货 → 送达”跨站配送；没有可行路线时退回站内交付流程。
-            if (trips != null && registry.Robots.Count > 1)
+            // 本站闭环：去本站取件柜取货，再到本站送件柜交付，不跨站。
+            if (trips != null && trips.DispatchStationLoop(Selected))
             {
-                var candidates = new List<DeliveryRobotController>(registry.Robots);
-                if (trips.DispatchPickupDelivery(Selected, candidates))
-                {
-                    DeliveryRobot = Selected;
-                    _deliveryTime = 0f;
-                    DeliveryProgress = 0f;
-                    Phase = DeliveryPhase.Working;
-
-                    string pickupName = trips.PickupRobot != null
-                        ? RobotRegistry.PrettyName(trips.PickupRobot)
-                        : "取货站";
-                    string deliveryName = trips.DeliveryRobot != null
-                        ? RobotRegistry.PrettyName(trips.DeliveryRobot)
-                        : "目的站";
-
-                    AddLog(RobotRegistry.PrettyName(Selected) + " 取货 " + pickupName + " → 送达 " + deliveryName);
-                    return;
-                }
+                DeliveryRobot = Selected;
+                _deliveryTime = 0f;
+                DeliveryProgress = 0f;
+                Phase = DeliveryPhase.Working;
+                AddLog(RobotRegistry.PrettyName(Selected) + " 本站取件柜取货 → 送件柜交付");
+                return;
             }
 
             DeliveryRobot = Selected;

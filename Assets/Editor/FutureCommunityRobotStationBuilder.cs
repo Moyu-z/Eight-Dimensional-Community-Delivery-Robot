@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using FutureCommunity.Robots;
+using FutureCommunity.Demo;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -168,11 +169,15 @@ namespace FutureCommunity.EditorTools
                 robot.name = "Robot_" + spec.Id + "_Station";
                 robot.transform.localPosition = new Vector3(0f, padHeight, 0.12f);
                 robot.transform.localRotation = Quaternion.identity;
+                NudgeRobotClearOfProps(root.transform, robot);
             }
             else
             {
                 Debug.LogWarning("[RobotStations] 找不到 prefab：" + prefabPath);
             }
+
+            BuildCargoDock(root.transform, CargoDockKind.Pickup, -4.2f, mats, accent);
+            BuildCargoDock(root.transform, CargoDockKind.Delivery, 4.2f, mats, accent);
 
             // 简单避让检查：站台范围内是否压到其它物体
             Vector3 center = root.transform.position + Vector3.up * 1.0f;
@@ -197,6 +202,77 @@ namespace FutureCommunity.EditorTools
             {
                 Debug.LogWarning("[RobotStations] " + spec.Label + " 站台可能与 " + blockers + " 个既有物体相交，位置需复核。");
             }
+        }
+
+        /// <summary>机器人如果和站台构件（背板、冷柜、快递柜、终端）包围盒相交，就沿站台正前方微调让开。</summary>
+        private static void NudgeRobotClearOfProps(Transform station, GameObject robot)
+        {
+            for (int iteration = 0; iteration < 14; iteration++)
+            {
+                Bounds robotBounds = BoundsOf(robot);
+                bool overlapping = false;
+
+                foreach (Renderer renderer in station.GetComponentsInChildren<Renderer>())
+                {
+                    if (renderer.transform.IsChildOf(robot.transform))
+                    {
+                        continue;
+                    }
+
+                    // 站台板本身与机器人底部接触是正常的，不算穿模。
+                    if (renderer.name.StartsWith("Pad") || renderer.name == "Approach")
+                    {
+                        continue;
+                    }
+
+                    if (renderer.bounds.Intersects(robotBounds))
+                    {
+                        overlapping = true;
+                        break;
+                    }
+                }
+
+                if (!overlapping)
+                {
+                    return;
+                }
+
+                robot.transform.position += station.forward * 0.06f;
+            }
+        }
+
+        private static Bounds BoundsOf(GameObject target)
+        {
+            Renderer[] renderers = target.GetComponentsInChildren<Renderer>();
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+            {
+                bounds.Encapsulate(renderers[i].bounds);
+            }
+
+            return bounds;
+        }
+
+        /// <summary>站点货柜：取件柜 / 送件柜，机器人只服务本站的这两个柜子。</summary>
+        private static void BuildCargoDock(Transform station, CargoDockKind kind, float offsetX, Mats mats, Material accent)
+        {
+            GameObject dock = new GameObject("CargoDock_" + kind);
+            dock.transform.SetParent(station, false);
+            dock.transform.localPosition = new Vector3(offsetX, 0f, 1.9f);
+
+            AddCube(dock.transform, "Body", new Vector3(0f, 0.9f, 0f), new Vector3(1.2f, 1.8f, 0.7f), mats.Shell);
+            AddCube(dock.transform, "Door", new Vector3(0f, 0.9f, -0.36f), new Vector3(0.95f, 1.35f, 0.05f), mats.Dark);
+            AddCube(dock.transform, "Sign", new Vector3(0f, 1.72f, -0.38f), new Vector3(1.0f, 0.18f, 0.04f), accent);
+            AddCube(dock.transform, "Base", new Vector3(0f, 0.06f, 0f), new Vector3(1.35f, 0.12f, 0.85f), mats.Concrete);
+
+            GameObject approach = new GameObject("Approach");
+            approach.transform.SetParent(station, false);
+            approach.transform.localPosition = new Vector3(offsetX, 0.25f, 0.15f);
+
+            RobotCargoDock component = dock.AddComponent<RobotCargoDock>();
+            component.kind = kind;
+            component.approach = approach.transform;
+            component.stationRoot = station.name;
         }
 
         private static void BuildThemeProps(Transform root, StationSpec spec, Mats mats, Material accent, float depth, float width, float backZ)

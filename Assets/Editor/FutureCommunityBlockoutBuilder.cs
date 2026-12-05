@@ -214,9 +214,11 @@ namespace FutureCommunity.EditorTools
             controller.rig = rig;
 
             RobotRoutePlanner planner = root.AddComponent<RobotRoutePlanner>();
+            RobotDockRegistry dockRegistry = root.AddComponent<RobotDockRegistry>();
             RobotDeliveryTrips trips = root.AddComponent<RobotDeliveryTrips>();
             trips.planner = planner;
             trips.controller = controller;
+            trips.docks = dockRegistry;
             controller.trips = trips;
 
             RobotPicker picker = root.AddComponent<RobotPicker>();
