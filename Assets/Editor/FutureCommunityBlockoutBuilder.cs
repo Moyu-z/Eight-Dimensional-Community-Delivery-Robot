@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using FutureCommunity.Demo;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -180,6 +181,9 @@ namespace FutureCommunity.EditorTools
             // 道路交通演示：车辆车道、停车线与信号灯联动
             TrafficDemoBuilder.Build(rootTransform);
 
+            // 配送机器人调度 UI + 三模式镜头
+            BuildRobotDemoSystem(rootTransform);
+
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene, ScenePath))
                 throw new InvalidOperationException("无法保存场景：" + ScenePath);
@@ -192,6 +196,29 @@ namespace FutureCommunity.EditorTools
                 "[BlockoutBuilder] 白模生成完成。District_01 住宅 " + BuildingSpecs.Length +
                 " 栋、商业配套 " + CommercialSpecs.Length +
                 " 栋；District_13 科技园（4 个抬高基座组团、5 栋玻璃塔、配送中心）；District_03 医院；District_04 运河未来社区已完成，场景已保存至 " + ScenePath);
+        }
+
+        /// <summary>
+        /// 在场景里搭配送机器人演示系统：注册表、三模式镜头、调度层、鼠标拾取和 HUD。
+        /// </summary>
+        private static void BuildRobotDemoSystem(Transform parent)
+        {
+            GameObject root = new GameObject("RobotDemoSystem");
+            root.transform.SetParent(parent, false);
+
+            RobotRegistry registry = root.AddComponent<RobotRegistry>();
+            CameraRig rig = root.AddComponent<CameraRig>();
+
+            RobotDemoController controller = root.AddComponent<RobotDemoController>();
+            controller.registry = registry;
+            controller.rig = rig;
+
+            RobotPicker picker = root.AddComponent<RobotPicker>();
+            picker.controller = controller;
+            picker.rig = rig;
+
+            RobotHud hud = root.AddComponent<RobotHud>();
+            hud.controller = controller;
         }
 
         private static void ConfigureEnvironment()

@@ -242,6 +242,19 @@ Directional Light / Fill Light / Main Camera
 
 ![餐饮街两排店铺](Assets/Screenshots/Layout/FoodStreet_Street.png)
 
+### 配送机器人调度（HUD + 镜头）
+
+主场景里的 `RobotDemoSystem` 提供一套可交互的调度演示：
+
+- **深色科技风 HUD**：左侧 5 台机器人清单（型号 / 状态 / 电量 / 货舱），底部指令面板，右侧事件日志，顶部镜头与选中状态；
+- **三模式镜头**：全局总览、跟随选中机器人、站点特写，切换时位置与朝向平滑过渡；右键拖拽旋转、滚轮缩放，`1 / 2 / 3` 切换；
+- **指令**：开/关货舱、派出/召回无人机、跟随/特写/全局镜头；快捷键 `F` 开合货舱、`G` 派收无人机；
+- 鼠标左键点击机器人即可选中，点在 UI 上不会误触。
+
+![调度 HUD 全局视图](Assets/Screenshots/RobotDemo/HUD_Global.png)
+
+![跟随视图](Assets/Screenshots/RobotDemo/HUD_Follow.png)
+
 ### 道路交通与信号联动
 
 主场景 `(0,0)` 路口布置了四条直行车道与 8 台程序化轿车，Play Mode 下按信号灯停车/起步：
