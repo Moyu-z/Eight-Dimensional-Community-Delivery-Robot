@@ -26,11 +26,16 @@ namespace FutureCommunity.EditorTools
             demo.transform.SetParent(parent, false);
             demo.transform.localPosition = Vector3.zero;
 
+            // 车道偏移按道路实际宽度取右半幅中心，避免车压到路缘/绿化带：
+            // 南北主路 14 m → 3.5 m；东西路 6 m → 1.5 m。
+            float nsOffset = LaneOffset(true);
+            float ewOffset = LaneOffset(false);
+
             var routes = new LaneRoute[4];
-            routes[0] = BuildRoute(demo.transform, "Lane_Northbound", 3.5f, -70f, 70f, true, 62f);
-            routes[1] = BuildRoute(demo.transform, "Lane_Southbound", -3.5f, 70f, -70f, true, 62f);
-            routes[2] = BuildRoute(demo.transform, "Lane_Eastbound", -3.5f, -70f, 70f, false, 62f);
-            routes[3] = BuildRoute(demo.transform, "Lane_Westbound", 3.5f, 70f, -70f, false, 62f);
+            routes[0] = BuildRoute(demo.transform, "Lane_Northbound", nsOffset, -70f, 70f, true, 62f);
+            routes[1] = BuildRoute(demo.transform, "Lane_Southbound", -nsOffset, 70f, -70f, true, 62f);
+            routes[2] = BuildRoute(demo.transform, "Lane_Eastbound", -ewOffset, -70f, 70f, false, 58f);
+            routes[3] = BuildRoute(demo.transform, "Lane_Westbound", ewOffset, 70f, -70f, false, 58f);
 
             CommunityTrafficSignalController signalController = Object.FindFirstObjectByType<CommunityTrafficSignalController>();
             GameObject bridgeObject = new GameObject("SignalBridge");
@@ -53,6 +58,20 @@ namespace FutureCommunity.EditorTools
             {
                 Debug.LogWarning("[TrafficDemo] 场景里没有找到 CommunityTrafficSignalController，车辆将使用兜底绿灯。");
             }
+        }
+
+        /// <summary>按道路实际宽度取右半幅中心作为车道偏移，避免车压到路缘或绿化带。</summary>
+        private static float LaneOffset(bool alongZ)
+        {
+            foreach (CommunityRoadNetwork.StreetInfo street in CommunityRoadNetwork.GetStreets())
+            {
+                if (street.AlongZ == alongZ && Mathf.Abs(street.Center) < 0.5f)
+                {
+                    return street.Width * 0.25f;
+                }
+            }
+
+            return alongZ ? 3.5f : 1.5f;
         }
 
         private static LaneRoute BuildRoute(
